@@ -100,7 +100,7 @@ class Sim{
  rescue(c){if(c.hit){c.hit=false;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.safe=this.t+15;return}
 c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryAt=0}
  addHazard(eid,s,kind){const e=this.W.edges[eid],shut=kind==='close'||e.lanes<2;
-  const h={id:this.nid++,e:eid,rev:e.rev,s:Math.max(12,Math.min(e.L-12,s)),kind,shut,both:kind==='close',told:kind==='close',lane:0};
+  const h={id:this.nid++,e:eid,rev:e.rev,s:Math.max(12,Math.min(e.L-12,s)),kind,shut,both:kind==='close'&&e.rev>=0,told:kind==='close',lane:0};
   h.x=this.W.nodes[e.a].x+e.dx*h.s;h.y=this.W.nodes[e.a].y+e.dy*h.s;this.haz.push(h);return h}
  clearHazard(h){this.haz=this.haz.filter(x=>x!==h)}
  spawn(kind,route,stops,mine){const c={id:this.nid,half:kind==='bike'?this.nid++%2:(this.nid++,-1),kind,k:VEH[kind],e:route[0],r:route,i:0,s:VEH[kind].len+1,v:0,lane:0,lat:0,cool:0,wait:0,stops,know:new Set(),cl:new Set(),x:0,y:0,mine,still:0,t0:this.t,bat:mine?1:.35+.65*this.R(),dist:0,dwell:0,acc:0,err:(hash(this.nid,91)+hash(this.nid,92)+hash(this.nid,93)-1.5)*2,T:this.cfg.headway,chk:this.R()*30,yieldTo:null};if(!mine&&hash(c.id,77)<this.cfg.humans)c.human=true;if(!mine&&hash(c.id,78)<this.cfg.rush)c.prio=true;this.cars.push(c);const p=this.pos(c);c.x=p.x;c.y=p.y;return c}
