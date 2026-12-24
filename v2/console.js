@@ -385,7 +385,7 @@ function lookAt(p){
  if(p.ref){const x=K.find(p.ref,1)[0];if(x){setFocus({m:x.ref.m,c:x.ref.c});if(focus){openTab('car');return}}}
  if(p.edge>=0)return selectRoad(p.edge,undefined,true);if(p.node>=0)return selectJunction(p.node,true);
  if(p.x!=null){setFollow(false);cam.x=p.x;cam.y=p.y;cam.z=Math.max(cam.z,1.6);if($('wide').offsetParent)cam.x+=$('wide').offsetWidth/2/cam.z;dirty=true}}
-function dashboard(){if(D||!ST)return;D=Dash.mount($('dash'),ST,{city:citySel,onPick:lookAt});
+function dashboard(){if(D||!ST)return;D=Dash.mount($('dash'),ST,{every:3000,city:citySel,onPick:lookAt});
  // a city chosen inside the dashboard moves the picker too
  $('dash').addEventListener('click',e=>{const v=e.target.closest('[data-a=city]')?.dataset.v;if(v!==undefined&&v!=='-1')selectCity(v==='all'?'all':+v,true)})}
 function placeDash(){

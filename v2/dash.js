@@ -131,8 +131,12 @@ const Dash = (() => {
     const windowArg = () => S.period || { from: 0, to: ST.t + 60 };
 
     // replace content only when it differs, and keep keyboard focus on the same row
+    let soft = false, pressed = 0;
     function put(node, html) {
       if (node._h === html) return;
+      // a list under the pointer holds still for a few seconds, so the row being tapped does not move away
+      if (soft && node.matches(':hover') && node.querySelector('button') && Date.now() - (node._at || 0) < 5000) return;
+      node._at = Date.now();
       const f = doc.activeElement, key = f && node.contains(f) ? f.dataset.k : null;
       node.innerHTML = node._h = html;
       if (key != null) node.querySelector(`[data-k="${CSS_ESC(key)}"]`)?.focus({ preventScroll: true });
@@ -431,7 +435,9 @@ const Dash = (() => {
     let width = 0;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (el.clientWidth !== width) { width = el.clientWidth; update(); } }) : null;
     ro?.observe(el);
-    const timer = setInterval(update, opt.every || 1000);
+    el.addEventListener('pointerdown', () => { pressed = Date.now(); });
+    for (const k of ['pointerup', 'pointercancel']) doc.addEventListener(k, () => { setTimeout(() => { pressed = 0; }, 80); });
+    const timer = setInterval(() => { if (Date.now() - pressed < 3000) return; soft = true; try { update(); } finally { soft = false; } }, opt.every || 1000);
     update();
     return { update, el, setCity(c) { S.city = String(c); R.city.value = S.city; S.road = null; S.chosen = false; update(); },
       destroy() { clearInterval(timer); ro?.disconnect(); el.remove(); } };
