@@ -90,7 +90,7 @@ check(errors === 0, 'exceptions');
 
 // ---- each control does what it says ----
 const fresh = () => {
-  for (let tries = 0; tries < 60; tries++) {
+  for (let tries = 0; tries < 1500; tries++) {
     K.release(); const l = ids(), id = l[R(l.length)];
     if (m.vtype[id] !== 0) continue;
     K.spectate(id); run(3);

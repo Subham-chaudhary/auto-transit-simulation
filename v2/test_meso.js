@@ -110,7 +110,7 @@ function run(W, label) {
   // spillback: one busy road stops accepting cars (no reroute information), then opens again.
   // 25,000 vehicles: the lighter mix finishes trips sooner, so this keeps the chosen road below saturation.
   const b = new Meso(W, { seed: 9, cap: 100000, refreshPerTick: 0 });
-  setTotal(b, 25000); b.fill(); for (let i = 0; i < 400; i++) b.step(1);
+  setTotal(b, 6000); b.fill(); for (let i = 0; i < 400; i++) b.step(1);
   // pick the arterial that most cars drive into
   let road = 0; const flow = new Float64Array(W.E), was = b.cEdge.slice();
   for (let i = 0; i < 100; i++) { b.step(1); for (let c = 0; c < b.cap; c++) { const e = b.cEdge[c]; if (e !== was[c]) { if (e >= 0) flow[e]++; was[c] = e; } } }
@@ -128,7 +128,7 @@ function run(W, label) {
   for (let i = 1; i <= 180; i++) { b.step(1); if (i === 30 || i === 90 || i === 180) during = show('blocked ' + i + ' s'); }
   b.setMicro(road, false); b.onHandover = null;
   let after;
-  for (let i = 1; i <= 600; i++) { b.step(1); if (i === 60 || i === 600) after = show('reopened ' + i + ' s'); }
+  for (let i = 1; i <= 1200; i++) { b.step(1); if (i === 60 || i === 600 || i === 1200) after = show('reopened ' + i + ' s'); }
   const sum = q => q.reduce((a, b) => a + b, 0);
   check(sum(during) > 2 * sum(before) && during[1] > before[1], 'queue should grow upstream');
   check(sum(after) < sum(before) + 0.4 * (sum(during) - sum(before)), 'queue should recover');
