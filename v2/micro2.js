@@ -88,7 +88,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  full(k){const m=this.meso;return m.onEdge[k]+m.reserved[k]>=m.store[k]||m.closed[k]}
  endTrip(){if(this.me){this.drop(this.me);this.me=null}}
  unclaim(c){for(const n of c.cl)n.claims.delete(c);c.cl.clear()}
- drop(c){if(c.deadH)this.clearHazard(c.deadH);const i=this.cars.indexOf(c);if(i>=0)this.cars.splice(i,1);this.unclaim(c)}
+ drop(c){if(c.deadH)this.clearHazard(c.deadH);const i=this.cars.indexOf(c);if(i>=0)this.cars.splice(i,1);this.unclaim(c);if(this.risks.length)this.risks=this.risks.filter(k=>k.a!==c&&k.b!==c)}
  lead(c,lane){ // nearest thing ahead in that lane, following the car's own route
   const{edges}=this.W,e=edges[c.e],R=Math.max(SIGHT,this.cfg.hear);
   for(const o of e.q[lane])if(o!==c&&o.s>c.s&&this.knows(c,o,o.s-c.s))return{gap:o.s-o.k.len-c.s,v:o.v,o};
