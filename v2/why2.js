@@ -1,0 +1,4 @@
+const M=require('./micro2.js'),P=require('./patch.js'),A=require('./arms.js');const o=M.Sim.prototype.crash,j=M.Sim.prototype.junctions;
+M.Sim.prototype.junctions=function(dt){const k=this.risks.length,was=new Set(this.risks);j.call(this,dt);const E=this.W.edges;for(const r of this.risks)if(!was.has(r)){const f=(c)=>({s:Math.round(E[c.e].b===r.n.id?E[c.e].L-c.s:-c.s),v:+c.v.toFixed(1),q:r.n.claims.get(c),h:Math.round(Math.atan2(E[c.e].dy,E[c.e].dx)*57),red:r.n.claims.get(c)&&this.red(r.n,r.n.claims.get(c).i),doubt:c.doubt>this.t});r.info=JSON.stringify({sig:r.n.sig,sb:r.n.sb,back:r.n.back>this.t,a:f(r.a),b:f(r.b)});r.at=this.t}};
+M.Sim.prototype.crash=function(a,b,w){const r=this.risks.find(r=>r.a===a&&r.b===b);if(r)console.log((this.t-r.at).toFixed(1),r.near,r.info);return o.call(this,a,b,w)};
+P.run(700,{...A.network,...JSON.parse(process.argv[2])},+process.argv[3]||8,+process.argv[4]||11);
