@@ -66,7 +66,9 @@ function conserve(m, held, label) {
   const s = m.stats, seen = new Uint8Array(m.cap);
   let queued = 0;
   for (let e = 0; e < m.W.E; e++) {
-    let n = 0, last = -1;
+    let n = 0, last = -1, units = 0;
+    for (let c = m.head[e]; c >= 0; c = m.cLink[c]) units += Meso.UNITS[m.vtype[c]];
+    check(units === m.used[e], label + ': room in use ' + e);
     for (let c = m.head[e]; c >= 0; c = m.cLink[c]) { if (seen[c]) return check(false, label + ': car in two places'); seen[c] = 1; check(m.cState[c] === 1 && m.cEdge[c] === e, label + ': car state'); n++; last = c; }
     check(n === m.onEdge[e] && last === m.tail[e], label + ': edge list ' + e);
     queued += n;
@@ -105,13 +107,16 @@ function run(W, label) {
   console.log('  after 30 more simulated minutes:'); bench(W, m, 320000, 1800, 120);
   conserve(m, null, 'benchmark');
 
-  // spillback: one busy road stops accepting cars (no reroute information), then opens again
+  // spillback: one busy road stops accepting cars (no reroute information), then opens again.
+  // 25,000 vehicles: the lighter mix finishes trips sooner, so this keeps the chosen road below saturation.
   const b = new Meso(W, { seed: 9, cap: 100000, refreshPerTick: 0 });
-  setTotal(b, 40000); b.fill(); for (let i = 0; i < 400; i++) b.step(1);
+  setTotal(b, 25000); b.fill(); for (let i = 0; i < 400; i++) b.step(1);
   // pick the arterial that most cars drive into
   let road = 0; const flow = new Float64Array(W.E), was = b.cEdge.slice();
   for (let i = 0; i < 100; i++) { b.step(1); for (let c = 0; c < b.cap; c++) { const e = b.cEdge[c]; if (e !== was[c]) { if (e >= 0) flow[e]++; was[c] = e; } } }
-  for (let e = 0; e < W.E; e++) if (W.etier[e] >= 2 && W.etier[e] <= 3 && flow[e] > flow[road]) road = e;
+  // ... among roads that are flowing freely, as do the roads into them: a road already jammed cannot show a jam starting
+  const free = e => { const n = W.ea[e]; if (b.edgeSpeedRatio(e) < 0.6) return false; for (let i = W.inStart[n]; i < W.inStart[n + 1]; i++) { const f = W.inList[i]; if (f !== W.erev[e] && b.edgeSpeedRatio(f) < 0.6) return false; } return true; };
+  for (let e = 0; e < W.E; e++) if (W.etier[e] >= 2 && W.etier[e] <= 3 && flow[e] > flow[road] && free(e)) road = e;
   const rings = [[road]], seen = new Set([road]);
   for (let h = 1; h <= 4; h++) { const r = []; for (const e of rings[h - 1]) { const n = W.ea[e]; for (let i = W.inStart[n]; i < W.inStart[n + 1]; i++) { const f = W.inList[i]; if (!seen.has(f) && f !== W.erev[e]) { seen.add(f); r.push(f); } } } rings.push(r); }
   const queue = () => rings.slice(1).map(r => r.reduce((s, e) => s + b.onEdge[e], 0));
@@ -171,8 +176,78 @@ function run(W, label) {
   console.log(`  determinism: same seed ${p.sig === q.sig ? 'identical' : 'DIFFERENT'}, other seed ${p.sig !== r.sig ? 'differs' : 'identical'}`);
 }
 
-module.exports = { gridWorld };
+// A straight one-lane road of n edges of len metres; every car parks at the far end.
+function lineWorld(n, len) {
+  const N = n + 1, seq = (T, k, f) => T.from({ length: k }, (_, i) => f(i));
+  return { N, E: n, nx: seq(Float32Array, N, i => i * len), ny: new Float32Array(N), ncity: new Int8Array(N),
+    ea: seq(Int32Array, n, i => i), eb: seq(Int32Array, n, i => i + 1), eL: new Float32Array(n).fill(len), ev: new Float32Array(n).fill(50 / 3.6),
+    elanes: new Uint8Array(n).fill(1), etier: new Uint8Array(n).fill(2), erev: new Int32Array(n).fill(-1),
+    outStart: seq(Int32Array, N + 1, i => Math.min(i, n)), outList: seq(Int32Array, n, i => i),
+    inStart: seq(Int32Array, N + 1, i => Math.max(0, i - 1)), inList: seq(Int32Array, n, i => i),
+    cities: [{ id: 0, name: 'line', x: 0, y: 0, r: n * len * 2, target: 0 }],
+    zoneOf: seq(Int16Array, N, i => i === n ? 0 : -1), zoneNode: Int32Array.of(n), zoneCity: Int8Array.of(0) };
+}
+
+// put vehicles on road e until there is no room, types drawn from the mix
+function topUp(m, e) {
+  while (!m.isFull(e) && m.nFree) {
+    const car = m.freeCars[--m.nFree], u = m.rand();
+    let t = 0; while (t < 4 && u >= m.mixCum[t]) t++;
+    m.vtype[car] = t; m.cDest[car] = 0; m.cHome[car] = 0; m.cVar[car] = 0; m.cHops[car] = 0; m.live[0]++; m.count++; m.stats.spawned++;
+    m._push(car, e, m.t);
+  }
+}
+
+// Vehicles per hour through one saturated lane. Published Indian PCU (car = 1): two-wheeler 0.5-0.75, auto 1.2-2.0,
+// bus and truck 2.2-3.7 in IRC:106-1990; measured two-wheeler 0.21-0.23, auto 0.85-1.03, bus 4.6-5.1, truck 3.7-5.2.
+// Both from https://komunikacie.uniza.sk/pdfs/csl/2025/02/10.pdf
+function capacity() {
+  const W = lineWorld(3, 200);
+  const flow = mix => {
+    const m = new Meso(W, { seed: 1, cap: 2000, mix });
+    let before = 0;
+    for (let i = 0; i < 3900; i++) { topUp(m, 0); m.step(1); if (i === 299) before = m.stats.arrived; }
+    conserve(m, null, 'capacity');
+    return m.stats.arrived - before;
+  };
+  const names = ['car', 'auto', 'bus', 'truck', 'bike'], per = names.map((_, t) => flow(names.map((_, u) => +(t === u)))), mixed = flow(Meso.MIX);
+  console.log('\n=== capacity of one lane, vehicles/hour: ' + names.map((n, t) => `${n} ${per[t]} (PCU ${(per[0] / per[t]).toFixed(2)})`).join(', ') + `, default mix ${mixed} (${(per[0] / mixed).toFixed(2)} per vehicle)`);
+  check(per[0] > 1500 && per[0] < 2000, 'car capacity per lane');
+  check(per[0] / per[4] > 0.21 && per[0] / per[4] < 0.5, 'bike PCU');
+  check(per[0] / per[2] > 2.2 && per[0] / per[2] < 3.7 && per[0] / per[3] > 2.2 && per[0] / per[3] < 3.7, 'bus and truck PCU');
+  check(mixed > 1.4 * per[0] && mixed < per[4], 'mixed capacity');
+}
+
+// A standing queue is let go: each road upstream must start moving L / wave later than the one ahead of it.
+function backwardWave() {
+  const n = 6, len = 100, W = lineWorld(n, len);
+  const release = wave => {
+    const m = new Meso(W, { seed: 1, cap: 2000, wave, mix: [1, 0, 0, 0, 0] });
+    m.onHandover = () => false; m.setMicro(n - 1, true);
+    for (let e = n - 2; e >= 0; e--) topUp(m, e);
+    m.step(10);
+    const first = Array.from(m.head.slice(0, n - 1)), moved = [];
+    m.setMicro(n - 1, false); m.onHandover = null;
+    for (let i = 1; i <= 100; i++) { m.step(1); for (let e = 0; e < n - 1; e++) if (moved[e] === undefined && m.head[e] !== first[e]) moved[e] = i; }
+    conserve(m, null, 'wave');
+    return { moved, kmh: (n - 2) * len / (moved[0] - moved[n - 2]) * 3.6, forced: m.stats.forced };
+  };
+  const on = release(5), off = release(0);
+  console.log(`=== queue release, seconds until each 100 m road starts (upstream first): wave on ${on.moved.join(' ')} = ${on.kmh.toFixed(1)} km/h; wave off ${off.moved.join(' ')}`);
+  check(on.kmh > 14 && on.kmh < 21 && !on.forced, 'backward wave speed');
+  check(off.moved[0] - off.moved[n - 2] < 8, 'without the wave the queue starts at once');
+}
+
+function setMix() {
+  const m = new Meso(lineWorld(3, 200), { cap: 100 });
+  check(m.setMix([0, 0, 0, 0, 1]) && !m.setMix([0, 0, 0, 0, 0]), 'setMix');
+  topUp(m, 0);
+  check(m.onEdge[0] > 80 && m.vtype[m.head[0]] === 4, 'bikes only after setMix');
+}
+
+module.exports = { gridWorld, lineWorld };
 if (require.main === module) {
+  capacity(); backwardWave(); setMix();
   run(gridWorld(), 'test grid world');
   const fs = require('fs');
   if (process.argv.includes('--world2') && fs.existsSync(__dirname + '/world2.js')) {
