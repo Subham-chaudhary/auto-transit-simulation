@@ -43,13 +43,18 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 .lg{list-style:none;margin:0;padding:0;font-size:15px}.lg li{padding:8px 0;border-top:1px solid var(--line)}.lg time{color:var(--mute);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}.bad{color:var(--bad)}
 .note{font-size:14px;color:var(--mute);margin:6px 0}
 .ctl{position:absolute;display:flex;gap:6px}.ctl button{background:var(--panel);min-width:44px;padding:6px 10px;box-shadow:0 1px 4px #0003}.ctl button[aria-pressed=true]{background:var(--sign)}
+#chips{left:8px;right:66px;top:8px;overflow-x:auto;flex-wrap:wrap;padding:2px;scrollbar-width:thin}
+#chips button{white-space:nowrap;border-radius:22px;font-size:14px;flex:none}#chips b{font-weight:800}#chips small{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.pop{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px #0004;padding:12px 14px;z-index:1}
+#card{left:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(270px,calc(100% - 24px))}#card h2{margin:0}#card dl{margin:8px 0;gap:6px;grid-template-columns:auto minmax(0,1fr)}#card dd{font-size:16px}#card button{width:100%}
+#layers{right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));min-width:200px}
 #zoom{right:12px;top:12px;flex-direction:column}#time{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#layer{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-#hint{position:absolute;left:12px;top:12px;right:70px;pointer-events:none}#hint span,#rate span{display:inline-block;background:var(--sign);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+#hint{position:absolute;left:12px;top:calc(var(--chips,44px) + 18px);right:70px;pointer-events:none}#hint span,#rate span{display:inline-block;background:var(--sign);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
 #rate{position:absolute;left:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));pointer-events:none;font-size:14px;font-variant-numeric:tabular-nums}#rate span{padding:4px 10px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0003}
 label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
 #load{position:fixed;inset:0;z-index:9;background:var(--panel);display:grid;place-content:center;padding:24px;text-align:center}
 #load>div{width:min(360px,calc(100vw - 48px))}#load h1{margin-bottom:16px}#load .bar{margin:12px 0}
-@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:8px}#plist h3{top:61px}#time,#layer{bottom:8px}#zoom{top:8px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{top:8px;left:8px}.ctl button{padding:6px 8px}}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:8px}#plist h3{top:61px}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
 </style>
 <div id="load" role="status"><div><h1>Autonomous traffic lab</h1><p id="lmsg">Starting</p><div class="bar"><i id="lbar"></i></div><p class="note">Six cities and the highways between them are built on your computer. This takes a few seconds.</p></div></div>
 <div id="app"><aside>
@@ -102,16 +107,20 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{col
  <button id="reset" class="wide">Back to normal settings</button>
  <h2>Score since last change</h2><p class="note">Counted on the roads where every car is followed in detail: along your trip, or where you have zoomed in.</p><dl id="score"></dl>
 </div></aside>
-<div id="map"><div id="gl" tabindex="0" role="application" aria-label="Map of six cities. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
+<div id="map"><div id="gl" tabindex="0" role="application" aria-label="Map of six cities. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div class="ctl" id="chips" role="group" aria-label="Which vehicles the map shows"></div><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
+<div class="pop" id="card" hidden><h2 id="ct"></h2><dl><div><dt>Speed</dt><dd id="cs"></dd></div><div><dt>Heading to</dt><dd id="cd"></dd></div></dl><button id="cclose">Stop following</button></div>
+<div class="pop" id="layers" hidden></div>
 <div class="ctl" id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fit">All</button><button id="fol" aria-pressed="false">Car</button></div>
 <div class="ctl" id="time"><button id="pause" aria-pressed="false">Pause</button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div>
-<div class="ctl" id="layer"><button id="jams" aria-pressed="false" title="Colour roads by how slow they are">Jams</button></div></div></div>
+<div class="ctl" id="layer"><button id="lbtn" aria-expanded="false" aria-controls="layers">Layers</button></div></div></div>
 <script id="w2">/*world2*/</script>
 <script>/*meso*/</script>
 <script>/*micro2*/</script>
 <script>/*render2*/</script>
 <script>
 'use strict';
+/* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
+   trip, traffic, closures, experiments, panels and camera, map input, vehicles to draw, filters and layers, drawing, clock. */
 (async function(){
 const $=i=>document.getElementById(i);
 const now=()=>performance.now();
@@ -160,7 +169,8 @@ const cityPlaces=c=>places.filter(p=>p.c===c);
 const firstOf=(c,kind,i=0)=>{const l=cityPlaces(c).filter(p=>p.kind===kind);return(l[i%Math.max(1,l.length)]||cityPlaces(c)[i]).node};
 
 /* ---------- state ---------- */
-let kind=VK_()[0],stops=[firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='t1',jams=false;
+let kind=VK_()[0],stops=[firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='t1';
+let focus=null; // the followed vehicle: {m: queue-engine id or -1, c: detailed car or null}. Camera, map bubble and card all use it.
 let done=false,planned=0,total=0,routeToken=0,finding=false,closures=0;
 stops[1]=(()=>{const a=V.nodes[stops[0]];return cityPlaces(0).filter(p=>p.kind==='mall'||p.kind==='college').map(p=>[p.node,Math.abs(Math.hypot(V.nodes[p.node].x-a.x,V.nodes[p.node].y-a.y)-4000)]).sort((x,y)=>x[1]-y[1])[0][0]})();
 let cam={x:0,y:0,z:.02},w=1,h=1,dpr=1,dirty=true;
@@ -225,12 +235,50 @@ $('pcancel').onclick=closePicker;
 $('pmap').onclick=()=>{const p=picking;closePicker();if(p.add){stops.splice(stops.length-1,0,stops[stops.length-1]);pick=stops.length-2}else pick=p.i;pickAdded=!!p.add;plan();hint('Tap the map to choose the '+stopName(pick))};
 let pickAdded=false;
 
-/* ---------- log and alerts ---------- */
-let lm='',lt=-9;
+/* ---------- event log: every event a person can read goes through logEvent ---------- */
+let lm='',lt=-9;const eventHooks=[];
 const stamp=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function say(m,c){if(m===lm&&sim.t-lt<4)return;lm=m;lt=sim.t;const box=c==='net'?$('net'):$('log'),l=document.createElement('li'),t=document.createElement('time');t.textContent=stamp(Math.max(0,sim.t-(sim.me?sim.me.t0:0)));l.append(t,m);if(c==='bad')l.className='bad';box.prepend(l);while(box.children.length>30)box.lastChild.remove()}
+function logEvent(type,text,data){
+ if(text===lm&&sim.t-lt<4)return;lm=text;lt=sim.t;for(const f of eventHooks)f(type,text,data);
+ const box=type==='net'?$('net'):$('log'),l=document.createElement('li'),t=document.createElement('time');
+ t.textContent=stamp(Math.max(0,sim.t-(sim.me?sim.me.t0:0)));l.append(t,text);if(type==='bad')l.className='bad';box.prepend(l);while(box.children.length>30)box.lastChild.remove()}
+const say=(m,c)=>logEvent(c||'car',m);
 sim.log=(m,c)=>{say(m,c);if(c==='net'&&sim.me&&m.includes('on your route. Your'))say(m)};
-sim.onArrive=l=>{done=true;say('Arrived. '+km(l.dist)+' in '+mins(l.t)+'. The estimate was '+mins(planned)+'.');setFollow(false);info()};
+sim.onArrive=l=>{done=true;say('Arrived. '+km(l.dist)+' in '+mins(l.t)+'. The estimate was '+mins(planned)+'.');setFocus(null);info()};
+
+/* ---------- followed vehicle ---------- */
+const CLASS_NAMES={car:'Car',taxi:'Taxi',auto:'Auto-rickshaw',bus:'Bus',truck:'Truck',bike:'Two-wheeler',metro:'Metro'};
+const CLASS_MANY={car:'Cars',taxi:'Taxis',auto:'Autos',bus:'Buses',truck:'Trucks',bike:'Two-wheelers',metro:'Metro'};
+const classOfM=m=>H.classOf?H.classOf(m):Object.keys(VEH)[meso.vtype[m]]||'car';
+const classOfCar=c=>c.m>=0?classOfM(c.m):c.kind;
+const ownRef=()=>sim.me?{m:-1,c:sim.me}:null;
+const isOwn=f=>!!(f&&f.c&&f.c===sim.me);
+const isFocus=(m,c)=>!!focus&&(c&&focus.c===c||m>=0&&focus.m===m);
+function setFocus(ref,keepZoom){
+ focus=ref?{m:ref.m,c:ref.c,dest:ref.m>=0?meso.cDest[ref.m]:-1,home:ref.m>=0?meso.cHome[ref.m]:-1,p:null,gone:false}:null;
+ if(focus){const p=focusPos();if(p){if(!keepZoom){cam.z=Math.max(cam.z,2.4);cam.x=p.x;cam.y=p.y}setFollow(true)}}else setFollow(false);
+ $('card').hidden=!focus||isOwn(focus);card();dirty=true}
+// finds the followed vehicle again after it has moved between engines, and says where it is
+function focusPos(){
+ const f=focus;if(!f)return null;
+ if(f.gone)return f.p;
+ if(f.m<0){if(f.c!==sim.me){f.gone=true;return f.p}return f.p=sim.pos(f.c)}
+ if(!meso.cState[f.m]||meso.cDest[f.m]!==f.dest||meso.cHome[f.m]!==f.home){f.gone=true;f.c=null;return f.p}
+ if(!f.c||f.c.m!==f.m||!sim.cars.includes(f.c))f.c=sim.cars.find(c=>c.m===f.m)||null;
+ if(f.c)return f.p=sim.pos(f.c);
+ const e=meso.cEdge[f.m];if(meso.cState[f.m]!==1||e<0)return f.p;
+ let i=0;meso.forEachOnEdge(e,(car,p)=>{const lane=i++%W.elanes[e];if(car===f.m){const E=V.edges[e];f.p=sim.pos({e,s:p,lat:lane})}});
+ return f.p}
+function card(){
+ if($('card').hidden||!focus)return;const f=focus;focusPos();
+ const c=f.c,cls=c?classOfCar(c):f.m>=0&&!f.gone?classOfM(f.m):null;
+ $('ct').textContent=cls?CLASS_NAMES[cls]||cls:'Vehicle';
+ if(f.gone){$('cs').textContent='0 km/h';$('cd').textContent='Its trip has ended';return}
+ const e=meso.cEdge[f.m];
+ $('cs').textContent=Math.round((c?c.v:e>=0?meso.edgeSpeedRatio(e)*W.ev[e]:0)/KMH)+' km/h';
+ const n=f.m>=0?W.zoneNode[meso.cDest[f.m]]:c.stops[c.stops.length-1],z=V.nodes[n].c;
+ $('cd').textContent=byNode.has(n)?full(n):(z>=0?'Somewhere in '+W.cities[z].name:'Another city')}
+$('cclose').onclick=()=>{setFocus(null);if(sim.me)setFocus(ownRef(),true),setFollow(false)};
 
 /* ---------- trip ---------- */
 let lastFollow=-9,draining=false,chargeAt=0;
@@ -238,8 +286,8 @@ function follower(){if(sim.me){H.follow(1800);lastFollow=sim.t}}
 $('go').onclick=()=>{if(!routes.length)return;H.trail=null;H.lastE=null;H.setZone(new Set());zoneKey='';
  const c=sim.startTrip(kind,routes[sel].r.slice(),stops.slice(1));c.bat=$('bat').value/100;total=routes[sel].L;planned=routes[sel].t;done=false;draining=false;chargeAt=0;
  $('log').innerHTML='';$('hurry').setAttribute('aria-pressed',false);$('plan').hidden=true;$('trip').hidden=false;pick=-1;hint();
- follower();say('Left '+full(stops[0])+' '+routes[sel].via+'.');const p=sim.pos(c);cam.x=p.x;cam.y=p.y;cam.z=2.4;setFollow(true);info();document.querySelector('aside').scrollTop=0};
-$('end').onclick=()=>{sim.endTrip();H.setZone(new Set());zoneKey='';done=false;adding=false;$('pickstop').setAttribute('aria-pressed',false);hint();$('trip').hidden=true;$('plan').hidden=false;setFollow(false);plan();findRoutes(true)};
+ follower();say('Left '+full(stops[0])+' '+routes[sel].via+'.');setFocus(ownRef());info();document.querySelector('aside').scrollTop=0};
+$('end').onclick=()=>{setFocus(null);sim.endTrip();H.setZone(new Set());zoneKey='';done=false;adding=false;$('pickstop').setAttribute('aria-pressed',false);hint();$('trip').hidden=true;$('plan').hidden=false;setFollow(false);plan();findRoutes(true)};
 $('hurry').onclick=e=>{const c=sim.me;if(!c)return;c.prio=!c.prio;e.currentTarget.setAttribute('aria-pressed',c.prio);say(c.prio?'Hurry mode on. Up to 25% over the limit, where the vehicle can do it.':'Back to normal speed.')};
 // a new stop goes first, unless the car is already on its way to charge
 function insertStop(c,node,opt){
@@ -322,22 +370,22 @@ for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v')
 for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;zero();dirty=true};
 $('reset').onclick=()=>{Object.assign(sim.cfg,CFG,{range:250});for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
 const dl=a=>a.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-function stats(){
- if(tab==='t2'){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[e];if(k){sum+=k*W.ev[e]*meso.edgeSpeedRatio(e);n+=k}}
+function liveTraffic(){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[e];if(k){sum+=k*W.ev[e]*meso.edgeSpeedRatio(e);n+=k}}
   for(const c of sim.cars)if(!c.parked){sum+=c.v;n++}
   let b=0;for(let c=1;c<NC;c++)if(meso.live[c]>meso.live[b])b=c;
   $('live').innerHTML=dl([['Cars on the road',fmt(meso.count+(sim.me?1:0))],['Followed in detail',fmt(sim.cars.length)],['Average speed',n?Math.round(sum/n/KMH)+' km/h':'No cars'],['Busiest city',meso.count?W.cities[b].name:'None'],['Roads closed or blocked',sim.haz.filter(x=>!x.car).length],['Your car can hear',sim.me?sim.bubble(sim.me).length+' cars':'No trip yet']])}
- if(tab==='t3'){const D=k=>sim.st[k]-(S0[k]||0);$('score').innerHTML=dl([['Crashes',D('crash')],['Average speed',secs?Math.round(dist/secs/KMH)+' km/h':'No cars yet'],['Blind junction entries',D('unsafe')],['Tie-breaks used',D('ties')],['Trips finished',D('done')],['Time running',mins(sim.t-s0t)]])}
-}
+function liveScore(){const D=k=>sim.st[k]-(S0[k]||0);$('score').innerHTML=dl([['Crashes',D('crash')],['Average speed',secs?Math.round(dist/secs/KMH)+' km/h':'No cars yet'],['Blind junction entries',D('unsafe')],['Tie-breaks used',D('ties')],['Trips finished',D('done')],['Time running',mins(sim.t-s0t)]])}
+// one entry per tab: a new panel adds its button, its box and its refresh function
+const PANELS={t1:()=>{if(!$('trip').hidden)info()},t2:liveTraffic,t3:liveScore};
+const updatePanels=()=>{PANELS[tab]?.();card()};
 
 /* ---------- tabs, time, camera ---------- */
-$('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;tab=t;for(const b of $('tabs').children){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$(b.dataset.t).hidden=!on}setMode('');if(picking)closePicker();pick=-1;document.querySelector('aside').scrollTop=0;stats();dirty=true};
+$('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;tab=t;for(const b of $('tabs').children){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$(b.dataset.t).hidden=!on}setMode('');if(picking)closePicker();pick=-1;document.querySelector('aside').scrollTop=0;updatePanels();dirty=true};
 $('pause').onclick=e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',paused);rateReset();dirty=true};
 const sp=x=>{speed=x;document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===x));rateReset()};
 $('time').addEventListener('click',e=>{const x=e.target.dataset.x;if(x)sp(+x)});
-$('jams').onclick=e=>{jams=!jams;e.currentTarget.setAttribute('aria-pressed',jams);tintAt=0;dirty=true};
 function setFollow(v){follow=v;$('fol').setAttribute('aria-pressed',v);dirty=true}
-$('fol').onclick=()=>{if(!sim.me){hint('Start a trip to follow your car');setTimeout(()=>hint(''),2000);return}if(!follow){cam.z=Math.max(cam.z,2.4);const p=sim.pos(sim.me);cam.x=p.x;cam.y=p.y}setFollow(!follow)};
+$('fol').onclick=()=>{if(follow)return setFollow(false);if(sim.me)return setFocus(ownRef());if(focus)return setFocus(focus);hint('Start a trip, or tap any vehicle to follow it');setTimeout(()=>hint(''),2500)};
 function fitBox(x0,y0,x1,y1){const zw=$('map').clientWidth,zh=$('map').clientHeight,z=Math.min((zw-110)/(x1-x0+200),(zh-130)/(y1-y0+200));cam={x:(x0+x1)/2,y:(y0+y1)/2+12/Math.max(z,.005),z:clamp(z,.004,2)};dirty=true}
 const fitAll=()=>{setFollow(false);const b=W.bounds;fitBox(b.x0,b.y0,b.x1,b.y1)};$('fit').onclick=fitAll;
 function fitTrip(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=i=>{const n=V.nodes[i];x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x);y1=Math.max(y1,n.y)};stops.forEach(add);for(const r of routes)for(const k of r.r)add(V.edges[k].b);fitBox(x0,y0,x1,y1)}
@@ -358,6 +406,7 @@ function tap(sx,sy){
  const hz=sim.haz.find(q=>{if(q.car)return false;const p=R.toScreen(q.x,q.y,V.edges[q.e].z0);return Math.hypot(p.x-sx,p.y-sy)<22});
  if(hz){removeBlock(hz);say('A blockage was cleared.','net');dirty=true;if(!sim.me)findRoutes();return}
  const wp=R.toWorld(sx,sy);
+ if(!mode&&pick<0&&!adding){const ref=vehicleAt(sx,sy,!$('plan').hidden&&tab==='t1'?11:18);if(ref){setFocus(ref.c&&ref.c===sim.me?ownRef():ref,true);return}}
  if(mode){if(cam.z<.3){hint('Zoom in, then tap a road');return}const e=R.pickEdge(sx,sy);if(e<0)return;const E=V.edges[e],a=V.nodes[E.a];addBlock(e,(wp.x-a.x)*E.dx+(wp.y-a.y)*E.dy,mode);setMode('');return}
  const nodeAt=()=>{const e=cam.z>.1?R.pickEdge(sx,sy):-1;if(e>=0){const E=V.edges[e],a=V.nodes[E.a],b=V.nodes[E.b];return(wp.x-a.x)**2+(wp.y-a.y)**2<(wp.x-b.x)**2+(wp.y-b.y)**2?E.a:E.b}
   const p=V.places.find(p=>{const s=R.toScreen(V.nodes[p.node].x,V.nodes[p.node].y);return Math.hypot(s.x-sx,s.y-sy)<14});return p?p.node:nearestNode(wp.x,wp.y)};
@@ -385,27 +434,68 @@ function watch(t){
  const key=l.length+':'+l.reduce((a,e)=>a+e,0);
  if(key!==zoneKey){zoneKey=key;H.setZone(new Set(l));dirty=true}}
 
-/* ---------- cars to draw ---------- */
-const cars={n:0,data:new Float32Array(8*4096)};
-function push(x,y,z,dx,dy,k,col,len){let i=cars.n*8;if(i+8>cars.data.length){const t=new Float32Array(cars.data.length*2);t.set(cars.data);cars.data=t}const d=cars.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=dx;d[i+4]=dy;d[i+5]=k;d[i+6]=col;d[i+7]=len;cars.n++}
-let gEdge=0,gCar=0,gLen=1,gLanes=1,keys=VK_();
-const gather=(car,p)=>{const e=gEdge,a=W.ea[e],lane=gCar++%gLanes,vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5:(gLanes-1-lane+.5)*3.5;
- push(W.nx[a]+dx*s+dy*o,W.ny[a]+dy*s-dx*o,W.ez0[e]+(W.ez1[e]-W.ez0[e])*clamp(t,0,1),dx,dy,vt,car&7,len)};
+/* ---------- vehicles to draw ---------- */
+const cars={n:0,data:new Float32Array(8*4096)},refs=[],faded=[];
+function push(x,y,z,dx,dy,k,col,len,m,c){let i=cars.n*8;if(i+8>cars.data.length){const t=new Float32Array(cars.data.length*2);t.set(cars.data);cars.data=t}const d=cars.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=dx;d[i+4]=dy;d[i+5]=k;d[i+6]=col;d[i+7]=len;const r=refs[cars.n]||(refs[cars.n]={});r.m=m;r.c=c;cars.n++}
+let gEdge=0,gCar=0,gLen=1,gLanes=1,keys=Object.keys(VEH);
+const gather=(car,p)=>{const lane=gCar++%gLanes,shown=!filtering()||chosen.has(classOfM(car))||isFocus(car);if(!shown&&!fade)return;
+ const e=gEdge,a=W.ea[e],vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5:(gLanes-1-lane+.5)*3.5;
+ const x=W.nx[a]+dx*s+dy*o,y=W.ny[a]+dy*s-dx*o,z=W.ez0[e]+(W.ez1[e]-W.ez0[e])*clamp(t,0,1);
+ if(shown)push(x,y,z,dx,dy,vt,car&7,len,car,null);else faded.push(x,y,z)};
 function collect(){
- cars.n=0;keys=VK_();
- if(cam.z>.25)for(const e of visible(30)){if(!meso.onEdge[e])continue;gEdge=e;gCar=0;gLen=W.eL[e]||1;gLanes=W.elanes[e];meso.forEachOnEdge(e,gather)}
- if(cam.z>.25)for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const p=sim.pos(c),L=c.k.len,x=p.x-p.dx*L/2,y=p.y-p.dy*L/2;
-  push(x,y,p.h,p.dx,p.dy,Math.max(0,keys.indexOf(c.kind)),c.mine?1:c.dead?2:c.id&7,L)}
+ cars.n=0;faded.length=0;keys=Object.keys(VEH);
+ if(cam.z<=.25)return;
+ for(const e of visible(30)){if(!meso.onEdge[e])continue;gEdge=e;gCar=0;gLen=W.eL[e]||1;gLanes=W.elanes[e];meso.forEachOnEdge(e,gather)}
+ for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const own=c.mine||isFocus(c.m,c),p=sim.pos(c),L=c.k.len,x=p.x-p.dx*L/2,y=p.y-p.dy*L/2;
+  if(!own&&filtering()&&!chosen.has(classOfCar(c))){if(fade)faded.push(x,y,p.h);continue}
+  push(x,y,p.h,p.dx,p.dy,Math.max(0,keys.indexOf(c.kind)),c.mine?1:c.dead?2:c.id&7,L,c.m>=0?c.m:-1,c)}
 }
-/* far away: bubbles with a count, coloured by speed */
-let clusters=[],clusterAt=0,clusterZ=0;
-function makeClusters(t){
- if(t-clusterAt<600&&Math.abs(Math.log(cam.z/(clusterZ||1)))<.2)return;clusterAt=t;clusterZ=cam.z;
- const size=Math.max(250,70/cam.z),m=new Map();
- const add=(x,y,n,v)=>{const k=Math.floor(x/size)+1000+(Math.floor(y/size)+1000)*4096;let c=m.get(k);if(!c)m.set(k,c={x:0,y:0,n:0,v:0});c.x+=x*n;c.y+=y*n;c.n+=n;c.v+=v*n};
- for(let e=0;e<W.E;e++){const n=meso.onEdge[e];if(n){const a=W.ea[e],b=W.eb[e];add((W.nx[a]+W.nx[b])/2,(W.ny[a]+W.ny[b])/2,n,meso.edgeSpeedRatio(e))}}
- for(const c of sim.cars)if(!c.mine&&!c.parked)add(c.x,c.y,1,Math.min(1,c.v/V.edges[c.e].v));
- clusters=[...m.values()].map(c=>({x:c.x/c.n,y:c.y/c.n,n:c.n,speed:c.v/c.n,r:size/2}))}
+function vehicleAt(sx,sy,r){let best=null,bd=r*r;const d=cars.data;
+ if(cam.z>.25)for(let i=0;i<cars.n;i++){const q=R.toScreen(d[i*8],d[i*8+1],d[i*8+2]),m=(q.x-sx)**2+(q.y-sy)**2;if(m<bd){bd=m;best={m:refs[i].m,c:refs[i].c}}}
+ return best}
+
+/* ---------- filters by kind of vehicle, and map layers ---------- */
+const chosen=new Set(); // empty means all
+let fade=false,counts={},clusters=[],others=[];
+const filtering=()=>chosen.size>0;
+// Every vehicle is looked at a few thousand at a time, so counting never holds up a frame.
+let scan=null;
+function scanWork(){
+ if(!scan){const size=Math.max(250,70/cam.z);scan={i:0,size,z:cam.z,counts:{},m:new Map(),o:new Map()}}
+ const q=scan,t=now(),st=meso.cState;
+ do{for(const end=Math.min(st.length,q.i+4000);q.i<end;q.i++){if(!st[q.i])continue;const k=classOfM(q.i);q.counts[k]=(q.counts[k]||0)+1;
+   if(cam.z>=.42)continue;const e=meso.cEdge[q.i];if(e<0)continue;const map=!filtering()||chosen.has(k)?q.m:fade?q.o:null;if(!map)continue;
+   const a=W.ea[e],b=W.eb[e],x=(W.nx[a]+W.nx[b])/2,y=(W.ny[a]+W.ny[b])/2,key=Math.floor(x/q.size)+1000+(Math.floor(y/q.size)+1000)*4096;
+   let c=map.get(key);if(!c)map.set(key,c={x:0,y:0,n:0,v:0});c.x+=x;c.y+=y;c.n++;c.v+=meso.edgeSpeedRatio(e)}}
+ while(q.i<st.length&&now()-t<2.5);
+ if(q.i<st.length)return;
+ const out=m=>[...m.values()].map(c=>({x:c.x/c.n,y:c.y/c.n,n:c.n,speed:c.v/c.n,r:q.size/2}));
+ counts=q.counts;if(cam.z<.42){clusters=out(q.m);others=out(q.o)}scan=null;if(cam.z<.42)dirty=true}
+const rescan=()=>{scan=null;dirty=true};
+let chipKey='';
+function chips(){
+ const kinds=Object.keys(CLASS_MANY).filter(k=>counts[k]>0||chosen.has(k)),key=kinds.join()+'|'+[...chosen].join()+fade;
+ if(key!==chipKey){chipKey=key;
+  $('chips').innerHTML=`<button data-c="" aria-pressed="${!filtering()}">All <small></small></button>`+kinds.map(k=>`<button data-c="${k}" aria-pressed="${chosen.has(k)}">${CLASS_MANY[k]} <small></small></button>`).join('')+(filtering()?`<button data-fade="1" aria-pressed="${fade}">Fade the others</button>`:'');
+  $('map').style.setProperty('--chips',$('chips').offsetHeight+'px')}
+ const total=Object.values(counts).reduce((a,b)=>a+b,0),short=n=>n>=1e4?Math.round(n/1000)+'k':fmt(n);
+ for(const b of $('chips').children){const k=b.dataset.c;if(k!==undefined)b.lastElementChild.textContent=short(k?counts[k]||0:total)}}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fade)fade=!fade;else{const k=b.dataset.c;if(!k){chosen.clear();fade=false}else chosen.has(k)?chosen.delete(k):chosen.add(k);if(!chosen.size)fade=false}
+ chips();rescan();if(cam.z<.42){clusters=[];others=[]}};
+/* Layers. A new one (car parks, chargers, bus lines, metro, schools, crossings) is one more entry here:
+   {id, name, on, draw(g) for drawing on the top canvas, changed()}. */
+const LAYERS=[
+ {id:'jams',name:'Traffic colours',on:false,changed(){tintAt=0}},
+ {id:'towers',name:'Roadside towers',on:false},
+];
+const layer=id=>LAYERS.find(l=>l.id===id).on;
+$('layers').innerHTML=LAYERS.map(l=>`<label class="sw" for="ly-${l.id}"><input type="checkbox" id="ly-${l.id}" data-l="${l.id}">${l.name}</label>`).join('');
+$('layers').onchange=e=>{const l=LAYERS.find(l=>l.id===e.target.dataset.l);l.on=e.target.checked;l.changed?.();dirty=true};
+const showLayers=v=>{$('layers').hidden=!v;$('lbtn').setAttribute('aria-expanded',v)};
+$('lbtn').onclick=()=>showLayers($('layers').hidden);
+$('gl').addEventListener('pointerdown',()=>showLayers(false));
+
 const tint=new Float32Array(W.E);let tintAt=0;
 function makeTint(t){if(t-tintAt<1000)return;tintAt=t;for(let e=0;e<W.E;e++)tint[e]=meso.onEdge[e]>1?1-meso.edgeSpeedRatio(e):0;
  for(const k of sim.active){const E=V.edges[k];let n=0,v=0;for(const l of E.q)if(l)for(const c of l)if(!c.haz){n++;v+=c.v}tint[k]=n>1?clamp(1-v/n/E.v,0,1):0}dirty=true}
@@ -418,27 +508,41 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colours);
 function size(){const r=$('map').getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);top_.width=w*dpr;top_.height=h*dpr;R.resize();dirty=true}
 new ResizeObserver(size).observe($('map'));size();document.fonts?.ready.then(()=>dirty=true);
 let gatherMs=0,drawMs=0;
-function draw(t){
- const t0=now();collect();
- if(cam.z<.42)makeClusters(t);if(jams)makeTint(t);
+// everything the renderer is told, built in one place
+function drawState(t){
+ collect();
+ if(layer('jams'))makeTint(t);
  const me=sim.me,planning=!me&&!done&&$('trip').hidden;
  const s=planning?stops:me?[stops[0],...me.stops]:stops;
- const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:'stop'}));
- for(const m of markers)if(m.label==='Q'||m.label==='P')m.type=m.label==='P'?'to':'from';
- let bubble,p;
- if(me){p=sim.pos(me);if(!me.parked&&cam.z>.12&&sim.cfg.hear){const links=[],d2=o=>(o.x-me.x)**2+(o.y-me.y)**2;for(const o of sim.bubble(me).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=sim.pos(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}}
- const hazards=sim.haz.map(q=>({x:q.x,y:q.y,h:V.edges[q.e].z0,kind:q.kind}));
+ const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:i===0?'from':i===s.length-1?'to':'stop'}));
+ let bubble;const f=focus&&focus.c;
+ if(f&&!f.parked&&!focus.gone&&cam.z>.12&&sim.cfg.hear){const p=sim.pos(f),links=[],d2=o=>(o.x-f.x)**2+(o.y-f.y)**2;for(const o of sim.bubble(f).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=sim.pos(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}
+ return{cam,cars,clusters,markers,bubble,
+  route:f&&f!==me?f.r.slice(f.i):me?me.r.slice(me.i):planning&&routes[sel]?routes[sel].r:[],
+  alts:planning?routes.filter((r,i)=>i!==sel).map(r=>r.r):[],
+  hazards:sim.haz.map(q=>({x:q.x,y:q.y,h:V.edges[q.e].z0,kind:q.kind})),
+  towers:sim.cfg.towers&&(layer('towers')||tab==='t3'),speedTint:layer('jams')?tint:undefined}}
+function draw(t){
+ const t0=now(),state=drawState(t);
  gatherMs=gatherMs*.9+(now()-t0)*.1;
  const t1=now();
- R.draw({cam,cars,clusters,route:me?me.r.slice(me.i):planning&&routes[sel]?routes[sel].r:[],alts:planning?routes.filter((r,i)=>i!==sel).map(r=>r.r):[],markers,hazards,towers:sim.cfg.towers&&tab==='t3',bubble,speedTint:jams?tint:undefined});
- // things that sit on top: junction controllers and my car
+ R.draw(state);
+ // things that sit on top of the map
  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
- const dark=isDark();
+ const dark=isDark(),me=sim.me;
+ if(fade){g.fillStyle=dark?'#cfd8d2':'#55645b';g.globalAlpha=.3;
+  if(cam.z>.25){const r=clamp(cam.z*1.2,1.5,4);for(let i=0;i<faded.length;i+=3){const q=R.toScreen(faded[i],faded[i+1],faded[i+2]);g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill()}}
+  if(cam.z<.42){const max=Math.max(1,...others.map(c=>c.n),...clusters.map(c=>c.n)),k=Math.min(.9,34/Math.sqrt(max));for(const c of others){const q=R.toScreen(c.x,c.y);g.beginPath();g.arc(q.x,q.y,Math.max(3,k*Math.sqrt(c.n)),0,7);g.fill()}}
+  g.globalAlpha=1}
+ for(const l of LAYERS)if(l.on&&l.draw)l.draw(g);
  if(sim.cfg.junction!=='agree'&&cam.z>.3){g.fillStyle=sim.cfg.junction==='box'?(dark?'#5c94ff':'#1558e0'):'#b3261e';
   const seen=new Set();for(const e of visible(10,1500)){const i=W.eb[e],n=V.nodes[i];if(seen.has(i))continue;seen.add(i);if(sim.cfg.junction==='box'?n.deg>2:n.sig){const q=R.toScreen(n.x,n.y,V.edges[e].z1),r=cam.z<1?2.5:4;g.fillRect(q.x-r,q.y-r,r*2,r*2)}}}
- if(me){const q=R.toScreen(p.x-p.dx*me.k.len/2,p.y-p.dy*me.k.len/2,p.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
-  if(cam.z<1.6){g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(p.dy,p.dx));g.fillStyle='#fff';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,11.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-4,-5);g.lineTo(-2,0);g.lineTo(-4,5);g.fill();g.restore()}
-  else{g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,Math.max(16,me.k.len*cam.z*.65),0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(q.x,q.y,Math.max(16,me.k.len*cam.z*.65)+2.5,0,7);g.stroke()}}
+ const ring=(x,y,len,col)=>{const r=Math.max(16,len*cam.z*.65);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(x,y,r+2.5,0,7);g.stroke()};
+ const mine=me&&sim.pos(me);
+ if(me){const q=R.toScreen(mine.x-mine.dx*me.k.len/2,mine.y-mine.dy*me.k.len/2,mine.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
+  if(cam.z<1.6){g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(mine.dy,mine.dx));g.fillStyle='#fff';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,11.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-4,-5);g.lineTo(-2,0);g.lineTo(-4,5);g.fill();g.restore()}
+  else ring(q.x,q.y,me.k.len,col)}
+ if(focus&&!isOwn(focus)&&!focus.gone){const p=focusPos();if(p){const q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);ring(q.x,q.y,5,'#e8710a')}}
  drawMs=drawMs*.9+(now()-t1)*.1;
 }
 
@@ -447,10 +551,10 @@ let acc=0,bank=0,last=now(),simMs=0,hudAt=0,drawAt=0,rw=0,rs=0,real=null,frames=
 function rateReset(){rw=rs=0;real=null;acc=0;$('rate').hidden=true}
 function frame(){
  const t=now(),ms=Math.min(250,t-last);last=t;frames++;
- trafficWork();
+ trafficWork();scanWork();
  let used=0;
  if(!paused&&!document.hidden){
-  const st=speed>=20?.2:.1;meso.refreshPerTick=speed>=20?6:12; // fewer route table rebuilds when fast forwarding
+  const st=speed>=20?.2:.1;meso.refreshPerTick=!meso.count?0:speed>=20?3:12; // fewer route table rebuilds when fast forwarding
   acc+=ms/1000*speed;
   // about 8 ms of simulation per 60 fps frame; slower machines get a matching share of each longer frame
   bank=Math.min(bank+8*clamp(ms,16.7,50)/16.7,30);
@@ -464,11 +568,11 @@ function frame(){
  }
  simMs=simMs*.95+used*.05;
  watch(t);
- if(follow&&sim.me){const p=sim.pos(sim.me),k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(p.x-cam.x)*k;cam.y+=(p.y-cam.y)*k;if(!paused)dirty=true}
+ const fp=follow&&focusPos();if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y-cam.y)*k;if(!paused)dirty=true}
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
- if(t-hudAt>300){hudAt=t;if(!$('trip').hidden)info();stats()}
+ if(t-hudAt>300){hudAt=t;updatePanels();chips()}
  requestAnimationFrame(frame)}
-window.__lab={W,meso,H,sim,R,get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
+window.__lab={W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
 sp(5);plan();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0];return[c.x-c.r,c.y-c.r,c.x+c.r,c.y+c.r]})());
 findRoutes(true);requestAnimationFrame(frame);
 })();
