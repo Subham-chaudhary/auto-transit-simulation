@@ -88,7 +88,7 @@ const Meso = (() => {
       this._graph();
       this._zones();
       this._interLimit();
-      this.localShare = opts.localShare ?? 0.4; this.interShare = opts.interShare ?? 0.2;
+      this.junctionShare = opts.junctionShare ?? 1.15; this.localShare = opts.localShare ?? 0.4; this.interShare = opts.interShare ?? 0.2;
       this.target = new Int32Array(C); this.live = new Int32Array(C);
       for (let c = 0; c < C; c++) this.target[c] = W.cities[c].target;
       this.built = false; this.buildMs = 0;
@@ -116,7 +116,7 @@ const Meso = (() => {
         let sum = 0; for (let i = i0; i < i1; i++) sum += weight(W.inList[i]);
         for (let i = i0; i < i1; i++) {
           const e = W.inList[i];
-          const share = Math.min(1, Math.max(0.2, 2 * weight(e) / sum)); // two compatible movements at a time
+          const share = Math.min(1, Math.max(0.12, this.junctionShare * weight(e) / sum)); // calibrated on bench_junction.js: about 1.15 roads' worth of flow at a time
           this.headway[e] = 2 / (W.elanes[e] * share);
         }
       }

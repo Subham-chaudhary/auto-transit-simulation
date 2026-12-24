@@ -245,7 +245,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
        if(!this.crosses(n,q,o)||unheard(c,q,k,o))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
        if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
-       if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
+       if(d>n.sb-1){if(d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
+       else if(this.inside(n,q,k,o)){const y=this.zone(n,q,o),g=y?d+y[0]:-1;if(g>.3&&(!c.fol||g+2<c.fol.gap)){c.fol={gap:g+2,v:0};c.by=k;c.byWhy='inside'}}} // already in the junction: stop short of the car crossing in front
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
