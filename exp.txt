@@ -1,0 +1,31 @@
+perfect radio 200                  crashes    0 per1000km    0.0 speed 57.3 km/h trips 2222 stuck 0 ties 0 unsafe 0
+perfect radio 500                  crashes    0 per1000km    0.0 speed 55.8 km/h trips 5368 stuck 20 ties 25 unsafe 0
+NH1 200                            crashes    0 per1000km    0.0 speed 63.9 km/h trips 2317 stuck 7 ties 6 unsafe 0
+SH7 200                            crashes    0 per1000km    0.0 speed 67.3 km/h trips 2856 stuck 7 ties 0 unsafe 0
+one city 200                       crashes    0 per1000km    0.0 speed 36.7 km/h trips 7716 stuck 1 ties 7 unsafe 0
+unplanned city 200                 crashes    0 per1000km    0.0 speed 23.2 km/h trips 6798 stuck 0 ties 0 unsafe 0
+signals 200                        crashes    0 per1000km    0.0 speed 48.4 km/h trips 1832 stuck 0 ties 1 unsafe 0
+signals 500                        crashes    0 per1000km    0.0 speed 47.0 km/h trips 4373 stuck 13 ties 18 unsafe 0
+signals one city 200               crashes    0 per1000km    0.0 speed 28.5 km/h trips 6006 stuck 0 ties 3 unsafe 0
+signals unplanned 200              crashes    0 per1000km    0.0 speed 18.2 km/h trips 5398 stuck 6 ties 0 unsafe 0
+loss 0.01                          crashes   13 per1000km    0.9 speed 56.3 km/h trips 2159 stuck 20 ties 5 unsafe 80
+loss 0.01 + cameras                crashes    9 per1000km    0.6 speed 56.9 km/h trips 2154 stuck 18 ties 0 unsafe 81
+loss 0.01 + cameras + AEB          crashes    8 per1000km    0.6 speed 56.8 km/h trips 2172 stuck 15 ties 0 unsafe 70
+loss 0.05                          crashes   91 per1000km    7.0 speed 51.9 km/h trips 1845 stuck 103 ties 10 unsafe 266
+loss 0.05 + cameras                crashes   33 per1000km    2.4 speed 55.2 km/h trips 2018 stuck 62 ties 3 unsafe 290
+loss 0.05 + cameras + AEB          crashes   25 per1000km    1.8 speed 55.4 km/h trips 2042 stuck 53 ties 2 unsafe 294
+loss 0.2                           crashes  356 per1000km   32.7 speed 43.7 km/h trips 1422 stuck 136 ties 20 unsafe 603
+loss 0.2 + cameras                 crashes   80 per1000km    6.2 speed 51.4 km/h trips 1909 stuck 129 ties 7 unsafe 830
+loss 0.2 + cameras + AEB           crashes   87 per1000km    6.8 speed 51.3 km/h trips 1836 stuck 140 ties 5 unsafe 826
+hear 100                           crashes   29 per1000km    2.1 speed 55.5 km/h trips 2038 stuck 35 ties 5 unsafe 542
+hear 150                           crashes    7 per1000km    0.5 speed 56.9 km/h trips 2196 stuck 15 ties 1 unsafe 223
+hear 200                           crashes    3 per1000km    0.2 speed 57.1 km/h trips 2161 stuck 10 ties 0 unsafe 110
+tie rule off NH1                   crashes    0 per1000km    0.0 speed 64.1 km/h trips 2313 stuck 11 ties 0 unsafe 0
+humans 30%                         crashes  196 per1000km   15.6 speed 50.2 km/h trips 1774 stuck 114 ties 20 unsafe 0
+humans 30% + cameras               crashes    0 per1000km    0.0 speed 57.8 km/h trips 2162 stuck 2 ties 0 unsafe 0
+humans 100% + signals              crashes    0 per1000km    0.0 speed 48.5 km/h trips 1801 stuck 0 ties 0 unsafe 0
+everyone in a hurry                crashes    0 per1000km    0.0 speed 63.1 km/h trips 2397 stuck 1 ties 0 unsafe 54
+NH1 shut, spread 0                 crashes    1 per1000km    0.0 speed 55.9 km/h trips 3964 stuck 16 ties 7 unsafe 0
+NH1 shut, spread 0.4               crashes    0 per1000km    0.0 speed 55.7 km/h trips 3921 stuck 12 ties 5 unsafe 0
+NH1 shut, spread 1                 crashes    0 per1000km    0.0 speed 55.3 km/h trips 3950 stuck 14 ties 4 unsafe 0
+NH1 shut, no towers                crashes    0 per1000km    0.0 speed 56.4 km/h trips 3790 stuck 20 ties 7 unsafe 0

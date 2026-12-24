@@ -1,0 +1,5 @@
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:800}});const er=[];p.on('pageerror',e=>er.push(e.message));
+await p.goto('file:///home/claude/traffic/index.html');await p.waitForTimeout(500);await p.screenshot({path:'a.png'});
+await p.click('#add');await p.click('[data-r="1"]').catch(()=>{});await p.click('#go');await p.click('#hurry');await p.waitForTimeout(4000);await p.screenshot({path:'b.png'});
+await p.click('#food');await p.click('[data-x="20"]');await p.waitForTimeout(6000);await p.click('#flat');await p.waitForTimeout(4000);console.log(await p.innerText('#head'));await p.click('#van').catch(e=>console.log('no van'));await p.waitForTimeout(50000);console.log(await p.innerText('#trip'));
+const m=await b.newPage({viewport:{width:400,height:800},colorScheme:'dark'});m.on('pageerror',e=>er.push(e.message));await m.goto('file:///home/claude/traffic/index.html');await m.waitForTimeout(400);await m.screenshot({path:'c.png'});console.log('w',await m.evaluate(()=>document.documentElement.scrollWidth),er);await b.close()})()

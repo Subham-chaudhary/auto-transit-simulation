@@ -1,0 +1,3 @@
+const S=require('./sim.js'),W=S.buildWorld();const s=new S.Sim(W,1);s.setTraffic('NH 1',200);const c={};let n=0;
+for(let i=0;i<9000;i++){s.step(.2);for(const k of s.cars)if(k.still>=100&&!k.seen){k.seen=1;const e=W.edges[k.e],nx=k.r[k.i+1],L=s.lead(k,k.lane);const t=[e.t,'left'+(e.L-k.s<15?'<15':'far'),'halt'+k.halt,'hold'+!!k.hold,'ut'+(nx===e.rev),'deg'+W.nodes[e.b].deg,'dead'+!!k.dead,'claims'+W.nodes[e.b].claims.size,L&&L.gap<8?'blocked':''].join(' ');c[t]=(c[t]||0)+1;if(n++<4)console.log(i,k.id,k.kind,t,'stops',k.stops,'claimers',[...W.nodes[e.b].claims].map(([q,v])=>q.id+' e'+q.e+' s'+q.s.toFixed(0)+' v'+q.v.toFixed(1)+' '+JSON.stringify(v)+' in cars '+s.cars.includes(q)))}}
+console.log(c);

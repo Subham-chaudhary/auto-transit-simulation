@@ -1,0 +1,9 @@
+const S=require('./sim.js'),W=S.buildWorld(),E=W.edges;const o=S.Sim.prototype.crash;const C={};let shown=0;
+S.Sim.prototype.crash=function(a,b,w){const pr=c=>c.i>0?c.r[c.i-1]:-1,pa=pr(a),pb=pr(b);const ut=c=>c.i>0&&E[pr(c)].rev===c.e||this.t-(c.ut||-99)<12;
+ const turn=c=>{if(c.i<1)return'-';const p=E[pr(c)],e=E[c.e],d=p.dx*e.dx+p.dy*e.dy;return ut(c)?'uturn':d<.6?'turning':'straight'};
+ const near=a.s<40;const tag=[w.includes('junction')?'JUNCTION':near?'just after junction':'mid road',near?(pa===pb?'same road in, '+(a.pl===b.pl?'same lane':'different lanes'):'different roads in'):'', 'back '+turn(a),'front '+(b.dead?(b.hit?'already crashed':'flat battery'):turn(b)),'merge'+(this.t-(b.moved||-99)<5||this.t-(a.moved||-99)<5),'heard '+this.link(a,b)].join(' | ');C[tag]=(C[tag]||0)+1;
+ if(shown++<8)console.log(this.t.toFixed(0),tag,'va',a.v.toFixed(1),'vb',b.v.toFixed(1),'sa',a.s.toFixed(0),'sb',b.s.toFixed(0),'lanes',E[a.e].lanes,E[a.e].t,'deg',W.nodes[E[a.e].a].deg,'reroute',(this.t-(a.rr||-99)).toFixed(0),(this.t-(b.rr||-99)).toFixed(0));return o.call(this,a,b,w)};
+const rr=S.Sim.prototype.reroute;S.Sim.prototype.reroute=function(c,w){const x=rr.call(this,c,w);if(x)c.rr=this.t;return x};
+function run(l,set,dt){let tot=0,km=0;for(const seed of[1,2,5]){const s=new S.Sim(W,seed);for(const k in set)s.setTraffic(k,set[k]);for(let i=0;i<1500/dt;i++){const m=new Map(s.cars.map(c=>[c,[c.e,c.lane]]));s.step(dt);for(const c of s.cars){km+=c.v*dt/1000;const q=m.get(c);if(q){if(q[0]!==c.e)c.pl=q[1];else if(q[1]!==c.lane)c.moved=s.t}}}tot+=s.st.crash}console.log('##',l,'dt',dt,'crashes',tot,'per1000km',(tot/km*1000).toFixed(2))}
+run('500 everywhere',{all:500},.1);run('500 + NH1 200 + Uljhan 200',{all:500,'NH 1':200,c4:200},.1);run('500 + two cities 200',{all:500,c0:200,c4:200},.2);run('500 + bypass + SH7',{all:500,'Rekhapur bypass':200,'SH 7':200},.2);
+console.log(Object.entries(C).sort((a,b)=>b[1]-a[1]).map(x=>x[1]+'  '+x[0]).join('\n'));

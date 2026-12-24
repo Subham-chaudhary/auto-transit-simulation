@@ -1,0 +1,3 @@
+const{S,W}=require('./t2.js');const o=S.Sim.prototype.crash;let n=0;
+S.Sim.prototype.crash=function(a,b,w){if(n++<10){const N=W.nodes[W.edges[a.e].a];const f=c=>{const q=c.r[c.i-1];return[c.id,'from',q===undefined?'-':q+':'+W.edges[q].t+W.edges[q].lanes,'i',c.i,'v',c.v.toFixed(1),'halt',c.halt,'hist',(c.h||[]).slice(-14).join(' ')].join(' ')};console.log(this.t.toFixed(1),'deg',N.deg,'claims',[...N.claims].map(([k,q])=>k.id+':'+JSON.stringify(q)).join(' '),'\n B',f(a),'\n F',f(b))}return o.call(this,a,b,w)};
+const s=new S.Sim(W,5);s.setTraffic('SH 7',200);for(let i=0;i<6000;i++){s.step(.2);for(const c of s.cars){const e=W.edges[c.e];(c.h||=[]).push(Math.round(e.L-c.s)+'/'+c.v.toFixed(0)+(W.nodes[e.b].claims.has(c)?'C':'')+(c.halt?'H':''));if(c.h.length>14)c.h.shift()}}

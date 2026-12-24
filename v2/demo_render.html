@@ -1,0 +1,212 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road renderer demo</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.4 system-ui,sans-serif}
+#map{position:absolute;inset:0;touch-action:none;cursor:grab}
+#bar{position:absolute;left:8px;bottom:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:8px 10px;border-radius:6px;border:1px solid #8886;background:#fff;color:#14201a;cursor:pointer}
+#info{position:absolute;right:8px;top:8px;background:#fffd;color:#14201a;padding:6px 10px;border-radius:6px;font-variant-numeric:tabular-nums;white-space:pre}
+.hide #bar,.hide #info{display:none}
+</style>
+<div id="map"></div><div id="bar"></div><div id="info"></div>
+<script src="render2.js"></script>
+<script>
+'use strict';
+/* small world that follows the v2 contract */
+function fixtureWorld(){
+ const nx=[],ny=[],nz=[],E={ea:[],eb:[],elanes:[],etier:[],erev:[],ename:[],ecity:[]},names=[],keys=new Map();
+ const node=(x,y,h=0)=>{const k=Math.round(x)+','+Math.round(y)+','+Math.round(h*2);let i=keys.get(k);if(i===undefined){i=nx.length;keys.set(k,i);nx.push(x);ny.push(y);nz.push(h)}return i};
+ const seen=new Set();
+ const edge=(a,b,t,l,rev,name)=>{const i=E.ea.length;E.ea.push(a);E.eb.push(b);E.etier.push(t);E.elanes.push(l);E.erev.push(rev);E.ename.push(name);E.ecity.push(-1);return i};
+ const road=(a,b,t,lanes,oneway,name)=>{
+  if(a===b||seen.has(a+','+b)||seen.has(b+','+a))return;seen.add(a+','+b);
+  let n=-1;if(name){n=names.indexOf(name);if(n<0)n=names.push(name)-1}
+  const i=edge(a,b,t,lanes,-1,n);if(!oneway){E.erev[i]=i+1;edge(b,a,t,lanes,i,n)}
+ };
+ const chain=(pts,t,lanes,oneway,name)=>{for(let i=1;i<pts.length;i++)road(node(...pts[i-1]),node(...pts[i]),t,lanes,oneway,name)};
+ const lerp=(a,b,f)=>a+(b-a)*f;
+ const split=(p,q,n)=>Array.from({length:n+1},(_,i)=>[lerp(p[0],q[0],i/n),lerp(p[1],q[1],i/n),lerp(p[2]||0,q[2]||0,i/n)]);
+ const curve=(p0,p1,p2,n)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1],lerp(p0[2]||0,p2[2]||0,t)]});
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+ /* planned city: dense grid, flyover, two underpasses */
+ const S=180,xs=[],ys=[];for(let i=-5;i<=5;i++){xs.push(i*S);ys.push(i*S)}
+ const tierX=x=>x===0?2:Math.abs(x)===540?1:0,tierY=y=>y===0?2:Math.abs(y)===540?1:0;
+ const lanesT=t=>t===2?2:1;
+ // horizontal streets
+ for(const y of ys){
+  if(y===-540)continue;
+  const stops=xs.slice();if(y===0)for(const x of[])stops.push(x);
+  for(let i=1;i<stops.length;i++){const t=tierY(y);road(node(stops[i-1],y),node(stops[i],y),t,lanesT(t),false,y===0?'Station Road':y===540?'College Road':'')}
+ }
+ // vertical streets; some are interrupted by the flyover ramps and the underpass
+ for(const x of xs){
+  const t=tierX(x),nm=x===0?'Rajpath':x===-540?'Lake Road':'';
+  const marks=ys.filter(y=>y!==-540);
+  const extra=[];
+  if(Math.abs(x)<=360||Math.abs(x)===0){}
+  if([-360,-180,0,180,360].includes(x))extra.push(68,112);
+  if(Math.abs(x)>=540)extra.push(90);
+  if(x===540){ // sunken part under the y=-180 street
+   const all=marks.concat(extra).filter(y=>y<=-360||y>=0).sort((a,b)=>a-b);
+   for(let i=1;i<all.length;i++)if(!(all[i-1]===-360&&all[i]===0))road(node(x,all[i-1]),node(x,all[i]),t,lanesT(t),false,nm);
+   chain([[540,-360,0],[540,-300,-2.5],[540,-240,-5],[540,-120,-5],[540,-60,-2.5],[540,0,0]],t,1,false,'Canal Road');
+   continue;
+  }
+  const all=[...new Set(marks.concat(extra))].sort((a,b)=>a-b);
+  for(let i=1;i<all.length;i++){
+   const a=all[i-1],b=all[i];
+   if(Math.abs(x)===360&&a>=68&&b<=112)continue;              // ramps pass here
+   if(Math.abs(x)===180&&a<=-450&&b>=-450)continue;           // underpass ramps pass here
+   road(node(x,a),node(x,b),t,lanesT(t),false,nm);
+  }
+ }
+ // flyover along y=90
+ chain([[-900,90],[-720,90],[-540,90],[-450,90]],2,2,false,'Ring Flyover');
+ chain([[-450,90,0],[-390,90,1.5],[-330,90,3],[-270,90,4.5],[-210,90,6],[-90,90,6],[30,90,6],[150,90,6],[210,90,6],[270,90,4.5],[330,90,3],[390,90,1.5],[450,90,0]],2,2,false,'Ring Flyover');
+ chain([[450,90],[540,90],[720,90],[900,90]],2,2,false,'Ring Flyover');
+ // one-way slip roads (left-hand traffic: eastbound on the north side)
+ const east=[...curve([-450,90],[-418,68],[-360,68],5)];
+ chain(east,6,1,true);chain([[-360,68],[-180,68],[0,68],[180,68],[360,68]],6,1,true);chain(curve([360,68],[418,68],[450,90],5),6,1,true);
+ chain(curve([450,90],[418,112],[360,112],5),6,1,true);chain([[360,112],[180,112],[0,112],[-180,112],[-360,112]],6,1,true);chain(curve([-360,112],[-418,112],[-450,90],5),6,1,true);
+ // underpass along y=-540 under Rajpath
+ chain([[-900,-540],[-720,-540],[-540,-540],[-360,-540]],1,1,false,'Temple Road');
+ chain([[-360,-540,0],[-270,-540,-1.7],[-180,-540,-3.4],[-90,-540,-5],[0,-540,-5],[90,-540,-5],[180,-540,-3.4],[270,-540,-1.7],[360,-540,0]],2,2,false,'Temple Road');
+ chain([[360,-540],[540,-540],[720,-540],[900,-540]],1,1,false,'Temple Road');
+
+ /* interchange: two highways, one over the other, with one-way ramps */
+ const HY=1500,HX=1500;
+ chain([[-1500,HY],[-600,HY],[0,HY],[600,HY],[1140,HY],[1300,HY],[1500,HY],[1700,HY],[1860,HY],[2400,HY],[3000,HY]],5,3,false,'NH 16');
+ chain([[HX,0],[HX,600],[HX,1140],[HX,1240]],5,3,false,'NH 55');
+ chain([[HX,1240,0],[HX,1300,2],[HX,1360,4],[HX,1420,6],[HX,1580,6],[HX,1640,4],[HX,1700,2],[HX,1760,0]],5,3,false,'NH 55');
+ chain([[HX,1760],[HX,1860],[HX,2400],[HX,2900]],5,3,false,'NH 55');
+ // quarter ramps, one per quadrant (NW, NE, SE, SW), each a left turn
+ chain(curve([1140,HY],[1455,HY-40],[HX,1140],14),6,1,true);
+ chain(curve([HX,1860],[1455,HY+40],[1140,HY],14),6,1,true);
+ chain(curve([1860,HY],[1545,HY+40],[HX,1860],14),6,1,true);
+ chain(curve([HX,1140],[1545,HY-40],[1860,HY],14),6,1,true);
+ // join the planned city to the highways
+ chain([[0,900],[0,1100],[0,HY]],2,2,false,'Rajpath');
+ chain([[900,0],[1200,0],[HX,0]],4,2,false,'Bypass');
+ chain([[HX,0],[1900,-30],[2300,20],[2450,0]],4,2,false,'SH 9');
+
+ /* semi-planned city: ring roads and radials */
+ const bx=3000,by=0;
+ const ring=(r,n,t,l,name)=>{const p=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;p.push([bx+Math.cos(a)*r,by+Math.sin(a)*r*.92])}chain(p,t,l,false,name)};
+ ring(550,48,2,2,'Outer Ring');ring(360,48,0,1);ring(180,24,1,1,'Inner Ring');
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2,P=r=>[bx+Math.cos(a)*r,by+Math.sin(a)*r*.92];chain([P(0),P(180),P(360),P(550)],i%2?0:2,i%2?1:2,false,i===4?'Modpur Main':'')}
+
+ /* organic city: jittered streets and a winding main road */
+ const cx=-2500,cy=200,G=16,P=[];
+ for(let j=0;j<=G;j++){P.push([]);for(let i=0;i<=G;i++)P[j].push([cx+(i-G/2)*75+(rnd()-.5)*46+Math.sin(j*.7)*22,cy+(j-G/2)*75+(rnd()-.5)*46+Math.sin(i*.8)*26])}
+ for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const d=Math.hypot(i-G/2,j-G/2);if(d>G/2+.3)continue;
+  if(i<G&&rnd()>.17)road(node(...P[j][i]),node(...P[j][i+1]),j===8?2:0,1,false,j===8?'Purana Bazar Road':'');
+  if(j<G&&rnd()>.24)road(node(...P[j][i]),node(...P[j+1][i]),i===6?1:0,1,false,i===6?'Ghat Road':'')}
+ chain([P[8][16],[-1700,260],[-1400,120],[-1100,60],[-900,0]],2,2,false,'SH 4');
+
+ const N=nx.length,M=E.ea.length;
+ const W={N,E:M,nx:Float32Array.from(nx),ny:Float32Array.from(ny),ncity:new Int8Array(N).fill(-1),
+  ea:Int32Array.from(E.ea),eb:Int32Array.from(E.eb),elanes:Uint8Array.from(E.elanes),etier:Uint8Array.from(E.etier),erev:Int32Array.from(E.erev),
+  ename:Int16Array.from(E.ename),ecity:Int8Array.from(E.ecity),eL:new Float32Array(M),ez0:new Float32Array(M),ez1:new Float32Array(M),names};
+ for(let e=0;e<M;e++){W.eL[e]=Math.hypot(nx[E.eb[e]]-nx[E.ea[e]],ny[E.eb[e]]-ny[E.ea[e]]);W.ez0[e]=nz[E.ea[e]];W.ez1[e]=nz[E.eb[e]]}
+ W.cities=[{id:0,name:'Rekhapur',kind:'planned',x:0,y:0,r:1000,target:80000},{id:1,name:'Modpur',kind:'semi',x:bx,y:by,r:620,target:50000},{id:2,name:'Uljhan',kind:'organic',x:cx,y:cy,r:640,target:40000}];
+ const near=(x,y)=>{let b=0,d=1e18;for(let i=0;i<N;i++){const q=(nx[i]-x)**2+(ny[i]-y)**2;if(q<d&&nz[i]===0)d=q,b=i}return b};
+ W.places=[['Central Station',-180,0,'station'],['City Hospital',180,180,'hospital'],['Sabzi Mandi',-360,360,'market'],['ITER College',360,540,'college'],['Charge point',-540,-180,'charge'],['Tiffin House',180,-360,'food'],['Lot 4',360,-180,'parking'],['Fort Mall',-720,540,'mall'],['Bazar',-2500,200,'market'],['Modpur Stand',3000,0,'station']].map(([name,x,y,kind])=>({name,short:name,kind,node:near(x,y),city:0}));
+ W.lots=[{x:-270,y:-270,w:110,h:64,rot:0},{x:270,y:-90,w:80,h:56,rot:0},{x:450,y:360,w:120,h:70,rot:0},{x:-450,y:450,w:90,h:60,rot:0},{x:90,y:270,w:120,h:70,rot:0},{x:-2460,y:250,w:44,h:28,rot:.3}].map((l,i)=>Object.assign(l,{node:near(l.x,l.y),cap:60,city:0}));
+ const dv={edge:[],s:[],side:[],len:[]};
+ for(let e=0;e<M;e++){if(W.etier[e]>1||W.ez0[e]||W.ez1[e]||W.eL[e]<60)continue;if(rnd()<.6){dv.edge.push(e);dv.s.push(15+rnd()*(W.eL[e]-30));dv.side.push(1);dv.len.push(5+rnd()*7)}}
+ W.drives={edge:Int32Array.from(dv.edge),s:Float32Array.from(dv.s),side:Int8Array.from(dv.side),len:Float32Array.from(dv.len)};
+ W.towers=[{x:-360,y:-360,r:420,name:'T1'},{x:450,y:270,r:420,name:'T2'},{x:HX+190,y:HY-190,r:500,name:'T3'}];
+ return W;
+}
+
+/* demo traffic */
+function makeTraffic(W,max){
+ const E=[],S=[],L=[],K=[],C=[],LEN=[];let n=0;
+ const rnd=i=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
+ const laneLen=[0];for(let e=0;e<W.E;e++)laneLen.push(laneLen[e]+W.eL[e]*W.elanes[e]);
+ const gap=Math.max(30,laneLen[W.E]/max);
+ let k=0;
+ for(let e=0;e<W.E&&n<max;e++)for(let l=0;l<W.elanes[e];l++)for(let s=rnd(++k)*gap*1.6;s<W.eL[e]&&n<max;s+=gap*(.4+rnd(++k)*1.2)){
+  const r=rnd(++k),kind=r<.66?0:r<.82?1:r<.9?2:3;
+  E.push(e);S.push(s);L.push(l);K.push(kind);C.push(Math.floor(rnd(++k)*8));LEN.push(kind===0?4.2:kind===1?2.7:kind===2?10.5:8.5);n++;
+ }
+ const data=new Float32Array(n*8);
+ function step(dt){
+  for(let i=0;i<n;i++){
+   let e=E[i],s=S[i]+dt*(5+(i%7));
+   if(s>=W.eL[e]){const rv=W.erev[e];s=0;if(rv>=0){e=rv;E[i]=e}L[i]=Math.min(L[i],W.elanes[e]-1)}
+   S[i]=s;
+   const a=W.ea[e],b=W.eb[e],len=W.eL[e]||1,ux=(W.nx[b]-W.nx[a])/len,uy=(W.ny[b]-W.ny[a])/len,o=Render2.laneOffset(e,L[i]),t=s/len,j=i*8;
+   data[j]=W.nx[a]+ux*s+uy*o;data[j+1]=W.ny[a]+uy*s-ux*o;data[j+2]=W.ez0[e]+(W.ez1[e]-W.ez0[e])*t;
+   data[j+3]=ux;data[j+4]=uy;data[j+5]=K[i];data[j+6]=C[i];data[j+7]=LEN[i];
+  }
+ }
+ step(0);
+ return{n,data,step};
+}
+function clustersOf(W,cars,z){
+ const size=Math.max(250,70/z),m=new Map();
+ for(let i=0;i<cars.n;i++){const x=cars.data[i*8],y=cars.data[i*8+1],k=Math.floor(x/size)+','+Math.floor(y/size);let c=m.get(k);if(!c)m.set(k,c={x:0,y:0,n:0});c.x+=x;c.y+=y;c.n++}
+ return[...m.values()].map((c,i)=>({x:c.x/c.n,y:c.y/c.n,n:c.n,speed:.5+.5*Math.sin(c.x/520)*Math.cos(c.y/410),r:size/2}));
+}
+
+const VIEWS={far:{x:300,y:450,z:.19},mid:{x:0,y:0,z:.75},flyover:{x:-95,y:90,z:3.6},ramps:{x:-390,y:80,z:4.4},underpass:{x:-40,y:-535,z:4},underpassNS:{x:540,y:-185,z:3.8},interchange:{x:1500,y:1500,z:1.05},dense:{x:-2480,y:230,z:2.6},grid:{x:-260,y:-240,z:2.2},semi:{x:3000,y:0,z:1.2},junction:{x:0,y:0,z:7}};
+
+function start(W){
+ const q=new URLSearchParams(location.search),el=document.getElementById('map');
+ let theme=q.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+ let R;
+ try{R=new Render2(el,W,{colors:Render2.themes[theme],preserveDrawingBuffer:q.has('shot')})}
+ catch(err){el.textContent=err.message;el.style.padding='24px';window.__err=err.message;return}
+ const traffic=makeTraffic(W,+q.get('cars')||6000);
+ let cam=Object.assign({},VIEWS[q.get('view')]||VIEWS.far),anim=!q.has('shot');
+ const opts={towers:q.has('towers'),tint:q.has('tint')};
+ const tint=new Float32Array(W.E);for(let e=0;e<W.E;e++)tint[e]=(W.ename[e]>=0?.5+.5*Math.sin(W.ename[e]*2.7+W.ea[e]*.11):.1);
+ // a route: greedy walk towards a point, to show it follows bridges and tunnels
+ function walk(from,to){
+  const out=[],near=(p)=>{let b=0,d=1e18;for(let i=0;i<W.N;i++){const v=(W.nx[i]-p[0])**2+(W.ny[i]-p[1])**2;if(v<d)d=v,b=i}return b};
+  const a=near(from),t=near(to),adj=Array.from({length:W.N},()=>[]);for(let e=0;e<W.E;e++)adj[W.ea[e]].push(e);
+  const dist=new Float64Array(W.N).fill(Infinity),via=new Int32Array(W.N).fill(-1),open=[[0,a]];dist[a]=0;
+  while(open.length){open.sort((x,y)=>y[0]-x[0]);const[d,v]=open.pop();if(v===t)break;if(d>dist[v])continue;for(const e of adj[v]){const u=W.eb[e],nd=d+W.eL[e]/(1+W.etier[e]%6);if(nd<dist[u]){dist[u]=nd;via[u]=e;open.push([nd,u])}}}
+  for(let v=t;via[v]>=0;v=W.ea[via[v]])out.unshift(via[v]);
+  return out;
+ }
+ const small=W.N<20000;
+ const route=small?walk([-720,90],[540,90]):[],alts=small?[walk([-720,0],[540,0])]:[];
+ const marks=small?[{x:-720,y:90,h:0,label:'A',type:'from'},{x:540,y:90,h:0,label:'B',type:'to'}]:[];
+ const hazards=small?[{x:180,y:-2,h:0,kind:'close'},{x:-180,y:360,h:0,kind:'crash'}]:[];
+ function frame(dt){
+  if(anim&&dt)traffic.step(dt);
+  const lod=Render2.lod(cam.z);
+  const me={x:traffic.data[0],y:traffic.data[1]};
+  R.draw({cam,cars:traffic,clusters:lod.clusters>0?clustersOf(W,traffic,cam.z):[],route:q.has('noroute')?[]:route,alts:q.has('noroute')?[]:alts,markers:marks,hazards,selectedEdges:[],towers:opts.towers,
+   bubble:q.has('bubble')?{x:-260,y:-180,h:0,r:120,links:[-200,-180,0,-300,-120,0,-180,-250,0]}:null,speedTint:opts.tint?tint:undefined});
+ }
+ const applyTheme=()=>{R.setColors(Render2.themes[theme]);document.documentElement.style.colorScheme=theme};
+ applyTheme();
+ const bar=document.getElementById('bar');
+ const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;bar.append(b)};
+ for(const k in VIEWS)btn(k,()=>cam=Object.assign({},VIEWS[k]));
+ btn('light / dark',()=>{theme=theme==='dark'?'light':'dark';applyTheme()});
+ btn('congestion',()=>opts.tint=!opts.tint);btn('towers',()=>opts.towers=!opts.towers);btn('pause',()=>anim=!anim);
+ if(q.has('shot'))document.body.classList.add('hide');
+ let drag=null;
+ el.onpointerdown=e=>{drag=[e.clientX,e.clientY,cam.x,cam.y,0];el.setPointerCapture(e.pointerId)};
+ el.onpointermove=e=>{if(!drag)return;drag[4]+=Math.abs(e.movementX)+Math.abs(e.movementY);cam.x=drag[2]-(e.clientX-drag[0])/cam.z;cam.y=drag[3]-(e.clientY-drag[1])/cam.z};
+ el.onpointerup=e=>{if(drag&&drag[4]<4){const id=R.pickEdge(e.clientX,e.clientY);window.__picked=id}drag=null};
+ el.onwheel=e=>{e.preventDefault();const p=R.toWorld(e.clientX,e.clientY),z=Math.max(.04,Math.min(14,cam.z*Math.exp(-e.deltaY*.0015)));cam.x=p.x+(cam.x-p.x)*cam.z/z;cam.y=p.y+(cam.y-p.y)*cam.z/z;cam.z=z};
+ new ResizeObserver(()=>R.resize()).observe(el);
+ let last=performance.now(),acc=0,nf=0;
+ function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;frame(dt);acc+=R.stats.cpuMs;if(++nf===30){const s=R.stats;document.getElementById('info').textContent=`cpu ${(acc/30).toFixed(2)} ms  draws ${s.drawCalls}  tris ${Math.round(s.triangles/1000)}k\nbuild ${Math.round(s.buildMs)} ms  cars ${traffic.n}${window.__picked>=0?'\nedge '+window.__picked:''}`;nf=acc=0}requestAnimationFrame(loop)}
+ window.demo={R,W,traffic,VIEWS,frame,setCam:c=>{cam=Object.assign({},c)},setTheme:t=>{theme=t;applyTheme()},opts,
+  settle(){frame(0);let n=0;while(R.stats.pending>0&&n++<500)frame(0);frame(0);return Object.assign({},R.stats)}};
+ if(!q.has('shot'))requestAnimationFrame(loop);else window.demo.settle();
+ window.__ready=true;
+}
+if(new URLSearchParams(location.search).get('world')==='2'){
+ const s=document.createElement('script');s.src='world2.js';
+ s.onload=()=>start(window.World2.build({seed:1,scale:1}));s.onerror=()=>start(fixtureWorld());document.head.append(s);
+}else start(fixtureWorld());
+</script>

@@ -1,0 +1,4 @@
+const S=require('./sim.js'),W=S.buildWorld();
+function ex(label,set,cfg={},hz){let cr=0,km=0,sec=0,rem=0,un=0,tie=0,done=0;for(const seed of[1,2,3]){const s=new S.Sim(W,seed,cfg);for(const k in set)s.setTraffic(k,set[k]);for(let i=0;i<9000;i++){if(i===1500){s.st.crash=s.st.removed=s.st.unsafe=s.st.done=s.st.ties=0;if(hz)hz(s)}s.step(.2);if(i>1500&&i%5===0)for(const c of s.cars)if(!c.parked){km+=c.v/1000;sec++}}cr+=s.st.crash;rem+=s.st.removed;un+=s.st.unsafe;tie+=s.st.ties;done+=s.st.done}
+ console.log(label.padEnd(34),'crashes',String(cr).padStart(4),'per1000km',(cr/km*1000).toFixed(1).padStart(6),'speed',(km*3600/sec).toFixed(1),'km/h trips',done,'stuck',rem,'ties',tie,'unsafe',un)}
+const b={all:200};for(const l of[.05,.2]){ex('loss '+l,b,{loss:l});ex('loss '+l+' + memory',b,{loss:l,memory:true});ex('loss '+l+' + memory + cameras',b,{loss:l,memory:true,cameras:true})}

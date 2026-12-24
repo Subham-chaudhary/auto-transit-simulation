@@ -1,0 +1,142 @@
+<title>Autonomous traffic lab</title>
+<meta name="claude:search" content="An interactive map simulation of self-driving cars across seven made-up cities. Pick a vehicle, a start, stops and a destination, choose one of up to three routes, then watch the car drive it. Looks like a road map with a trip planner beside it, similar to a maps app. Phase 1 covers one car.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#18201c);--ink:light-dark(#14201a,#eaf1ec);--mute:light-dark(#55645b,#a3b3a9);--line:light-dark(#d5ddd7,#33403a);--sign:#0b5a3a;--blue:light-dark(#1558e0,#7fabff);--soft:light-dark(#eef3ef,#222d27);--bad:light-dark(#b3261e,#ff9a90);
+--land:light-dark(#d9e6cd,#1a2a20);--town:light-dark(#f3f3ee,#27322c);--case:light-dark(#b9beb8,#0e1612);--r0:light-dark(#fff,#3b4841);--r1:light-dark(#fff,#4b5a52);--r2:light-dark(#fff3c4,#6e6a45);--r3:light-dark(#ffd56b,#92762c);--r4:light-dark(#f7a83c,#b87420);--route:light-dark(#1558e0,#5c94ff);--alt:light-dark(#8aa5d8,#5a6f99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr)}
+aside{overflow-y:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
+header{background:var(--sign);color:#fff;margin:0 -16px 16px;padding:16px}h1{font-size:24px;line-height:1.1;font-weight:800;margin:0}header p{margin:4px 0 0;font-size:14px}
+h2{font-size:16px;font-weight:800;margin:20px 0 8px}
+#map{position:relative;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button,select{font:600 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer}
+select{width:100%}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var(--sign)}button:disabled{opacity:.5}
+.go{width:100%;min-height:50px;margin-top:14px;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto;padding-inline:8px}
+.stop{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:8px}.stop b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--route);color:light-dark(#fff,#0b1220);font-size:14px}
+.stop button{padding:0;display:grid;place-items:center}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;gap:0 10px}.rt span{font-weight:400;font-size:14px}.rt strong{font-size:18px}
+.bar{height:10px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--sign)}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-size:14px;color:var(--mute)}dd{margin:0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#log{list-style:none;margin:0;padding:0;font-size:15px}#log li{padding:8px 0;border-top:1px solid var(--line)}#log time{color:var(--mute);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}.bad{color:var(--bad)}
+.note{font-size:14px;color:var(--mute);margin:6px 0}
+.ctl{position:absolute;display:flex;gap:6px}.ctl button{background:var(--panel);min-width:44px;padding:6px 10px}.ctl button[aria-pressed=true]{background:var(--sign)}
+#zoom{right:12px;top:12px;flex-direction:column}#time{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#hint{position:absolute;left:12px;top:12px;right:70px;pointer-events:none}#hint span{display:inline-block;background:var(--sign);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+label{display:block;font-size:14px;color:var(--mute);margin-top:12px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0}header{padding:10px 16px}header p{display:none}h1{font-size:20px}}
+</style>
+<div id="app"><aside>
+<header><h1>Autonomous traffic lab</h1><p>Phase 1: one car, driving itself between cities</p></header>
+<section id="plan">
+ <h2 style="margin-top:0">Vehicle</h2><div class="row" id="veh"></div>
+ <h2>Trip</h2><div id="stops"></div>
+ <div class="row"><button id="add">Add a stop</button><button id="swap">Reverse trip</button></div>
+ <p class="note">Tap the pin beside a place, then tap the map to use any junction.</p>
+ <h2>Routes</h2><div id="routes"></div>
+ <label for="bat">Battery at the start: <b id="batv"></b></label><input type="range" id="bat" min="5" max="100" step="5" value="100">
+ <button class="go" id="go">Start driving</button>
+</section>
+<section id="trip" hidden>
+ <div style="font-size:20px;font-weight:800" id="head"></div><div class="note" id="sub"></div><div class="bar"><i id="prog"></i></div>
+ <dl><div><dt>Time left</dt><dd id="eta"></dd></div><div><dt>Speed</dt><dd id="spd"></dd></div><div><dt>Distance left</dt><dd id="dst"></dd></div><div><dt>Battery</dt><dd id="btt"></dd></div></dl>
+ <div class="row"><button id="hurry" aria-pressed="false">I'm in a hurry</button><button id="food">Stop for food</button><button id="chg">Charge now</button><button id="pick" aria-pressed="false">Stop on map</button><button id="flat">Drain battery</button><button id="van" hidden>Send charging van</button></div>
+ <h2>What the car is doing</h2><ul id="log"></ul>
+ <button id="end" style="width:100%;margin-top:12px">End trip and plan another</button>
+</section></aside>
+<div id="map"><canvas id="cv" tabindex="0" aria-label="Map of seven cities. Drag to move, scroll or pinch to zoom."></canvas><div id="hint" hidden><span></span></div>
+<div class="ctl" id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fit">All</button><button id="fol" aria-pressed="false">Car</button></div>
+<div class="ctl" id="time"><button id="pause" aria-pressed="false">Pause</button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div></div></div>
+<script>/*SIM*/</script>
+<script>{
+const $=i=>document.getElementById(i),W=buildWorld(),sim=new Sim(W,5),cv=$('cv'),g=cv.getContext('2d');sim.seed(0);
+const P=n=>W.places.find(p=>p.name===n).node,name=n=>{const p=W.places.find(p=>p.node===n);if(p)return p.name;const N=W.nodes[n],e=W.edges[N.out[0]];return N.c>=0?'Junction in '+W.cities[N.c].name:'Point on '+(e.name||'a road')};
+let kind='car',stops=[P('Rekhapur Railway station'),P('Uljhan Market')],routes=[],sel=0,pick=-1,adding=false,speed=5,paused=false,follow=false,total=1,done=false,cam={x:6300,y:5000,z:.06},w=0,h=0,dpr=1;
+const mins=t=>t<60?Math.max(0,Math.round(t))+' s':(t/60).toFixed(t<600?1:0)+' min',km=m=>(m/1000).toFixed(1)+' km';
+const hint=t=>{$('hint').hidden=!t;$('hint').firstChild.textContent=t||''};
+const opts=n=>W.cities.map(c=>`<optgroup label="${c.name}">`+W.places.filter(p=>p.c===c.id).map(p=>`<option value="${p.node}"${p.node===n&&p===W.places.find(q=>q.node===n)?' selected':''}>${p.name}</option>`).join('')+'</optgroup>').join('')+(W.places.some(p=>p.node===n)?'':`<option value="${n}" selected>${name(n)}</option>`);
+function plan(){
+ $('veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===kind}">${v.name}</button>`).join('');
+ $('stops').innerHTML=stops.map((n,i)=>{const lb=i===0?'Start':i===stops.length-1?'Destination':'Stop '+i;return `<div class="stop"><b>${i===0?'Q':i===stops.length-1?'P':i}</b><select id="s${i}" data-i="${i}" aria-label="${lb}">${opts(n)}</select><button data-pin="${i}" aria-pressed="${pick===i}" aria-label="Choose ${lb.toLowerCase()} on the map"><svg width="18" height="22" viewBox="0 0 18 22"><path d="M9 21C4 14 1 12 1 8a8 8 0 0 1 16 0c0 4-3 6-8 13z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="8" r="2.5" fill="currentColor"/></svg></button>${i&&i<stops.length-1?`<button data-rm="${i}" aria-label="Remove ${lb.toLowerCase()}">×</button>`:'<i></i>'}</div>`}).join('');
+ routes=alternatives(W,stops,VEH[kind].vmax*KMH);sel=Math.min(sel,Math.max(0,routes.length-1));list()}
+function list(){$('routes').innerHTML=routes.length?routes.map((r,i)=>`<button class="rt" data-r="${i}" aria-pressed="${i===sel}"><strong>${mins(r.t)}</strong><strong>${km(r.L)}</strong><span>${r.via}</span><span>${i?'+'+mins(r.t-routes[0].t):'Fastest'}</span></button>`).join(''):'<p class="note">Start and destination are the same place. Change one of them.</p>';$('go').disabled=!routes.length;dirty=true}
+let dirty=true;
+$('veh').onclick=e=>{const k=e.target.dataset.k;if(k){kind=k;sel=0;plan()}};
+$('stops').onchange=e=>{stops[+e.target.dataset.i]=+e.target.value;sel=0;plan();fitTrip()};
+$('stops').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm){stops.splice(+b.dataset.rm,1);pick=-1;hint();sel=0;plan();fitTrip()}else{pick=pick===+b.dataset.pin?-1:+b.dataset.pin;hint(pick<0?'':'Tap the map to choose this place');plan()}};
+$('add').onclick=()=>{const m=sim.W.food[7].node;stops.splice(stops.length-1,0,m);sel=0;plan();fitTrip()};
+$('swap').onclick=()=>{stops.reverse();sel=0;plan()};
+$('routes').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.r;list()}};
+const batv=()=>$('batv').textContent=$('bat').value+'%, about '+Math.round($('bat').value/100*CFG.range)+' km';$('bat').oninput=batv;batv();
+const say=(m,c)=>{const l=document.createElement('li'),t=document.createElement('time');t.textContent=clock();l.append(t,m);if(c==='bad')l.className='bad';$('log').prepend(l);while($('log').children.length>30)$('log').lastChild.remove()};
+const clock=()=>{const s=Math.max(0,Math.round(sim.t-(sim.me?sim.me.t0:tstart)));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};let tstart=0;
+sim.log=say;
+$('go').onclick=()=>{const c=sim.startTrip(kind,routes[sel].r,stops.slice(1));c.bat=$('bat').value/100;tstart=c.t0;total=routes[sel].L;done=false;planned=routes[sel].t;$('log').innerHTML='';$('hurry').setAttribute('aria-pressed',false);$('plan').hidden=true;$('trip').hidden=false;pick=-1;hint();say('Left '+name(stops[0])+' '+routes[sel].via+'.');cam.z=Math.max(cam.z,.35);setFollow(true);document.querySelector('aside').scrollTop=0};
+let planned=0;
+sim.onArrive=l=>{done=true;say('Arrived. '+km(l.dist)+' in '+mins(l.t)+'. The estimate was '+mins(planned)+'.')};
+$('end').onclick=()=>{sim.endTrip();for(const h of sim.haz.slice())sim.clearHazard(h);adding=false;$('pick').setAttribute('aria-pressed',false);hint();$('trip').hidden=true;$('plan').hidden=false;setFollow(false);plan();fitTrip()};
+$('hurry').onclick=e=>{const c=sim.me;if(!c)return;c.prio=!c.prio;e.target.setAttribute('aria-pressed',c.prio);say(c.prio?'Hurry mode on. Up to 25% over the limit, where the vehicle can do it.':'Back to normal speed.')};
+$('food').onclick=()=>{const c=sim.me;if(!c)return;const s=sim.bestStop(c,W.food);if(s){c.stay=60;if(sim.addStop(c,s.node))say('Added '+s.name+'. It costs the least extra time of all the food places.')}};
+$('chg').onclick=()=>{const c=sim.me;if(!c)return;const s=sim.bestStop(c,W.stations,true);if(s&&sim.addStop(c,s.node,{charge:true}))say('Heading to '+s.name+'.');else say('No charging station is within reach on this battery.','bad')};
+$('pick').onclick=e=>{adding=!adding;e.target.setAttribute('aria-pressed',adding);hint(adding?'Tap the map to add a stop':'')};
+$('flat').onclick=()=>{if(sim.me){sim.me.bat=.004;sim.me.tryAt=sim.t+1e6;say('Battery drained for the test. About 180 m left.')}};
+$('van').onclick=()=>{if(sim.me){sim.rescue(sim.me);say('A charging van brought the battery to 25%.')}};
+$('pause').onclick=e=>{paused=!paused;e.target.setAttribute('aria-pressed',paused)};
+const sp=x=>{speed=x;document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===x))};$('time').addEventListener('click',e=>{if(e.target.dataset.x)sp(+e.target.dataset.x)});sp(5);
+function setFollow(v){follow=v;$('fol').setAttribute('aria-pressed',v);dirty=true}
+$('fol').onclick=()=>{if(sim.me){if(!follow)cam.z=Math.max(cam.z,.35);setFollow(!follow)}};
+function fit(b){const s=Math.min(w/(b[2]-b[0]+900),h/(b[3]-b[1]+900));cam={x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,z:Math.min(2,s)};dirty=true}
+const fitAll=()=>{setFollow(false);fit([1000,600,11700,9200])};$('fit').onclick=fitAll;
+function fitTrip(){const n=[...stops,...(routes.flatMap(r=>r.r.map(k=>W.edges[k].b)))].map(i=>W.nodes[i]);fit([Math.min(...n.map(p=>p.x)),Math.min(...n.map(p=>p.y)),Math.max(...n.map(p=>p.x)),Math.max(...n.map(p=>p.y))])}
+const zoom=(k,x=w/2,y=h/2)=>{const z=Math.max(.03,Math.min(8,cam.z*k)),wx=cam.x+(x-w/2)/cam.z,wy=cam.y+(y-h/2)/cam.z;cam.z=z;if(!follow){cam.x=wx-(x-w/2)/z;cam.y=wy-(y-h/2)/z}dirty=true};
+$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
+cv.onkeydown=e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){e.preventDefault();setFollow(false);cam.x+=m[0]*80/cam.z;cam.y+=m[1]*80/cam.z}else if(e.key==='+'||e.key==='=')zoom(1.4);else if(e.key==='-')zoom(1/1.4)};
+const pt=new Map();let moved=0,pd=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.offsetX,e.offsetY]);if(pt.size===1)moved=0;pd=0};
+cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];moved+=Math.abs(dx)+Math.abs(dy);p[0]=e.offsetX;p[1]=e.offsetY;
+ if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}else if(moved>6){if(follow)setFollow(false);cam.x-=dx/cam.z;cam.y-=dy/cam.z;dirty=true}};
+cv.onpointerup=cv.onpointercancel=e=>{const one=pt.size===1;pt.delete(e.pointerId);if(!one||moved>6||e.type!=='pointerup')return;
+ const x=cam.x+(e.offsetX-w/2)/cam.z,y=cam.y+(e.offsetY-h/2)/cam.z;let b=0,m=1e18;for(const n of W.nodes){const d=(n.x-x)**2+(n.y-y)**2;if(d<m)m=d,b=n.id}
+ if(pick>=0){stops[pick]=b;pick=-1;hint();sel=0;plan()}else if(adding&&sim.me){adding=false;$('pick').setAttribute('aria-pressed',false);hint();if(sim.addStop(sim.me,b))say('Added a stop: '+name(b)+'.')}
+ else if(!$('plan').hidden){let br=-1,bd=(14/cam.z)**2;routes.forEach((r,i)=>r.r.forEach(k=>{const E=W.edges[k],A=W.nodes[E.a],u=Math.max(0,Math.min(E.L,(x-A.x)*E.dx+(y-A.y)*E.dy)),d=(A.x+E.dx*u-x)**2+(A.y+E.dy*u-y)**2;if(d<bd)bd=d,br=i}));if(br>=0){sel=br;list()}}};
+let C={};const css=()=>{const o={},t=document.createElement('i');document.body.append(t);for(const k of['land','town','case','r0','r1','r2','r3','r4','route','alt','ink','panel','sign','bad','mute']){t.style.color='var(--'+k+')';o[k]=getComputedStyle(t).color}t.remove();C=o;dirty=true};
+css();new MutationObserver(css).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',css);
+const size=()=>{const r=cv.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;dirty=true};size();new ResizeObserver(size).observe($('map'));document.fonts?.ready.then(()=>dirty=true);
+const ord=['local','urban','city','bypass','state','national'],col={local:'r0',urban:'r1',city:'r2',bypass:'r3',state:'r3',national:'r4'},minw={local:.7,urban:1.3,city:2,bypass:2.4,state:2.6,national:3.4};
+const groups=ord.map(t=>[t,W.edges.filter(e=>e.t===t&&e.a<e.b)]);
+const sx=x=>(x-cam.x)*cam.z+w/2,sy=y=>(y-cam.y)*cam.z+h/2;
+function line(r){g.beginPath();r.forEach((k,i)=>{const e=W.edges[k],a=W.nodes[e.a],b=W.nodes[e.b];if(!i)g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y))});g.stroke()}
+function txt(s,x,y,f,c,al='center'){g.font=f+' Overpass, system-ui, sans-serif';g.textAlign=al;g.lineJoin='round';g.strokeStyle=C.town;g.lineWidth=4;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+function sign(s,x,y){g.font='800 15px Overpass, system-ui, sans-serif';const t=g.measureText(s).width;g.fillStyle=C.sign;g.beginPath();g.roundRect(x-t/2-8,y-13,t+16,26,5);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(s,x,y+5)}
+function pin(n,s){const x=sx(W.nodes[n].x),y=sy(W.nodes[n].y);g.fillStyle=C.route;g.strokeStyle=C.panel;g.lineWidth=2;g.beginPath();g.arc(x,y-20,12,2.5,.64);g.lineTo(x,y);g.closePath();g.fill();g.stroke();g.fillStyle=C.panel;g.font='800 14px Overpass, system-ui, sans-serif';g.textAlign='center';g.fillText(s,x,y-15)}
+function draw(){g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=C.land;g.fillRect(0,0,w,h);const z=cam.z;g.lineCap=g.lineJoin='round';
+ g.fillStyle=C.town;for(const c of W.cities){g.beginPath();if(c.kind==='organic'){for(let i=0;i<=40;i++){const a=i/40*6.2832,r=720+60*Math.sin(a*3+c.id)+45*Math.sin(a*5);g.lineTo(sx(c.x+Math.cos(a)*r*1.08),sy(c.y+Math.sin(a)*r*.93))}}else g.arc(sx(c.x),sy(c.y),(c.kind==='semi'?760:850)*z,0,6.3);g.fill()}
+ for(const pass of[0,1])for(const[t,es]of groups){const wd=Math.max(minw[t],TIER[t].lanes*2*3.6*z);g.lineWidth=pass?wd:wd+Math.min(3,1+z*2);g.strokeStyle=pass?C[col[t]]:C.case;if(!pass&&z<.05&&t==='local')continue;g.beginPath();for(const e of es){const a=W.nodes[e.a],b=W.nodes[e.b];g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y))}g.stroke()}
+ if(z>1.2){g.strokeStyle=C.case;g.lineWidth=1;g.setLineDash([8,8]);g.beginPath();for(const e of W.edges)if(e.a<e.b){const a=W.nodes[e.a],b=W.nodes[e.b];g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y))}g.stroke();g.setLineDash([])}
+ const me=sim.me,rw=Math.max(5,8*z);
+ if(!$('plan').hidden){routes.forEach((r,i)=>{if(i!==sel){g.strokeStyle=C.alt;g.lineWidth=rw;line(r.r)}});if(routes[sel]){g.strokeStyle=C.route;g.lineWidth=rw+1;line(routes[sel].r)}}
+ else if(me){g.strokeStyle=C.route;g.lineWidth=Math.max(4,3*z);g.globalAlpha=.75;const p=sim.pos(me);g.beginPath();g.moveTo(sx(p.x),sy(p.y));for(let i=me.i;i<me.r.length;i++){const b=W.nodes[W.edges[me.r[i]].b];g.lineTo(sx(b.x),sy(b.y))}g.stroke();g.globalAlpha=1}
+ if(z>.14)for(const[l,c]of[[W.stations,C.sign],[W.food,C.bad]])for(const s of l){const n=W.nodes[s.node],x=sx(n.x),y=sy(n.y);g.fillStyle=c;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.strokeStyle=C.panel;g.lineWidth=2;g.stroke();if(z>.3)txt(s.short,x+11,y+5,'600 13px',c,'left')}
+ if(z>.3)for(const p of W.places)if(!p.kind)txt(p.short,sx(W.nodes[p.node].x),sy(W.nodes[p.node].y)-10,'600 13px',C.ink);
+ for(const c of W.cities)if(z<.9)sign(c.name,sx(c.x),sy(c.y)-Math.max(26,(z<.14?0:1)*940*z));
+ const s=!$('plan').hidden?stops:me?[stops[0],...me.stops]:stops;s.forEach((n,i)=>pin(n,i===0?'Q':i===s.length-1?'P':i));
+ if(me){const p=sim.pos(me),x=sx(p.x),y=sy(p.y);g.save();g.translate(x,y);g.rotate(Math.atan2(p.dy,p.dx));if(z<1.6){g.fillStyle=C.panel;g.beginPath();g.arc(0,0,13,0,7);g.fill();g.fillStyle=me.dead?C.bad:C.route;g.beginPath();g.arc(0,0,10.5,0,7);g.fill();g.fillStyle=C.panel;g.beginPath();g.moveTo(7,0);g.lineTo(-4,-5);g.lineTo(-2,0);g.lineTo(-4,5);g.fill()}
+  else{const L=me.k.len*z,B=me.k.w*z;g.fillStyle=me.dead?C.bad:C.route;g.beginPath();g.roundRect(-L,-B/2,L,B,B*.25);g.fill();g.fillStyle=C.panel;g.globalAlpha=.8;g.fillRect(-L*.36,-B*.38,L*.12,B*.76);g.globalAlpha=1}g.restore()}}
+let hud=0;
+function info(){const c=sim.me;for(const b of['hurry','food','chg','pick','flat'])$(b).disabled=!c;if(!c){$('van').hidden=true;if(done){$('head').textContent='Arrived at '+name(stops[stops.length-1]);$('sub').textContent='';$('prog').style.width='100%';$('eta').textContent='0 s';$('spd').textContent='0 km/h';$('dst').textContent='0.0 km'}return}
+ const L=sim.left(c),m=measure(W,c.r.slice(c.i+1),Math.min(c.k.vmax*KMH,99)),e=W.edges[c.e];
+ $('head').textContent=c.dead?'Battery flat':c.parked?(c.charge?'Charging':'Stopped at '+name(c.stops[0])):'Heading to '+name(c.stops[0]);
+ $('sub').textContent=TIER[e.t].label+(e.name?', '+e.name:'')+(c.parked?'':'. Limit '+Math.round(e.v/KMH)+' km/h')+(c.stops.length>1?'. Final stop '+name(c.stops[c.stops.length-1]):'');
+ $('prog').style.width=Math.min(100,c.dist/(c.dist+L)*100)+'%';$('eta').textContent=mins(m.t+(e.L-c.s)/Math.min(e.v,c.k.vmax*KMH));$('spd').textContent=Math.round(c.v/KMH)+' km/h';$('dst').textContent=km(L);$('btt').textContent=Math.max(0,Math.round(c.bat*100))+'%';$('van').hidden=!c.dead}
+let last=0,acc=0;function frame(t){const d=Math.min(.1,(t-last)/1000);last=t;
+ if(sim.me&&!paused){acc+=d*speed;while(acc>=.1){sim.step(.1);acc-=.1}dirty=true}
+ if(follow&&sim.me){const p=sim.pos(sim.me);cam.x+=(p.x-cam.x)*Math.min(1,d*6);cam.y+=(p.y-cam.y)*Math.min(1,d*6)}
+ if(dirty){draw();dirty=false}if(t-hud>200&&!$('trip').hidden){hud=t;info()}requestAnimationFrame(frame)}
+plan();fitTrip();requestAnimationFrame(frame);
+}</script>
