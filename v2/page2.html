@@ -11,11 +11,11 @@
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 .stop3{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:6px}.stop3 button{padding:0}.stop3 b{color:var(--blue)}
-.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;cursor:pointer;display:block;padding:10px 0;width:100%}.ev button:focus-visible{outline:3px solid var(--blue)}
+.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;cursor:pointer;display:block;padding:10px 0;width:100%;min-height:44px}.ev button:focus-visible{outline:3px solid var(--blue)}
 body{background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
 #app{height:100%;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);grid-template-rows:100%}
 aside{overflow-y:auto;overflow-x:hidden;padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
-header{background:var(--sign);color:#fff;margin:0 -16px 16px;padding:16px}h1{font-size:24px;line-height:1.1;font-weight:800;margin:0}header p{margin:4px 0 0;font-size:14px}
+header{background:var(--sign);color:#fff;margin:0 -16px 16px;padding:12px 16px}header p{display:none}h1{font-size:20px;line-height:1.1;font-weight:800;margin:0}header p{margin:4px 0 0;font-size:14px}
 h2{font-size:16px;font-weight:800;margin:20px 0 8px}
 #map{position:relative;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;cursor:grab}#gl:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
@@ -35,12 +35,20 @@ button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var
 .nm span,.pl span{display:block;font-weight:400;font-size:13px;color:var(--mute)}.nm{overflow-wrap:anywhere}
 .mv{display:grid;grid-template-rows:1fr 1fr;gap:2px}.mv button{min-height:22px;font-size:11px;line-height:1;border-radius:6px}
 #picker h2{margin-top:0}#plist{margin-top:8px}
-#plist h3{font-size:14px;margin:0;padding:8px 0 4px;position:sticky;top:65px;background:var(--panel);color:var(--mute)}
+#plist h3{font-size:14px;margin:0;padding:8px 0 4px;position:sticky;top:114px;background:var(--panel);color:var(--mute)}
 .pl{display:block;width:100%;text-align:left;margin-bottom:4px;background:none;font-weight:600;line-height:1.2}
 .rt{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;gap:0 10px}.rt span{font-weight:400;font-size:14px}.rt strong{font-size:18px}.rt span:last-child,.rt strong:nth-child(2){text-align:right}
 .bar{height:10px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--sign)}
 dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-size:14px;color:var(--mute)}dd{margin:0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
-#tabs{margin:-16px -16px 16px;padding:10px 16px;border-bottom:1px solid var(--line);gap:6px;flex-wrap:nowrap;position:sticky;top:0;background:var(--panel);z-index:2}
+#tabs{margin:-16px -16px 8px;padding:8px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:3}
+.levels,.parts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px}
+.levels button,.parts button{border-color:transparent;background:transparent;padding-inline:4px}
+.levels button[aria-pressed=true]{background:var(--sign);color:#fff}
+.others{display:flex;gap:4px;margin-top:6px}.others button{flex:1;background:transparent;border-color:transparent;font-size:14px;color:var(--mute);padding-inline:4px}.others button[aria-pressed=true]{background:transparent;color:var(--ink);border-color:var(--ink)}
+.parts{margin:12px 0}.parts button{font-size:14px}.parts button[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:0 1px 3px #0002;font-weight:800}
+#crumbs{display:flex;align-items:center;gap:0 2px;margin:0 -4px 4px;overflow-x:auto;scrollbar-width:none;padding:3px}#crumbs button,#crumbs i{flex:none}#crumbs button{white-space:nowrap}#crumbs button{background:none;border:0;padding:4px 6px;min-width:44px;font-size:14px;color:var(--blue);text-align:left}#crumbs button[aria-current=true]{color:var(--ink);font-weight:800}#crumbs i{font-style:normal;color:var(--mute);font-size:14px}
+.lvhead{margin-top:4px}.lvhead b{display:block;font-size:24px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}.lvhead span{display:block;color:var(--mute);font-size:14px}
+#cpick{margin:8px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px}#cpick button{font-size:14px;padding-inline:12px;flex:none}
 .sw{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;color:var(--ink);margin:0;cursor:pointer}.sw input{width:22px;height:22px;accent-color:var(--sign);flex:none}
 .lg{list-style:none;margin:0;padding:0;font-size:15px}.lg li{padding:8px 0;border-top:1px solid var(--line)}.lg time{color:var(--mute);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}.bad{color:var(--bad)}
 .note{font-size:14px;color:var(--mute);margin:6px 0}
@@ -56,34 +64,37 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
 #load{position:fixed;inset:0;z-index:9;background:var(--panel);display:grid;place-content:center;padding:24px;text-align:center}
 #load>div{width:min(360px,calc(100vw - 48px))}#load h1{margin-bottom:16px}#load .bar{margin:12px 0}
-@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:8px}#plist h3{top:61px}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
-#tabs button{font-size:14px;padding-inline:4px}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:6px}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
+input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%}input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.say{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px}.say label{margin:0 0 6px;color:var(--ink);font-weight:800;font-size:15px}.say form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.say form button{background:var(--sign);color:#fff;border-color:var(--sign)}
+.say .ex{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:thin;padding:3px}.say .ex button{flex:none;font-size:14px;font-weight:400;background:var(--panel);border-radius:22px}.say output{display:block;font-size:15px;margin-top:6px}.say output:empty{display:none}.say output b{display:block}.say .un{margin-top:6px}
+.set{border-top:1px solid var(--line);padding:10px 0}.set .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.set label{margin:0;color:var(--ink);font-size:16px}.set output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.set .help{font-size:13px;color:var(--mute);margin:2px 0}.set .from{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);min-height:24px}.set .from button{font-size:14px}.set.own .from span{color:var(--blue);font-weight:800}.set .sw{margin:0}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;text-align:left;margin-bottom:4px;padding:6px 10px;font-weight:600}.mem span{font-weight:400;font-size:13px;color:var(--mute)}.mem em{font-style:normal;font-size:13px;text-align:right;align-self:center}.mem.no em{color:var(--bad);font-weight:800}
+.lanes{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.lanes th{text-align:left;font-weight:600;padding:6px 0 2px}.lanes td{padding:4px 6px 4px 0;border-top:1px solid var(--line)}.lanes td:last-child{text-align:right;padding-right:0}
+.mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.mark::before{content:"";width:10px;height:10px;border-radius:2px;background:#0ca30c}.mark.dense::before{background:#fab219;border-radius:50%}.mark.broke::before{background:#d03b3b;transform:rotate(45deg)}.mark.broke{font-weight:800}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.tile span{display:block;font-size:13px;color:var(--mute)}.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.tile small{display:block;font-size:12px;color:var(--mute)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.chart h3,#dash h3{font-size:14px;margin:12px 0 4px}.chart svg{display:block;width:100%;height:96px;overflow:visible}.chart text{font:12px Overpass,system-ui,sans-serif;fill:var(--mute)}.chart .gl{stroke:var(--line)}.chart .bars rect{fill:light-dark(#2a78d6,#3987e5)}.chart .ln{fill:none;stroke:light-dark(#2a78d6,#3987e5);stroke-width:2}.chart .hit{fill:transparent}.chart .tip{font-size:13px;min-height:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tbl th{font-weight:600;color:var(--mute);text-align:right;padding:4px 2px;font-size:12px}.tbl td{text-align:right;border-top:1px solid var(--line);padding:0 2px}.tbl :first-child{text-align:left}.tbl button{background:none;border:0;padding:0 4px 0 0;font-size:14px;text-align:left}.tbl tr[aria-selected=true]{background:var(--soft)}
+#wide{position:absolute;top:8px;right:8px;bottom:64px;width:min(600px,calc(100% - 280px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 20px #0005;z-index:2;display:flex;flex-direction:column}#wide .wbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}#wide h2{margin:0}#widebody{overflow:auto;padding:4px 14px 14px;touch-action:pan-y}
+#map.wideon #zoom{right:calc(min(600px,100% - 280px) + 16px)}#map.wideon #layer,#map.wideon #layers{display:none}#map.wideon #chips{right:calc(min(600px,100% - 280px) + 70px);flex-wrap:nowrap}
 </style>
 <div id="load" role="status"><div><h1>Autonomous traffic lab</h1><p id="lmsg">Starting</p><div class="bar"><i id="lbar"></i></div><p class="note">Six cities and the highways between them are built on your computer. This takes a few seconds.</p></div></div>
 <div id="app"><aside>
 <header><h1>Autonomous traffic lab</h1><p>Your car, the cars around it, and the network above them</p></header>
-<nav class="row" id="tabs"><button data-t="t1" aria-pressed="true">Trip</button><button data-t="t2" aria-pressed="false">Traffic</button><button data-t="t4" aria-pressed="false">Ride</button><button data-t="t5" aria-pressed="false">Replay</button><button data-t="t3" aria-pressed="false">Experiments</button></nav>
-<div id="t1">
+<nav id="tabs" aria-label="Views">
+ <div class="levels" role="group" aria-label="Levels of the network"><button data-t="car" aria-pressed="false">Car</button><button data-t="bubble" aria-pressed="false">Bubble</button><button data-t="road" aria-pressed="false">Road</button><button data-t="city" aria-pressed="false">City</button></div>
+ <div class="others" role="group" aria-label="Other views"><button data-t="plan" aria-pressed="true">Plan a trip</button><button data-t="ride" aria-pressed="false">Ride</button><button data-t="replay" aria-pressed="false">Replay</button></div>
+</nav>
+<div id="crumbs" role="navigation" aria-label="Where you are"></div>
+
+<div id="v-plan">
 <section id="picker" hidden>
  <h2 id="ptitle">Choose a place</h2>
  <input type="search" id="q" placeholder="Search places" aria-label="Search places" autocomplete="off">
  <div class="row" style="margin-top:8px"><button id="pmap">Tap the map instead</button><button id="pcancel">Cancel</button></div>
  <div id="plist"></div>
 </section>
-<section id="spec" hidden>
- <div style="font-size:24px;font-weight:800;line-height:1.2" id="splate"></div><div id="sstate"></div>
- <dl id="sdl"></dl><p class="note" id="smore"></p>
- <div class="row"><button id="stake">Take control</button><button id="sstop">Stop following</button></div>
- <button id="snext" class="wide" hidden></button>
- <div id="sctl" hidden>
-  <h2>Stops</h2><div id="sstops"></div>
-  <div class="row"><button id="sadd">Add stop on map</button><button id="sdest">New destination</button><button id="sfood">Food</button><button id="scharge">Charge</button><button id="spark">Park</button><button id="sskip">Skip next stop</button></div>
-  <h2>Route</h2><button id="sroutes" class="wide">Show other routes</button><div id="srl" style="margin-top:8px"></div>
-  <h2>Driving</h2><label for="sspeed">Preferred speed: <b id="sspeedv">automatic</b></label><input type="range" id="sspeed" min="5" max="140" step="5" value="5">
-  <div class="row"><button id="shurry" aria-pressed="false">Hurry</button><button id="spull">Pull over</button><button id="sturn">Turn around</button></div>
- </div>
- <h2>Its last decisions</h2><ul id="slog" class="lg"></ul>
-</section>
+<section id="planbusy" hidden><p>Your trip is running.</p><button class="wide" id="pgo">See your car</button></section>
 <section id="plan">
  <h2 style="margin-top:0">Vehicle</h2><div class="row" id="veh"></div>
  <h2>Trip</h2><div id="stops"></div>
@@ -91,41 +102,114 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{col
  <h2>Routes</h2><div id="routes" aria-live="polite"></div>
  <label for="bat">Battery at the start: <b id="batv"></b></label><input type="range" id="bat" min="5" max="100" step="5" value="100">
  <button class="go" id="go" disabled>Start driving</button>
- <h2>Find a vehicle</h2><input type="search" id="fq" placeholder="Vehicle number, such as RK 02" aria-label="Find a vehicle by its number" autocomplete="off"><div id="fl"></div>
-</section>
-<section id="trip" hidden>
- <div style="font-size:20px;font-weight:800;line-height:1.2" id="head"></div><div class="note" id="sub"></div><div class="bar"><i id="prog"></i></div>
- <dl><div><dt>Time left</dt><dd id="eta"></dd></div><div><dt>Speed</dt><dd id="spd"></dd></div><div><dt>Distance left</dt><dd id="dst"></dd></div><div><dt>Battery</dt><dd id="btt"></dd></div></dl>
- <div class="row" id="acts"><button id="hurry" aria-pressed="false">I'm in a hurry</button><button id="food">Stop for food</button><button id="chg">Charge now</button><button id="park">Park nearby</button><button id="pickstop" aria-pressed="false">Stop on map</button><button id="mpull">Pull over or go</button><button id="mturn">Turn around</button><button id="flat">Drain battery</button><button id="van" hidden>Send charging van</button><button id="on" hidden>Drive on</button></div>
- <label for="mspeed">Preferred speed: <b id="mspeedv">automatic</b></label><input type="range" id="mspeed" min="5" max="140" step="5" value="5">
- <h2>What the car is doing</h2><ul id="log" class="lg"></ul>
- <button id="end" class="wide">End trip and plan another</button>
 </section></div>
-<div id="t2" hidden>
- <h2 style="margin-top:0">How busy</h2><div class="row" id="presets"></div>
- <p class="note" id="pnote"></p>
- <h2>Vehicles in each city</h2><div id="cities"></div>
+
+<div id="v-car" hidden>
+<div id="carnone"><h2 style="margin-top:0">No vehicle chosen</h2><p class="note">Tap any vehicle on the map, or find one by its number below.</p><div class="row"><button id="cnear">Follow one near the map centre</button><button id="cplan">Plan your own trip</button></div></div>
+<div id="carbody">
+ <div id="carhead" class="lvhead"></div>
+ <div class="say" id="say-car"></div>
+ <div class="parts" role="group" aria-label="What to show"><button data-part="now" aria-pressed="true">Now</button><button data-part="act" aria-pressed="false">Actions</button><button data-part="set" aria-pressed="false">Settings</button></div>
+ <div data-p="now">
+  <section id="spec" hidden><dl id="sdl"></dl><p class="note" id="smore"></p><h2>Its last decisions</h2><ul id="slog" class="lg"></ul></section>
+  <section id="trip" hidden><div style="font-size:20px;font-weight:800;line-height:1.2" id="head"></div><div class="note" id="sub"></div><div class="bar"><i id="prog"></i></div>
+   <dl><div><dt>Time left</dt><dd id="eta"></dd></div><div><dt>Speed</dt><dd id="spd"></dd></div><div><dt>Distance left</dt><dd id="dst"></dd></div><div><dt>Battery</dt><dd id="btt"></dd></div></dl>
+   <h2>What the car is doing</h2><ul id="log" class="lg"></ul></section>
+ </div>
+ <div data-p="act" hidden>
+  <section id="sact" hidden>
+   <div class="row"><button id="stake">Take control</button><button id="sstop">Stop following</button></div>
+   <button id="snext" class="wide" hidden></button>
+   <p class="note" id="stakenote">Any command takes control of the vehicle. Hand it back when you are done.</p>
+   <div id="sctl" hidden>
+    <h2>Stops</h2><div id="sstops"></div>
+    <div class="row"><button id="sadd">Add stop on map</button><button id="sdest">New destination</button><button id="sfood">Food</button><button id="scharge">Charge</button><button id="spark">Park</button><button id="sskip">Skip next stop</button></div>
+    <h2>Route</h2><button id="sroutes" class="wide">Show other routes</button><div id="srl" style="margin-top:8px"></div>
+    <h2>Driving</h2><label for="sspeed">Preferred speed: <b id="sspeedv">automatic</b></label><input type="range" id="sspeed" min="5" max="140" step="5" value="5">
+    <div class="row"><button id="shurry" aria-pressed="false">Hurry</button><button id="spull">Pull over</button><button id="sturn">Turn around</button></div>
+   </div>
+  </section>
+  <section id="tact" hidden>
+   <div class="row" id="acts"><button id="hurry" aria-pressed="false">I'm in a hurry</button><button id="food">Stop for food</button><button id="chg">Charge now</button><button id="park">Park nearby</button><button id="pickstop" aria-pressed="false">Stop on map</button><button id="mpull">Pull over or go</button><button id="mturn">Turn around</button><button id="flat">Drain battery</button><button id="van" hidden>Send charging van</button><button id="on" hidden>Drive on</button></div>
+   <label for="mspeed">Preferred speed: <b id="mspeedv">automatic</b></label><input type="range" id="mspeed" min="5" max="140" step="5" value="5">
+   <button id="end" class="wide">End trip and plan another</button>
+  </section>
+  <button id="crec" class="wide" aria-pressed="false">Record this drive</button>
+ </div>
+ <div data-p="set" hidden><div id="set-car"></div></div>
+</div>
+<h2>Find a vehicle</h2><input type="search" id="fq" placeholder="Vehicle number, such as RK 02" aria-label="Find a vehicle by its number" autocomplete="off"><div id="fl"></div>
+</div>
+
+<div id="v-bubble" hidden>
+<div id="bnone"><h2 style="margin-top:0">No bubble to show</h2><p class="note">A bubble is the group of vehicles one car can hear by radio. Choose a car first: tap a vehicle on the map.</p><button class="wide" id="bnear">Follow one near the map centre</button></div>
+<div id="bbody">
+ <div id="bhead" class="lvhead"></div>
+ <div class="parts" role="group" aria-label="What to show"><button data-part="now" aria-pressed="true">Now</button><button data-part="act" aria-pressed="false">Actions</button><button data-part="set" aria-pressed="false">Settings</button></div>
+ <div data-p="now"><dl id="bdl"></dl><h2>Members</h2><p class="note" id="bnote"></p><div id="bmem"></div><h2>Who joined and left</h2><ul id="blog" class="lg"></ul></div>
+ <div data-p="act" hidden><div class="row"><button id="bcar">Back to this car</button><button id="bahead">Follow the nearest vehicle</button><button id="breset">Reset bubble settings</button></div></div>
+ <div data-p="set" hidden><div id="set-bubble"></div></div>
+</div></div>
+
+<div id="v-road" hidden>
+<div id="rnone"><h2 style="margin-top:0">No road chosen</h2><p class="note">Zoom in and tap a road or a junction on the map.</p><button class="wide" id="rmine" hidden>Show the road this car is on</button><h2>Busiest roads now</h2><div id="rbusy"></div></div>
+<div id="rbody" hidden>
+ <div id="rhead" class="lvhead"></div>
+ <div class="say" id="say-road"></div>
+ <div class="parts" role="group" aria-label="What to show"><button data-part="now" aria-pressed="true">Now</button><button data-part="act" aria-pressed="false">Actions</button><button data-part="set" aria-pressed="false">Settings</button></div>
+ <div data-p="now"><div id="rnowbox"></div></div>
+ <div data-p="act" hidden><div id="ract"></div></div>
+ <div data-p="set" hidden><div id="set-road"></div></div>
+</div></div>
+
+<div id="v-city" hidden>
+<div id="chead" class="lvhead"></div>
+<div class="row" id="cpick" role="group" aria-label="Which city"></div>
+<div class="say" id="say-city"></div>
+<div class="parts" role="group" aria-label="What to show"><button data-part="now" aria-pressed="true">Now</button><button data-part="act" aria-pressed="false">Actions</button><button data-part="set" aria-pressed="false">Settings</button></div>
+<div data-p="now">
+ <button id="dwide" class="wide" hidden>Open the wide dashboard</button>
+ <div id="dashhome"><div id="dash"></div></div>
+ <h2>Traffic right now</h2><dl id="live"></dl>
+ <h2>Public transport</h2><dl id="rstats"></dl>
+ <h2>Parking and charging</h2><dl id="pkl"></dl>
+ <h2>Network alerts</h2><ul id="net" class="lg"></ul>
+ <h2>Score since your last change</h2><p class="note">Counted on the roads where every car is followed in detail: along your trip, or where you have zoomed in.</p><dl id="score"></dl>
+</div>
+<div data-p="act" hidden>
  <h2>Make something happen</h2><div class="row"><button data-m="close" aria-pressed="false">Close a road</button><button data-m="crash" aria-pressed="false">Block a lane</button><button id="ahead">Block road ahead of me</button><button id="clear">Clear everything</button></div>
  <p class="note">Zoom in and tap a road. Tap a red marker to remove it.</p>
- <label class="sw" for="school"><input type="checkbox" id="school" checked>School hours: 20 and 30 km/h zones</label>
- <h2>Right now</h2><dl id="live"></dl>
- <h2>Parking and charging</h2><label for="pkm">What drivers know</label><select id="pkm"><option value="none">Nothing until they arrive</option><option value="live">Free places, live</option><option value="booking">Book a place ahead</option></select>
- <dl id="pkl"></dl><label for="pkf">Manage one place</label><select id="pkf"></select><div id="pkact" hidden><p class="note" id="pkt"></p><div class="row"><button id="pko">Close it</button><button id="pkb">Add 10 bays</button><button id="pkx">Break its chargers</button></div></div>
- <h2>Network alerts</h2><ul id="net" class="lg"></ul>
+ <h2>Closed and blocked now</h2><ul id="hazl" class="lg"></ul>
+ <h2>Manage a car park or charger</h2><select id="pkf" aria-label="Manage one place"></select><div id="pkact" hidden><p class="note" id="pkt"></p><div class="row"><button id="pko">Close it</button><button id="pkb">Add 10 bays</button><button id="pkx">Break its chargers</button></div></div>
 </div>
-<div id="t4" hidden>
+<div data-p="set" hidden>
+ <h2>How busy</h2><div class="row" id="presets"></div><p class="note" id="pnote"></p>
+ <h2>Vehicles in each city</h2><div id="cities"></div>
+ <h2>Schools, parking and public transport</h2>
+ <label class="sw" for="school"><input type="checkbox" id="school" checked>School hours: 20 and 30 km/h zones</label>
+ <label for="pkm">What drivers know about parking</label><select id="pkm"><option value="none">Nothing until they arrive</option><option value="live">Free places, live</option><option value="booking">Book a place ahead</option></select>
+ <label class="sw" for="hold"><input type="checkbox" id="hold">Early buses wait at main stops</label>
+ <label class="sw" for="bprio"><input type="checkbox" id="bprio">Late buses get priority at junctions</label>
+ <h2>Driving and radio rules</h2><div id="set-city"></div>
+ <h2>The whole network</h2>
+ <label for="humans">Human drivers, no radio: <b id="humansv"></b></label><input type="range" id="humans" min="0" max="100" step="10">
+ <label for="rush">Others also in a hurry: <b id="rushv"></b></label><input type="range" id="rush" min="0" max="100" step="10">
+ <label for="spread">Randomness in route choice: <b id="spreadv"></b></label><input type="range" id="spread" min="0" max="100" step="10">
+ <label for="delay">Age of tower traffic info: <b id="delayv"></b></label><input type="range" id="delay" min="1" max="180" step="1">
+ <div id="sw"></div>
+ <button id="reset" class="wide">Back to normal settings</button>
+</div>
+</div>
+
+<div id="v-ride" hidden>
  <h2 style="margin-top:0">Go without your own car</h2><p class="note" id="rfrom"></p>
  <button class="go" id="rfind" style="margin-top:4px">Find rides</button>
  <div id="rplans" style="margin-top:12px"></div><div id="rtaxi"></div>
  <div id="rnow" style="font-size:20px;font-weight:800"></div>
  <div class="row"><button id="rwatch" hidden>Show me on the map</button><button id="rstop" hidden>Stop this ride</button></div>
  <ul id="rlog" class="lg"></ul>
- <h2>Keep buses on time</h2>
- <label class="sw" for="hold"><input type="checkbox" id="hold">Early buses wait at main stops</label>
- <label class="sw" for="bprio"><input type="checkbox" id="bprio">Late buses get priority at junctions</label>
- <h2>Public transport now</h2><dl id="rstats"></dl>
 </div>
-<div id="t5" hidden>
+<div id="v-replay" hidden>
  <h2 style="margin-top:0">Record</h2><p class="note" id="recwho"></p>
  <div class="row"><button id="rec" aria-pressed="false">Record</button><button id="bbox">Save the last minute</button><button id="cbox" hidden>Open the last crash</button></div>
  <div id="rp" hidden><h2>Replay</h2><div id="rpc" class="note"></div><input type="range" id="rpt" min="0" max="1" step="0.2" value="0" aria-label="Position in the recording">
@@ -135,25 +219,11 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{col
   <h2>Events</h2><input type="search" id="rpq" placeholder="Search words or a vehicle number" aria-label="Search events" autocomplete="off"><select id="rpf" aria-label="Kind of event" style="margin-top:8px"></select><p class="note" id="rpn"></p><ul id="rpe" class="lg ev"></ul></div>
  <h2>Recordings</h2><div id="reclist"></div><div id="savedlist"></div>
 </div>
-<div id="t3" hidden>
- <h2 style="margin-top:0">Radio between cars</h2>
- <label for="hear">Range: <b id="hearv"></b></label><input type="range" id="hear" min="0" max="500" step="25">
- <label for="loss">Messages lost: <b id="lossv"></b></label><input type="range" id="loss" min="0" max="50" step="1">
- <h2>Who is on the road</h2>
- <label for="humans">Human drivers, no radio: <b id="humansv"></b></label><input type="range" id="humans" min="0" max="100" step="10">
- <label for="rush">Others also in a hurry: <b id="rushv"></b></label><input type="range" id="rush" min="0" max="100" step="10">
- <h2>Junctions</h2><label for="jn">Who decides who crosses first</label><select id="jn"><option value="agree">Cars agree among themselves</option><option value="box">A radio box at each junction</option><option value="signals">Fixed-time traffic lights</option></select>
- <p class="note" id="jnote"></p>
- <h2>Rules</h2><div id="sw"></div>
- <h2>Detours</h2>
- <label for="spread">Randomness in route choice: <b id="spreadv"></b></label><input type="range" id="spread" min="0" max="100" step="10">
- <label for="delay">Age of tower traffic info: <b id="delayv"></b></label><input type="range" id="delay" min="1" max="180" step="1">
- <button id="reset" class="wide">Back to normal settings</button>
- <h2>Score since last change</h2><p class="note">Counted on the roads where every car is followed in detail: along your trip, or where you have zoomed in.</p><dl id="score"></dl>
-</div></aside>
+</aside>
 <div id="map"><div id="gl" tabindex="0" role="application" aria-label="Map of six cities. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div class="ctl" id="chips" role="group" aria-label="Which vehicles the map shows"></div><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
 <div class="pop" id="card" hidden><h2 id="ct"></h2><dl><div><dt>Speed</dt><dd id="cs"></dd></div><div><dt>Heading to</dt><dd id="cd"></dd></div></dl><button id="cclose">Stop following</button></div>
 <div class="pop" id="layers" hidden></div>
+<div id="wide" hidden><div class="wbar"><h2>City dashboard</h2><button id="wclose">Close</button></div><div id="widebody"></div></div>
 <div class="ctl" id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fit">All</button><button id="fol" aria-pressed="false">Car</button></div>
 <div class="ctl" id="time"><button id="pause" aria-pressed="false">Pause</button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div>
 <div class="ctl" id="layer"><button id="lbtn" aria-expanded="false" aria-controls="layers">Layers</button></div></div></div>
@@ -167,6 +237,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{col
 <script>/*transit*/</script>
 <script>/*control*/</script>
 <script>/*recorder*/</script>
+<script>/*layers*/</script>
+<script>/*stats*/</script>
 <script>
 'use strict';
 /* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
@@ -190,7 +262,7 @@ function buildWorld(){
    w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
    w.onmessage=e=>fin(e.data);w.onerror=e=>{e.preventDefault();back()};w.postMessage(0)}catch(e){back()}});
 }
-let W,meso,R,H,sim,V,PK,TX,T,K,Rec;
+let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST;
 try{
  step('Laying out six cities and their highways',.04);await nextFrame();
  W=await buildWorld();
@@ -203,6 +275,7 @@ try{
  H=new Hybrid(W,meso);sim=H.sim;V=H.V;sim.cfg.range=250;
  step('Starting buses, taxis, car parks and chargers',.85);await nextFrame();
  PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
+ L=typeof Layers!=='undefined'?Layers.attach(H):null;ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
  W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
  for(let k=0;k<40;){const t=now();while(k<40&&now()-t<30){meso.step(1);k++}step('Putting cars on the road',.88+.12*k/40);await nextFrame()}
@@ -221,7 +294,7 @@ const cityPlaces=c=>places.filter(p=>p.c===c);
 const firstOf=(c,kind,i=0)=>{const l=cityPlaces(c).filter(p=>p.kind===kind);return(l[i%Math.max(1,l.length)]||cityPlaces(c)[i]).node};
 
 /* ---------- state ---------- */
-let kind=VK_()[0],stops=[firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='t1';
+let kind=VK_()[0],stops=[firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='plan';
 let focus=null; // the followed vehicle: {m: queue-engine id or -1, c: detailed car or null}. Camera, map bubble and card all use it.
 let done=false,planned=0,total=0,routeToken=0,finding=false,closures=0;
 stops[1]=(()=>{const a=V.nodes[stops[0]];return cityPlaces(0).filter(p=>p.kind==='mall'||p.kind==='college').map(p=>[p.node,Math.abs(Math.hypot(V.nodes[p.node].x-a.x,V.nodes[p.node].y-a.y)-4000)]).sort((x,y)=>x[1]-y[1])[0][0]})();
@@ -310,7 +383,7 @@ function setFocus(ref,keepZoom,ready){
  if(ref&&!(ref.c&&ref.c===sim.me)){if(!ready&&!specStart(ref))return;const s=K.spectated;ref={m:s?s.m:ref.m,c:s&&s.c||ref.c}}else if(K.spectated)K.release();
  focus=ref?{m:ref.m,c:ref.c,dest:ref.m>=0?meso.cDest[ref.m]:-1,home:ref.m>=0?meso.cHome[ref.m]:-1,p:null,gone:false}:null;
  if(focus){const p=focusPos();if(p){if(!keepZoom){cam.z=Math.max(cam.z,2.4);cam.x=p.x;cam.y=p.y}setFollow(true)}}else setFollow(false);
- if(focus&&!isOwn(focus)&&tab!=='t1'&&tab!=='t5'&&tab!=='t4')openTab('t1');specShow();if(Rec&&!Rec.recording)Rec.follow(focus&&!isOwn(focus)?{m:focus.m,c:focus.c}:null);card();dirty=true}
+ specShow();if(Rec&&!Rec.recording)Rec.follow(focus&&!isOwn(focus)?{m:focus.m,c:focus.c}:null);card();dirty=true}
 // finds the followed vehicle again after it has moved between engines, and says where it is
 function focusPos(){
  const f=focus;if(!f)return null;
@@ -339,9 +412,9 @@ let lastFollow=-9,draining=false,chargeAt=0;
 function follower(){if(sim.me||K.spectated){H.follow(1800);lastFollow=sim.t}}
 $('go').onclick=()=>{if(!routes.length)return;H.trail=null;H.lastE=null;H.setZone(new Set());zoneKey='';
  const c=sim.startTrip(kind,routes[sel].r.slice(),stops.slice(1));c.bat=$('bat').value/100;total=routes[sel].L;planned=routes[sel].t;done=false;draining=false;chargeAt=0;
- $('log').innerHTML='';$('hurry').setAttribute('aria-pressed',false);$('plan').hidden=true;$('trip').hidden=false;pick=-1;hint();
- follower();say('Left '+full(stops[0])+' '+routes[sel].via+'.');setFocus(ownRef());info();document.querySelector('aside').scrollTop=0};
-$('end').onclick=()=>{setFocus(null);sim.endTrip();H.setZone(new Set());zoneKey='';done=false;adding=false;$('pickstop').setAttribute('aria-pressed',false);hint();$('trip').hidden=true;$('plan').hidden=false;setFollow(false);plan();findRoutes(true)};
+ $('log').innerHTML='';$('hurry').setAttribute('aria-pressed',false);pick=-1;hint();
+ follower();say('Left '+full(stops[0])+' '+routes[sel].via+'.');setFocus(ownRef());openTab('car');info()};
+$('end').onclick=()=>{setFocus(null);sim.endTrip();H.setZone(new Set());zoneKey='';done=false;adding=false;$('pickstop').setAttribute('aria-pressed',false);hint();setFollow(false);specShow();openTab('plan');plan();findRoutes(true)};
 $('hurry').onclick=e=>{const c=sim.me;if(!c)return;c.prio=!c.prio;e.currentTarget.setAttribute('aria-pressed',c.prio);say(c.prio?'Hurry mode on. Up to 25% over the limit, where the vehicle can do it.':'Back to normal speed.')};
 // a new stop goes first, unless the car is already on its way to charge
 function insertStop(c,node,opt){
@@ -414,15 +487,13 @@ $('ahead').onclick=()=>{const c=sim.me;if(!c){say('Start a trip first, then bloc
 
 /* ---------- experiments ---------- */
 let S0={},s0t=0,dist=0,secs=0;const zero=()=>{S0={...sim.st};s0t=sim.t;dist=secs=0};
-const RG={hear:[v=>v,v=>v?v+' m':'off'],loss:[v=>v/100,v=>v+'%'],humans:[v=>v/100,v=>v+'%'],rush:[v=>v/100,v=>v+'%'],spread:[v=>v/100,v=>v+'%'],delay:[v=>v,v=>v+' s']};
-const SWS=[['tie','Tie-break rule for gaps'],['fair','Take turns when cars wait long'],['towers','Roadside towers'],['memory','Remember silent cars for 3 seconds'],['cameras','Backup cameras, 90 m ahead'],['aeb','Automatic emergency braking']];
+const RG={humans:[v=>v/100,v=>v+'%'],rush:[v=>v/100,v=>v+'%'],spread:[v=>v/100,v=>v+'%'],delay:[v=>v,v=>v+' s']};
+const SWS=[['fair','Take turns when cars wait long'],['towers','Roadside towers']];
 $('sw').innerHTML=SWS.map(([k,l])=>`<label class="sw" for="sw-${k}"><input type="checkbox" id="sw-${k}">${l}</label>`).join('');
-const jnote=()=>{$('jnote').textContent={agree:'Cars must hear each other. Beyond radio range, two cars can both think the crossing is empty.',box:'The box keeps the bookings. A car that cannot hear the box slows down and stops.',signals:'Each direction gets a fixed turn, even when the other road is empty.'}[sim.cfg.junction]};
-function showCfg(){for(const k in RG){const v=sim.cfg[k],raw=k==='hear'||k==='delay'?v:Math.round(v*100);$(k).value=raw;$(k+'v').textContent=RG[k][1](raw)}for(const[k]of SWS)$('sw-'+k).checked=!!sim.cfg[k];$('jn').value=sim.cfg.junction;jnote()}
-$('jn').onchange=e=>{sim.cfg.junction=e.target.value;jnote();zero();dirty=true};
+function showCfg(){for(const k in RG){const v=sim.cfg[k],raw=k==='delay'?v:Math.round(v*100);$(k).value=raw;$(k+'v').textContent=RG[k][1](raw)}for(const[k]of SWS)$('sw-'+k).checked=!!sim.cfg[k]}
 for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v').textContent=RG[k][1](+e.target.value);if(k==='humans'||k==='rush')for(const c of sim.cars)if(!c.mine){c.human=hash(c.id,77)<sim.cfg.humans;c.prio=hash(c.id,78)<sim.cfg.rush}zero();dirty=true};
 for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;zero();dirty=true};
-$('reset').onclick=()=>{Object.assign(sim.cfg,CFG,{range:250});for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
+$('reset').onclick=()=>{L?.clear('city','all');Object.assign(sim.cfg,CFG,{range:250});for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
 const dl=a=>a.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 function liveTraffic(){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[e];if(k){sum+=k*W.ev[e]*meso.edgeSpeedRatio(e);n+=k}}
   for(const c of sim.cars)if(!c.parked){sum+=c.v;n++}
@@ -430,11 +501,11 @@ function liveTraffic(){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[
   $('live').innerHTML=dl([['Vehicles on the road',fmt(meso.count+(sim.me?1:0))],['Followed in detail',fmt(sim.cars.length)],['Average speed',n?Math.round(sum/n/KMH)+' km/h':'No cars'],['Busiest city',meso.count?W.cities[b].name:'None'],['Roads closed or blocked',sim.haz.filter(x=>!x.car).length],['Your car can hear',sim.me?sim.bubble(sim.me).length+' vehicles':'No trip yet']])}
 function liveScore(){const D=k=>sim.st[k]-(S0[k]||0);$('score').innerHTML=dl([['Crashes',D('crash')],['Average speed',secs?Math.round(dist/secs/KMH)+' km/h':'No cars yet'],['Blind junction entries',D('unsafe')],['Tie-breaks used',D('ties')],['Trips finished',D('done')],['Time running',mins(sim.t-s0t)]])}
 // one entry per tab: a new panel adds its button, its box and its refresh function
-const PANELS={t1:()=>{if(!$('trip').hidden)info()},t2:liveTraffic,t3:liveScore};
+const PANELS={};
 const updatePanels=()=>{PANELS[tab]?.();card()};
 
 /* ---------- tabs, time, camera ---------- */
-$('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;tab=t;for(const b of $('tabs').children){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$(b.dataset.t).hidden=!on}setMode('');specShow();if(picking)closePicker();pick=-1;document.querySelector('aside').scrollTop=0;updatePanels();dirty=true};
+$('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;tab=t;for(const b of $('tabs').querySelectorAll('button')){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$('v-'+b.dataset.t).hidden=!on}setMode('');if(picking)closePicker();pick=-1;specShow();document.querySelector('aside').scrollTop=0;levelShown();updatePanels();dirty=true};
 $('pause').onclick=e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',paused);rateReset();dirty=true};
 const sp=x=>{speed=x;document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===x));rateReset()};
 $('time').addEventListener('click',e=>{const x=e.target.dataset.x;if(x)sp(+x)});
@@ -462,13 +533,13 @@ function tap(sx,sy){
  const wp=R.toWorld(sx,sy);
  if(specMode){const n=nearestNode(wp.x,wp.y);tell(specMode==='add'?K.addStop(n,0):K.setDestination(n),(specMode==='add'?'Added a stop: ':'New destination: ')+full(n)+'.');specMode='';hint();return}
  if(RP)return;
- if(!mode&&pick<0&&!adding){const ref=vehicleAt(sx,sy,!$('plan').hidden&&tab==='t1'?11:18);if(ref){setFocus(ref.c&&ref.c===sim.me?ownRef():ref,true);return}}
+ if(!mode&&pick<0&&!adding){const ref=vehicleAt(sx,sy,tab==='plan'&&!sim.me?11:18);if(ref){setFocus(ref.c&&ref.c===sim.me?ownRef():ref,true);if(focus)openTab('car');return}}
  if(mode){if(cam.z<.3){hint('Zoom in, then tap a road');return}const e=R.pickEdge(sx,sy);if(e<0)return;const E=V.edges[e],a=V.nodes[E.a];addBlock(e,(wp.x-a.x)*E.dx+(wp.y-a.y)*E.dy,mode);setMode('');return}
  const nodeAt=()=>{const e=cam.z>.1?R.pickEdge(sx,sy):-1;if(e>=0){const E=V.edges[e],a=V.nodes[E.a],b=V.nodes[E.b];return(wp.x-a.x)**2+(wp.y-a.y)**2<(wp.x-b.x)**2+(wp.y-b.y)**2?E.a:E.b}
   const p=V.places.find(p=>{const s=R.toScreen(V.nodes[p.node].x,V.nodes[p.node].y);return Math.hypot(s.x-sx,s.y-sy)<14});return p?p.node:nearestNode(wp.x,wp.y)};
  if(pick>=0){stops[pick]=nodeAt();pick=-1;pickAdded=false;hint();changed()}
  else if(adding&&sim.me){const n=nodeAt();adding=false;$('pickstop').setAttribute('aria-pressed',false);hint();if(insertStop(sim.me,n))say('Added a stop: '+full(n)+'.');else say('No open road leads there.','bad')}
- else if(!$('plan').hidden&&tab==='t1'){let br=-1,bd=(16/cam.z)**2;routes.forEach((r,i)=>{for(const k of r.r){const E=V.edges[k],A=V.nodes[E.a],u=clamp((wp.x-A.x)*E.dx+(wp.y-A.y)*E.dy,0,E.L),d=(A.x+E.dx*u-wp.x)**2+(A.y+E.dy*u-wp.y)**2;if(d<bd){bd=d;br=i}}});if(br>=0){sel=br;list()}}}
+ else{let br=-1,bd=tab==='plan'&&!sim.me?(16/cam.z)**2:0;routes.forEach((r,i)=>{for(const k of r.r){const E=V.edges[k],A=V.nodes[E.a],u=clamp((wp.x-A.x)*E.dx+(wp.y-A.y)*E.dy,0,E.L),d=(A.x+E.dx*u-wp.x)**2+(A.y+E.dy*u-wp.y)**2;if(d<bd){bd=d;br=i}}});if(br>=0){sel=br;list()}else levelTap(sx,sy,wp)}}
 
 /* ---------- which roads are on screen ---------- */
 const CELL=400,B=W.bounds,gw=Math.ceil((B.x1-B.x0)/CELL)+1,gh=Math.ceil((B.y1-B.y0)/CELL)+1,grid=new Array(gw*gh);
@@ -568,7 +639,7 @@ let gatherMs=0,drawMs=0;
 function drawState(t){
  collect();
  if(layer('jams'))makeTint(t);
- const me=RP?null:sim.me,planning=!me&&!done&&$('trip').hidden;
+ const me=RP?null:sim.me,planning=!me&&!done&&(!focus||tab==='plan');
  const s=planning?stops:me?[stops[0],...me.stops]:stops;
  const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:i===0?'from':i===s.length-1?'to':'stop'}));
  let bubble;const f=focus&&focus.c;
@@ -577,7 +648,7 @@ function drawState(t){
   route:f&&f!==me?f.r.slice(f.i):me?me.r.slice(me.i):planning&&routes[sel]?routes[sel].r:[],
   alts:planning?routes.filter((r,i)=>i!==sel).map(r=>r.r):[],
   hazards:sim.haz.map(q=>({x:q.x,y:q.y,h:V.edges[q.e].z0,kind:q.kind})),
-  towers:sim.cfg.towers&&(layer('towers')||tab==='t3'),speedTint:layer('jams')?tint:undefined}}
+  towers:sim.cfg.towers&&layer('towers'),speedTint:layer('jams')?tint:undefined}}
 function draw(t){
  const t0=now();let state=drawState(t);if(RP)state=replayState(state);
  gatherMs=gatherMs*.9+(now()-t0)*.1;
@@ -591,6 +662,7 @@ function draw(t){
   if(cam.z<.42){const max=Math.max(1,...others.map(c=>c.n),...clusters.map(c=>c.n)),k=Math.min(.9,34/Math.sqrt(max));for(const c of others){const q=R.toScreen(c.x,c.y);g.beginPath();g.arc(q.x,q.y,Math.max(3,k*Math.sqrt(c.n)),0,7);g.fill()}}
   g.globalAlpha=1}
  for(const l of LAYERS)if(l.on&&l.draw)l.draw(g);
+ if(!RP)levelDraw(g);
  if(sim.cfg.junction!=='agree'&&cam.z>.3){g.fillStyle=sim.cfg.junction==='box'?(dark?'#5c94ff':'#1558e0'):'#b3261e';
   const seen=new Set();for(const e of visible(10,1500)){const i=W.eb[e],n=V.nodes[i];if(seen.has(i))continue;seen.add(i);if(sim.cfg.junction==='box'?n.deg>2:n.sig){const q=R.toScreen(n.x,n.y,V.edges[e].z1),r=cam.z<1?2.5:4;g.fillRect(q.x-r,q.y-r,r*2,r*2)}}}
  const ring=(x,y,len,col)=>{const r=Math.max(16,len*cam.z*.65);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(x,y,r+2.5,0,7);g.stroke()};
@@ -603,6 +675,7 @@ function draw(t){
 }
 
 /*panels*/
+/*console*/
 /* ---------- the clock ---------- */
 let acc=0,bank=0,last=now(),simMs=0,hudAt=0,drawAt=0,rw=0,rs=0,real=null,frames=0;
 function rateReset(){rw=rs=0;real=null;acc=0;$('rate').hidden=true}
@@ -627,10 +700,10 @@ function frame(){
  watch(t);
  const fp=!RP&&follow&&focusPos();if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y-cam.y)*k;if(!paused)dirty=true}
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
- if(t-hudAt>300){hudAt=t;updatePanels();chips()}
+ if(t-hudAt>300){hudAt=t;updatePanels();chips();levelAlways()}
  requestAnimationFrame(frame)}
-window.__lab={PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
-sp(5);plan();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0];return[c.x-c.r,c.y-c.r,c.x+c.r,c.y+c.r]})());
+window.__lab={L,ST,get sel(){return{road:roadSel,city:citySel,tab}},selectRoad,selectCity,PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
+sp(5);plan();startLevels();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0];return[c.x-c.r,c.y-c.r,c.x+c.r,c.y+c.r]})());
 findRoutes(true);requestAnimationFrame(frame);
 })();
 </script>

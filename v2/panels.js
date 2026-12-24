@@ -7,16 +7,16 @@ const openTab=t=>$('tabs').querySelector(`[data-t=${t}]`).click();
 
 /* spectate */
 let specMode='';
-function specShow(){const on=!!focus&&!isOwn(focus);$('spec').hidden=!on;if(on){$('plan').hidden=true;$('picker').hidden=true}else if(!sim.me&&!done&&$('trip').hidden&&!picking)$('plan').hidden=false;$('trip').hidden=on||(!sim.me&&!done);$('card').hidden=!on||tab==='t1'}
+function specShow(){const on=!!focus&&!isOwn(focus),own=!on&&(!!sim.me||done);$('spec').hidden=$('sact').hidden=!on;$('trip').hidden=$('tact').hidden=!own;$('carnone').hidden=on||own;$('carbody').hidden=!on&&!own;
+ $('planbusy').hidden=!sim.me;$('plan').hidden=!!sim.me||!!picking;$('card').hidden=!on||LEVELS.includes(tab)}
 function specStart(ref){const r=K.spectate(ref);if(!r.ok){say(r.reason,'bad');return false}H.follow(1800);lastFollow=sim.t;specMode='';specRoutes=[];$('slog').innerHTML='';return true}
 let specRoutes=[];
 function specInfo(){
- if($('spec').hidden)return;const i=K.info(),nx=K.nextTrip&&K.nextTrip();
+ if(!focus||isOwn(focus))return;const i=K.info(),nx=K.nextTrip&&K.nextTrip();
  $('snext').hidden=!nx||!!K.spectated;if(nx)$('snext').textContent='Follow its next trip, to '+nx.to;
- if(!i||!K.spectated){$('sstate').textContent='This trip has ended.';$('sctl').hidden=true;$('stake').hidden=true;return}
+ if(!i||!K.spectated){headText('carhead','Trip ended','This vehicle has finished its trip.');$('sctl').hidden=true;$('stake').hidden=true;return}
  const bus=focus.m>=0&&T.info({m:focus.m,c:null}),tx=focus.m>=0&&TX.isFleet(focus.m)?TX.occupancy(focus.m):null;
- $('splate').textContent=bus?bus.plate:i.number;
- $('sstate').textContent=(bus?'Bus '+bus.name:tx?(tx==='free'?'Free taxi':'Taxi with a passenger'):i.type)+', '+i.state+(i.waiting?': '+i.waiting:'')+'.';
+ headText('carhead',bus?bus.plate:i.number,(bus?'Bus '+bus.name:tx?(tx==='free'?'Free taxi':'Taxi with a passenger'):i.type)+', '+i.state+(i.waiting?': '+i.waiting:'')+'.');
  $('sdl').innerHTML=dl([['Speed',Math.round(i.speed)+' km/h'],['Limit here',Math.round(i.limit)+' km/h'],['Time left',i.timeLeft==null?'Unknown':mins(i.timeLeft)],['Distance left',i.distanceLeft==null?'Unknown':km(i.distanceLeft)],['Battery',Math.round((i.battery||0)*100)+'%'],['Behind schedule',bus?mins(Math.max(0,bus.lateSeconds)):mins(Math.max(0,i.delay||0))],...(bus?[['Passengers',bus.passengers+' of '+bus.capacity],['Next stop',esc(bus.nextStop)]]:[])]);
  $('smore').textContent=[(i.road&&i.road!=='unnamed road'?i.road+', ':'')+(i.city||'between cities'),i.origin&&'From '+i.origin,i.destination&&'To '+i.destination,i.following?'Behind '+(i.following.number||i.following.plate||i.following)+(i.following.gap!=null?', '+Math.round(i.following.gap)+' m ahead':''):'','Hears '+i.hearsCount+' vehicles'].filter(Boolean).join('. ')+'.';
  $('stake').hidden=!!bus;$('stake').textContent=i.controlled?'Hand back control':'Take control';$('sctl').hidden=!i.controlled||!!bus;
@@ -48,7 +48,7 @@ $('fq').oninput=()=>{const q=$('fq').value.trim(),l=q.length>1?K.find(q,8):[];$(
 let plans=[],journey=null,ride=null;
 const ends=()=>[stops[0],stops[stops.length-1]];
 const legText=l=>l.mode==='walk'?'walk '+mins(l.time):(l.mode==='metro'?'metro ':'bus ')+l.number;
-function rideHead(){const[a,b]=ends();$('rfrom').textContent='From '+full(a)+' to '+full(b)+'. Change these in the Trip tab.'}
+function rideHead(){const[a,b]=ends();$('rfrom').textContent='From '+full(a)+' to '+full(b)+'. Change these under Plan a trip.'}
 $('rfind').onclick=()=>{$('rplans').innerHTML='<p class="note">Looking for journeys…</p>';setTimeout(()=>{const[a,b]=ends();plans=T.plan(a,b);
  $('rplans').innerHTML=plans.map((p,i)=>`<button class="rt" data-i="${i}"><strong>${mins(p.eta)}</strong><strong>${mins(p.range[0])} to ${mins(p.range[1])}</strong><span>${esc(p.legs.map(legText).join(', '))}</span><span>Driving: ${mins(p.drive)}</span></button>`).join('')||'<p class="note">No bus or metro connects these places.</p>';
  const q=['taxi','auto'].map(k=>[k,TX.quote(a,b,k)]);$('rtaxi').innerHTML=q.map(([k,x])=>`<button class="rt" data-k="${k}"><strong>${k==='taxi'?'Taxi':'Auto-rickshaw'}</strong><strong>₹${x.price}</strong><span>${x.waitS==null?'None free nearby':'Arrives in '+mins(x.waitS)}</span><span>Ride ${mins(x.rideS)}</span></button>`).join('')},30)};
@@ -66,7 +66,8 @@ function ridesPanel(){rideHead();const live=journey&&!['arrived','cancelled','st
  $('rwatch').hidden=!live&&!(st&&st.ref);$('rstop').hidden=!live&&!(st&&!['done','cancelled','gave up'].includes(st.status));
  if(st&&st.status!==ride.last){ride.last=st.status;logRide((RS[st.status]||st.status)+(st.ref&&st.status==='coming'?' Number '+plateOf(st.ref)+'.':''))}
  $('rnow').textContent=live?{walking:'Walking',waiting:'Waiting for '+(journey.leg?.number||''),riding:'Riding '+(journey.leg?.number||'')}[journey.state]||'':st&&st.etaS!=null&&!['done','cancelled'].includes(st.status)?(st.status==='riding'?'Arriving in ':'Here in ')+mins(st.etaS):'';
- const s=T.stats(),o=s.overall,x=TX.stats();$('rstats').innerHTML=dl([['Buses on time',Math.round(o.onTime*100)+'%'],['Average delay',mins(Math.max(0,o.delay))],['Average wait',mins(o.wait)],['Passengers carried',fmt(o.carried)],['Left behind, bus full',fmt(o.leftBehind)],['Measured for',mins(s.seconds)],['Free taxis',fmt(x.free)],['Average taxi wait',mins(x.waitAvg)]])}
+}
+function transitPanel(){const s=T.stats(),o=s.overall,x=TX.stats();$('rstats').innerHTML=dl([['Buses on time',Math.round(o.onTime*100)+'%'],['Average delay',mins(Math.max(0,o.delay))],['Average wait',mins(o.wait)],['Passengers carried',fmt(o.carried)],['Left behind, bus full',fmt(o.leftBehind)],['Measured for',mins(s.seconds)],['Free taxis',fmt(x.free)],['Average taxi wait',mins(x.waitAvg)]])}
 
 /* replay */
 const recs=[];let RP=null,rpClosed=null;
@@ -81,7 +82,7 @@ $('bbox').onclick=()=>keep(Rec.blackbox());$('cbox').onclick=()=>keep(Rec.crashB
 $('reclist').onclick=e=>{const b=e.target.closest('button');if(b)openReplay(recs[+b.dataset.i])};
 $('savedlist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=isNaN(b.dataset.id)?b.dataset.id:+b.dataset.id;try{openReplay(await Rec.load(id))}catch(x){say('That recording could not be opened.','bad')}};
 let wasPaused=false;
-function openReplay(r){if(!RP)wasPaused=paused;RP=Recorder.play(r);if(!paused)$('pause').click();$('rp').hidden=false;$('rpt').max=RP.duration;const types=[...new Set(r.events.map(e=>e.type))].sort();$('rpf').innerHTML='<option value="">All events</option>'+types.map(t=>`<option>${esc(t)}</option>`).join('');$('why').hidden=true;setFollow(false);cam.z=Math.max(cam.z,2.2);rpEvents();rpSeek(0);openTabQuiet('t5')}
+function openReplay(r){if(!RP)wasPaused=paused;RP=Recorder.play(r);if(!paused)$('pause').click();$('rp').hidden=false;$('rpt').max=RP.duration;const types=[...new Set(r.events.map(e=>e.type))].sort();$('rpf').innerHTML='<option value="">All events</option>'+types.map(t=>`<option>${esc(t)}</option>`).join('');$('why').hidden=true;setFollow(false);cam.z=Math.max(cam.z,2.2);rpEvents();rpSeek(0);openTabQuiet('replay')}
 const openTabQuiet=t=>{if(tab!==t)openTab(t)};
 function closeReplay(){RP=null;$('rp').hidden=true;if(!wasPaused&&paused)$('pause').click();dirty=true}
 $('rpx').onclick=closeReplay;
@@ -120,6 +121,4 @@ function drawFacs(g,charge){if(cam.z<.1)return;for(const f of facs){const isC=f.
 LAYERS.push({id:'bus',name:'Bus lines and stops',on:false,draw:g=>drawLines(g,'bus')},{id:'metro',name:'Metro',on:true,draw:g=>drawLines(g,'metro')},{id:'park',name:'Car parks',on:false,draw:g=>drawFacs(g,false)},{id:'charge',name:'Charging stations',on:false,draw:g=>drawFacs(g,true)},
  {id:'walker',name:'My journey',on:true,draw(g){if(!journey||['arrived','cancelled'].includes(journey.state))return;const p=journey.position;if(!p)return;const q=R.toScreen(p.x,p.y);g.fillStyle='#e8710a';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,9,0,7);g.fill();g.stroke()}});
 buildLayers();
-Object.assign(PANELS,{t4:ridesPanel,t5:replayPanel});
-const t1_=PANELS.t1,t2_=PANELS.t2;PANELS.t1=()=>{specInfo();if(sim.me&&!$('trip').hidden)t1_();else if($('spec').hidden)t1_()};PANELS.t2=()=>{t2_();parkPanel()};
 recList();savedList();rideHead();
