@@ -42,7 +42,7 @@ void main(){
 const ROAD_FS=`#version 300 es
 precision highp float; precision highp int;
 in float side; flat in int col; in float t0; in float t1; in float depth; in float widthPx;
-uniform vec3 pal[32]; uniform float alpha,asph,useTint,feather; uniform int force;
+uniform vec3 pal[40]; uniform float alpha,asph,useTint,feather; uniform int force;
 out vec4 o;
 void main(){
  vec3 c=force>=0?pal[force]:pal[col];
@@ -69,7 +69,7 @@ void main(){
 const FLAT_FS=`#version 300 es
 precision highp float; precision highp int;
 in float along; flat in float period; flat in int col; in float cover;
-uniform vec3 pal[32]; uniform float alpha; out vec4 o;
+uniform vec3 pal[40]; uniform float alpha; out vec4 o;
 void main(){
  if(period>0.&&fract(along/period)>.45) discard;
  float a=alpha*cover; o=vec4(pal[col]*a,a);
@@ -217,7 +217,7 @@ class Render2{
   this.buildBudget=opts.buildBudget??8;
   this.colCache=new Map();
   const t0=performance.now();
-  this._initGL();this.setColors(opts.colors||THEMES.light);this._build();
+  this._initGL();this.setColors(opts.colors||THEMES.light);this._build();this._streetInit();
   this.stats.buildMs=performance.now()-t0;
   this.resize();
  }
@@ -260,7 +260,7 @@ class Render2{
  setColors(c){
   const dark=this._lum(c.land||THEMES.light.land)<.45,base=THEMES[dark?'dark':'light'];
   this.colors=Object.assign({},base,c);this.dark=dark;
-  this.pal=new Float32Array(32*3);
+  this.pal=new Float32Array(40*3);
   COL.forEach((k,i)=>this.pal.set(this._rgb(this.colors[k]),i*3));
   this.landRgb=this._rgb(this.colors.land);
  }
@@ -622,6 +622,7 @@ class Render2{
     B.rect(l.x+vx*q*(hw-.6),l.y+vy*q*(hw-.6),ux,uy,m*1.3,.12,C_.mark);
    }
   }
+  this._schoolGround(B,c,segMark);
   // buildings, only inside towns
   const cities=W.cities.filter(o=>Math.hypot(clamp(o.x,X,X+CH)-o.x,clamp(o.y,Y,Y+CH)-o.y)<o.r);
   if(!cities.length)return;
@@ -839,7 +840,7 @@ class Render2{
   // 2. ground level
   casing(1,casePx,9);
   if(underVis&&z>.5){flat(deco,.5);this._all(this.lipM)}
-  fills(1);marks(1);
+  fills(1);this._zoneDraw(flat);marks(1);
   routeDraw(1);drawCars(1);
   // 3. shadow of everything elevated, onto the ground, its roads and its cars
   const lowVis=this._visibleIn(2),highVis=this._visibleIn(3);
@@ -953,12 +954,14 @@ class Render2{
    }
    g.globalAlpha=1;
   }
+  this._schoolLabels(S,on,claim,halo);
   // place names and car parks
   if(z>.6&&W.places){
    const dot={market:'#b45f06',station:'#1f5fbf',hospital:'#c0342b',college:'#6b4fb8',charge:'#12825a',food:'#c2571a',parking:'#3567c9',home:'#5f6b73',office:'#47606e',mall:'#a63f7a'};
    let n=0;
    for(const pl of W.places){
     if(n>60)break;
+    if(pl.kind==='school')continue; // drawn by _schoolLabels
     const p=S(W.nx[pl.node],W.ny[pl.node]);if(!on(p,0))continue;
     g.font='600 12.5px'+FONT;const label=pl.short||pl.name,tw=g.measureText(label).width;
     if(!claim(p.x-10,p.y-10,p.x+14+tw,p.y+10))continue;n++;
@@ -1011,6 +1014,145 @@ class Render2{
   return best;
  }
 }
+/* ---------- streetlife: zebra crossings and school zones (data from streetlife.js) ---------- */
+const SCHOOL_COL={
+ light:{zone:'#e0457f',zoneLine:'#b4245c',yard:'#eadcbc',roof:'#b4553f',roof2:'#d0765c',pitch:'#8fbc74',court:'#d59a6a'},
+ dark:{zone:'#e0518a',zoneLine:'#f07aa9',yard:'#4a4332',roof:'#8a4334',roof2:'#a8594a',pitch:'#33563a',court:'#7a5236'}};
+for(const t in SCHOOL_COL)Object.assign(THEMES[t],SCHOOL_COL[t]);
+for(const k in SCHOOL_COL.light){C_[k]=COL.length;COL.push(k)}
+// painted digits as strokes in a 1 x 2 box, y up
+const DIGITS={'0':[[0,.4,0,1.6,.3,2,.7,2,1,1.6,1,.4,.7,0,.3,0,0,.4]],'2':[[0,1.6,.3,2,.7,2,1,1.6,1,1.25,0,0,1,0]],'3':[[0,1.7,.3,2,.7,2,1,1.7,1,1.35,.65,1.05,.3,1.05],[.65,1.05,1,.75,1,.3,.7,0,.3,0,0,.3]]};
+
+Object.assign(Render2.prototype,{
+ _streetInit(){
+  const W=this.W;this.zoneM=null;this.schoolBin=new Map();
+  if(!W.zebra)return;
+  const rec=this.recOf=new Int32Array(W.E).fill(-1);
+  for(let i=0;i<this.road_.length;i++){const e=this.road_[i];rec[e]=i;if(W.erev[e]>=0)rec[W.erev[e]]=i}
+  // junction arms with a zebra: lane lines end, and the stop line sits, on the far side of the stripes
+  for(const c of W.crossings){
+   if(c.mid)continue;const i=rec[c.edge],e=this.road_[i],L=this.len[i],s=e===c.edge?c.s:L-c.s,end=W.ea[e]===c.node?0:1;
+   this.trim[i*2+end]=(end?L-s:s)+c.depth/2+.9;this.stopL[i*2+end]=1;
+  }
+  for(const q of W.schools){const k=this._chunk(q.x,q.y);let a=this.schoolBin.get(k);if(!a)this.schoolBin.set(k,a=[]);a.push(q)}
+  // tinted road surface and kerb-side outline for every school zone
+  const fill=new Buf(4096),edge=new Buf(8192);
+  for(let i=0;i<this.road_.length;i++){
+   const e=this.road_[i],r=W.erev[e];if(!W.zoneLimit[e]&&!(r>=0&&W.zoneLimit[r]))continue;
+   const a=W.ea[e],b=W.eb[e],x0=W.nx[a],y0=W.ny[a],x1=W.nx[b],y1=W.ny[b],ux=this.ux[i],uy=this.uy[i],mx=uy,my=-ux,hw=this.hwR[i],L=this.len[i];
+   fill.line(x0,y0,0,mx,my,x1,y1,0,mx,my,0,hw,C_.zone,0,L,0);
+   // round the ends so bends and corners stay covered
+   for(const[x,y]of[[x0,y0],[x1,y1]])for(let k=0;k<10;k++){const p=k*.6283,q=p+.6283;fill.v(x,y,0,0,0,0,C_.zone,0,0);fill.v(x,y,0,Math.cos(p),Math.sin(p),hw,C_.zone,0,0);fill.v(x,y,0,Math.cos(q),Math.sin(q),hw,C_.zone,0,0)}
+   const t0=this.trim[i*2],t1=L-this.trim[i*2+1];
+   if(t1-t0>2)for(const off of[hw+.3,-hw-.3])edge.line(x0+ux*t0,y0+uy*t0,0,mx,my,x0+ux*t1,y0+uy*t1,0,mx,my,off,.22,C_.zoneLine,0,L,0);
+  }
+  this.zoneM=fill.n?[this._mesh(fill),this._mesh(edge)]:null;
+ },
+ _zoneDraw(flat){
+  const z=this.cam.z,a=smooth(.22,.5,z)*(this.W.schoolsActive===false?.45:1);
+  if(!this.zoneM||a<=0)return;
+  flat(a*(this.dark?.26:.27),0);this._once(this.zoneM[0]);
+  flat(a*.9,.7);this._all(this.zoneM[1]);
+ },
+ _zebra(B,P){
+  const W=this.W,Z=W.zebra,e=P.e,L=P.len,ux=P.ux,uy=P.uy,nx=uy,ny=-ux,a=W.ea[e],ax=W.nx[a],ay=W.ny[a],h=W.ez0[e];
+  for(let k=Z.start[e];k<Z.start[e+1];k++){
+   const s=(Z.s0[k]+Z.s1[k])/2,depth=Z.s1[k]-Z.s0[k];if(s<P.t0*L||s>=P.t1*L)continue;
+   const n=Math.floor((P.hw*2-.6+.55)/1.05),first=-(n-1)*1.05/2;
+   for(let j=0;j<n;j++){const o=first+j*1.05;B.rect(ax+ux*s+nx*o,ay+uy*s+ny*o,ux,uy,depth/2,.27,C_.mark,h)}
+  }
+ },
+ // "20" or "30" on each lane, read by the driver coming along road k
+ _zoneNumbers(B,P){
+  const W=this.W,e=P.e,L=P.len,i=P.i;
+  for(const k of[e,W.erev[e]]){
+   if(k<0||!W.zoneLimit[k])continue;
+   const fwd=k===e,along=.27*L,s=fwd?along:L-along;if(s<P.t0*L||s>=P.t1*L)continue;
+   if(along-4<this.trim[i*2+(fwd?0:1)]+1||along+4>L-this.trim[i*2+(fwd?1:0)]-1)continue;
+   let clash=false;for(let q=W.zebra.start[e];q<W.zebra.start[e+1];q++)if(Math.abs((W.zebra.s0[q]+W.zebra.s1[q])/2-s)<7)clash=true;
+   if(clash)continue;
+   // along the road, but never upside down on the map, so it can be read
+   const n=W.elanes[k],txt=String(Math.round(W.zoneLimit[k]*3.6)),flip=P.ux<-.05||(Math.abs(P.ux)<=.05&&P.uy>0),rx=flip?-P.ux:P.ux,ry=flip?-P.uy:P.uy,upx=ry,upy=-rx;
+   const dx=fwd?P.ux:-P.ux,dy=fwd?P.uy:-P.uy,a=W.ea[k];
+   for(let l=0;l<n;l++){
+    const off=W.erev[k]<0?(n/2-l-.5)*LW:(n-1-l+.5)*LW; // to the left of travel
+    const cx=W.nx[a]+dx*along+dy*off,cy=W.ny[a]+dy*along-dx*off;
+    const at=(x,y)=>[cx+rx*x+upx*y,cy+ry*x+upy*y];
+    for(let c=0;c<txt.length;c++)for(const st of DIGITS[txt[c]]||[]){
+     const ox=(c-txt.length/2)*2.3+.35;
+     for(let q=0;q+3<st.length;q+=2){
+      const p=at(ox+st[q]*1.6,(st[q+1]-1)*1.45),r=at(ox+st[q+2]*1.6,(st[q+3]-1)*1.45),sx=r[0]-p[0],sy=r[1]-p[1],ln=Math.hypot(sx,sy)||1;
+      B.rect((p[0]+r[0])/2,(p[1]+r[1])/2,sx/ln,sy/ln,ln/2+.17,.2,C_.mark,0);
+     }
+    }
+   }
+  }
+ },
+ _schoolGround(B,c,segMark){
+  const ci=c%this.cols,cj=c/this.cols|0;
+  for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++)for(const q of this.schoolBin.get(j*this.cols+i)||[]){
+   const ux=Math.cos(q.rot),uy=Math.sin(q.rot),vx=-uy,vy=ux,w=q.w,h=q.h,r=h/2; // v points to the road
+   for(let s=-(w/2-r);;s+=r){const t=Math.min(s,w/2-r);segMark(q.x+ux*t,q.y+uy*t,q.x+ux*t+.01,q.y+uy*t,r*1.25+2);if(s>=w/2-r)break}
+   if(j!==cj||i!==ci)continue;
+   const P=(u,v)=>[q.x+ux*u+vx*v,q.y+uy*u+vy*v];
+   const box=(u,v,hu,hv,col)=>{const p=P(u,v);B.rect(p[0],p[1],ux,uy,hu,hv,col)};
+   const ring=(u,v,a,b,t,col)=>{for(let k=0;k<20;k++){const m=k*.31416,n=m+.31416,p=P(u+Math.cos(m)*a,v+Math.sin(m)*b),o=P(u+Math.cos(n)*a,v+Math.sin(n)*b),dx=o[0]-p[0],dy=o[1]-p[1],l=Math.hypot(dx,dy);B.rect((p[0]+o[0])/2,(p[1]+o[1])/2,dx/l,dy/l,l/2+t/2,t/2,col)}};
+   const frame=(u,v,hu,hv,col)=>{for(const k of[-1,1]){box(u,v+k*hv,hu,.18,col);box(u+k*hu,v,.18,hv,col)}};
+   const gate=w*.3;
+   box(gate,h/2+3.2,2.2,3.4,C_.drive);                                  // way in from the road
+   box(0,0,w/2+.7,h/2+.7,C_.edge);box(0,0,w/2,h/2,C_.yard);box(gate,h/2,2.2,1,C_.yard);box(gate,h*.12,2,h*.38,C_.drive);
+   // building: a long wing at the back and two short ones
+   const wing=(u,v,hu,hv)=>{box(u+.9,v+.9,hu,hv,C_.edge);box(u,v,hu,hv,C_.roof);const long=hu>hv;box(u,v+(long?-hv/2:0),long?hu-.5:hu*.5,long?hv/2-.4:hv-.5,long?C_.roof2:C_.roof2)};
+   const back=-h/2+h*.17+1.5;
+   wing(0,back,w*.43,h*.14);
+   wing(-w*.36,back+h*.29,w*.07,h*.15);wing(w*.36,back+h*.29,w*.07,h*.15);
+   // playground towards the road
+   const pu=-w*.14,pv=h*.22,pw=w*(q.big?.3:.27),ph=h*.21;
+   box(pu,pv,pw,ph,C_.pitch);
+   if(q.big){ring(pu,pv,pw*.86,ph*.82,1.6,C_.court);ring(pu,pv,pw*.86,ph*.82,.25,C_.mark);box(pu,pv,.15,ph*.5,C_.mark)}
+   else{frame(pu,pv,pw-1,ph-1,C_.mark);box(pu,pv,.15,ph-1,C_.mark);ring(pu,pv,ph*.3,ph*.3,.3,C_.mark)}
+   if(q.big){const cu=w*.36,cv=h*.31;box(cu,cv,w*.09,h*.14,C_.court);frame(cu,cv,w*.09-.8,h*.14-.8,C_.mark);box(cu,cv,w*.09-.8,.15,C_.mark)}
+   for(let u=-w/2+3;u<w/2-2;u+=7){if(Math.abs(u-gate)<5)continue;const p=P(u,h/2-2.2),pts=[];for(let a=0;a<7;a++)pts.push([p[0]+Math.cos(a*.898)*1.6,p[1]+Math.sin(a*.898)*1.6]);B.poly(pts,0,C_.tree)}
+  }
+ },
+ _schoolLabels(S,on,claim,halo){
+  const W=this.W,g=this.g,z=this.cam.z,C=this.colors;
+  if(!W.schools||z<=.3)return;
+  let n=0;
+  for(const q of W.schools){
+   if(n>=30)break;if(!q.big&&z<.6)continue;
+   const p=S(q.x,q.y);if(!on(p,20))continue;
+   const r=z<.8?7:10;
+   if(!claim(p.x-r,p.y-r,p.x+r,p.y+r))continue;n++;
+   g.fillStyle='#f4b21c';g.strokeStyle=this.dark?'#141a17':'#fff';g.lineWidth=2;g.beginPath();g.roundRect(p.x-r,p.y-r,r*2,r*2,r*.45);g.fill();g.stroke();
+   const k=r/10;g.fillStyle='#2a1c05';g.beginPath(); // school house with a flag
+   for(const[x,y,first]of[[-6,6,1],[-6,-1],[0,-5],[6,-1],[6,6],[1.6,6],[1.6,2],[-1.6,2],[-1.6,6]])g[first?'moveTo':'lineTo'](p.x+x*k,p.y+y*k);
+   g.closePath();g.fill();g.fillRect(p.x-.6*k,p.y-9*k,1.2*k,4.5*k);g.fillRect(p.x,p.y-9*k,4*k,2.4*k);
+   if(z<(q.big?.6:.9))continue;
+   const font=q.big?'700 13px':'600 12px';g.font=font+' Overpass, "Segoe UI", system-ui, sans-serif';
+   const tw=g.measureText(q.name).width/2+3,y=p.y+r+10;
+   if(claim(p.x-tw,y-8,p.x+tw,y+8))halo(q.name,p.x,y,font,C.ink);
+  }
+ }
+});
+const laneMarks=Render2.prototype._marks;
+Render2.prototype._marks=function(B,P){
+ const W=this.W,Z=W.zebra;if(!Z)return laneMarks.call(this,B,P);
+ const e=P.e,L=P.len,cuts=[];
+ for(let k=Z.start[e];k<Z.start[e+1];k++)if(Z.mid[k])cuts.push([(Z.s0[k]-.8)/L,(Z.s1[k]+.8)/L]);
+ // lane lines stop short of a mid-road zebra
+ let t=P.t0;
+ const part=(u,v)=>{
+  if(v-u<.002)return;
+  const f=x=>(x-P.t0)/(P.t1-P.t0),a=f(u),b=f(v),nx=P.uy,ny=-P.ux;
+  laneMarks.call(this,B,{i:P.i,e,len:L,hw:P.hw,ux:P.ux,uy:P.uy,t0:u,t1:v,
+   x0:P.x0+(P.x1-P.x0)*a,y0:P.y0+(P.y1-P.y0)*a,h0:P.h0+(P.h1-P.h0)*a,x1:P.x0+(P.x1-P.x0)*b,y1:P.y0+(P.y1-P.y0)*b,h1:P.h0+(P.h1-P.h0)*b,
+   m0x:u===P.t0?P.m0x:nx,m0y:u===P.t0?P.m0y:ny,m1x:v===P.t1?P.m1x:nx,m1y:v===P.t1?P.m1y:ny});
+ };
+ for(const[a,b]of cuts){if(b<=t||a>=P.t1)continue;part(t,Math.min(a,P.t1));t=Math.max(t,b)}
+ if(t===P.t0)laneMarks.call(this,B,P);else part(t,P.t1);
+ this._zebra(B,P);this._zoneNumbers(B,P);
+};
 if(typeof window!=='undefined')window.Render2=Render2;
 if(typeof module!=='undefined')module.exports=Render2;
 })();
