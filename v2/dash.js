@@ -153,7 +153,7 @@ const Dash = (() => {
           if (small) c = 'About the same as before';
           else {
             const word = o.good ? (d > 0 === (o.good > 0) ? 'better' : 'worse') : '';
-            c = `<span class="${word}">${d > 0 ? '&#9650; up ' : '&#9660; down '}${Math.abs(d) >= 1e4 ? short(Math.abs(d)) : num(Math.abs(d), o.d || 0)}${word ? ', ' + word : ''}</span> ${o.than || 'than before'}`;
+            c = `<span class="${word}">${d > 0 ? '&#9650; up ' : '&#9660; down '}${Math.abs(d) >= 1e4 ? short(Math.abs(d)) : num(Math.abs(d), o.d || 0)}${word ? ', ' + word : ''}</span> ${o.than || 'on the period before'}`;
           }
         }
         change = change ? change + '<br>' + c : c;
@@ -168,7 +168,7 @@ const Dash = (() => {
         tile('Average speed', num(s.speed), 'km/h', s.speed, p && p.speed, { good: 1, d: 1, eps: .5 }) +
         tile('Delay per km', num(s.delay), 's', s.delay, p && p.delay, { good: -1, eps: 1 }) +
         tile('Trips finished per hour', short(perH(s, 'trips') || 0), '', perH(s, 'trips'), p && perH(p, 'trips'), { good: 1 }) +
-        tile('Jams now', num(s.now.jams), '', s.jams, p && p.jams, { good: -1, d: 1, eps: .5, than: 'on average than before' }) +
+        tile('Jams now', num(s.now.jams), '', s.jams, p && p.jams, { good: -1, d: 1, eps: .5, than: 'on the average before' }) +
         tile('Crashes seen', s.detailedKm > 0 ? num(s.crashes) : '-', '', perH(s, 'crashes'), p && p.detailedKm > 0 ? perH(p, 'crashes') : null,
           { compare: false, sub: s.detailedKm > 0 ? (s.detailedKm >= 20 ? `${num(rate, rate < 10 ? 1 : 0)} per 1,000 watched km` : `Only ${num(s.detailedKm, 1)} watched km, too few for a rate`) : 'No road here is watched in detail' }));
       const share = s.detailedShare * 100;
