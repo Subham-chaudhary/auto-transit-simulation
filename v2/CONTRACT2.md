@@ -17,3 +17,7 @@ transit.js  `Transit.attach(H,{seed})` -> T : city buses, intercity buses, metro
 streetlife.js `Streetlife.apply(W)` before the engines are created: zebra crossings and school zones as data on W:
   W.crossings [{edge,s,node,signal:false}], W.schools [{name,node,x,y,city,big,radius,edges:[ids]}], W.zoneLimit Float32[E] (0 = none, else m/s)
 All text a person reads: plain sentence case, no jargon such as micro, meso, agent, PCU.
+parking.js `Parking.attach(H,{seed})` -> PK : car parks, roadside bays, charging stations as managed places with bays, queues, prices and bookings
+taxi.js     `Taxi.attach(H,{seed})` -> TX : taxi and auto-rickshaw fleets with ranks, ride requests and matching
+Vehicle classes for map filters (page and renderer): `H.classOf(m)` returns one of 'car','taxi','auto','bus','truck','bike','metro'.
+ Default from the vehicle type; taxi.js and transit.js wrap it to mark their own vehicles.
