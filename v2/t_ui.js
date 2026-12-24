@@ -29,7 +29,7 @@ const{chromium}=require('playwright'),path=require('path');const OUT=process.arg
   const has=await p.$('#s-car-headway');check(tag+' car settings listed',!!has);
   if(has){await p.fill('#s-car-headway','1.2');await p.waitForTimeout(500);const row='#set-car .set[data-id=headway]';check(tag+' own setting shown',/Set here/.test(await txt(p,row)));await p.click(row+' .from button');check(tag+' reset',!/Set here/.test(await txt(p,row)))}
   await shot(p,tag+'3carset');
-  await part(p,'car','now');r=await talk(p,'car','go on');await tab(p,'bubble');await p.waitForTimeout(3000);console.log(' ',await txt(p,'#v-bubble'));await shot(p,tag+'4bubble');await audit(p,tag+' bubble');
+  await part(p,'car','now');r=await talk(p,'car','go on');await p.waitForFunction(()=>{const c=__lab.focus&&__lab.focus.c;return c&&!c.parked},null,{timeout:90000}).catch(()=>console.log('   still at the side'));await tab(p,'bubble');await p.waitForTimeout(3000);console.log(' ',await txt(p,'#v-bubble'));await shot(p,tag+'4bubble');await audit(p,tag+' bubble');
   const n=await p.$$eval('#bmem .mem',l=>l.length);check(tag+' bubble members '+n,n>0);
   if(n){const was=await txt(p,'#bhead');await p.evaluate(()=>document.querySelector('#bmem .mem').click());await p.waitForTimeout(1200);check(tag+' follow a member',was!==await txt(p,'#bhead'))}
   await followOne(p);await p.waitForTimeout(1500);await p.click('#crumbs [data-k=road]');await p.waitForTimeout(1500);console.log(' ',await txt(p,'#v-road'));await shot(p,tag+'5road');await audit(p,tag+' road now');
@@ -44,8 +44,10 @@ const{chromium}=require('playwright'),path=require('path');const OUT=process.arg
   r=await talk(p,'city','busy traffic in Uljhan');check(tag+' city command',/busy traffic in Uljhan/i.test(r));
   await part(p,'city','set');await p.fill('#s-city-hear','150');await p.waitForTimeout(600);check(tag+' changed list',/Rekhapur/.test(await txt(p,'#changed')));await p.evaluate(()=>document.querySelector('#changedbox').scrollIntoView());await shot(p,tag+'13changed');await p.click('#clearset');await p.waitForTimeout(600);check(tag+' undo all',!(await p.isVisible('#changedbox')));await part(p,'city','now');
   await p.click('#cpick [data-c=all]');await p.waitForTimeout(6000);console.log(' ',await txt(p,'#dash'));await shot(p,tag+'7city');await audit(p,tag+' city now');
-  if(tag==='d'){check('wide dashboard open',await p.isVisible('#wide'));await p.evaluate(()=>document.querySelector('#widebody').scrollTop=520);await shot(p,'d8dash');await p.evaluate(()=>document.querySelector('#widebody').scrollTop=2000);await shot(p,'d9dash')}
-  else{await p.evaluate(()=>document.querySelector('#dtab').scrollIntoView({block:'center'}));await shot(p,'m8dash')}
+  console.log('DASH update ms',await p.evaluate(()=>{const t=performance.now();document.querySelector('#dash [data-r=period]').dispatchEvent(new Event('change'));return Math.round(performance.now()-t)}));
+  if(tag==='d'){check('wide dashboard open',await p.isVisible('#wide'));await p.evaluate(()=>document.querySelector('#widebody').scrollTop=620);await shot(p,'d8dash');await p.evaluate(()=>document.querySelector('#widebody').scrollTop=9000);await shot(p,'d9dash');
+   await p.click('#dash [data-a=city] >> nth=0');await p.waitForTimeout(800);check('city picked in dashboard',await p.evaluate(()=>__lab.sel.city!=='all'));await p.click('#cpick [data-c=all]')}
+  else{await p.evaluate(()=>document.querySelector('#dash [data-r=cities]').scrollIntoView({block:'center'}));await shot(p,'m8dash')}
   await part(p,'city','set');await shot(p,tag+'10cityset');await audit(p,tag+' city settings');
   await part(p,'city','act');await audit(p,tag+' city actions');await part(p,'city','now');
   // tapping: zoomed out picks a city, zoomed in picks a road

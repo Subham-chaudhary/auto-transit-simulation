@@ -71,7 +71,7 @@ function junctionModel(n){const nd=V.nodes[n];return{node:n,edges:[...nd.inn],na
 function selectRoad(e,s,move){roadSel=roadModel(e,s);if(move){setFollow(false);cam.x=roadSel.x;cam.y=roadSel.y;cam.z=Math.max(cam.z,1.2)}openTab('road')}
 function selectJunction(n,move){roadSel=junctionModel(n);if(move){setFollow(false);cam.x=roadSel.x;cam.y=roadSel.y;cam.z=Math.max(cam.z,1.8)}openTab('road')}
 function selectCity(c,move){citySel=c;if(c!=='all'&&!(c>=0))citySel='all';
- openTab('city');if(!move)return;
+ openTab('city');D?.setCity(citySel);if(!move)return;
  if(citySel==='all')fitAll();else{const k=W.cities[citySel];setFollow(false);fitBox(k.x-k.r,k.y-k.r,k.x+k.r,k.y+k.r)}
  // fit into the part of the map the dashboard leaves free
  if($('wide').offsetParent){const d=$('wide').offsetWidth;cam.z*=Math.max(.45,1-d/$('map').clientWidth);cam.x+=d/2/cam.z;dirty=true}}
@@ -378,67 +378,28 @@ function roadPanel(){
 $('ract').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const r=DO.road[b.dataset.a]({kmh:+b.dataset.v});put($('rmsg'),r.ok?r.text+'.':r.reason);updatePanels();dirty=true};
 $('rmine').onclick=()=>{const r=carRoad();if(r)selectRoad(r.e,r.s,true)};
 
-/* ---------- city dashboard. Figures come from stats.js (ST); without it the dashboard says so. ---------- */
-let since=0,evKind='',dashAt=0,wideClosed=false;
+/* ---------- city dashboard: dash.js draws it from stats.js; here it follows the city picker and the map ---------- */
+let wideClosed=false,D=null;
 const wideQ=matchMedia('(min-width:1101px)');
-const KIND_TYPES={crash:['crash'],closure:['closure','reopened','lane blocked'],breakdown:['flat battery','cleared','gave up'],change:['change']};
-const statCity=c=>c===W.cities.length?'between':c;
-const timeSpan=()=>since?since:{from:0,to:meso.t+60};
-$('dash').innerHTML=ST?`<label for="dsince">Time covered</label><select id="dsince"><option value="0">Everything since the page opened</option><option value="3600">The last hour</option><option value="600">The last 10 minutes</option></select>
-<p class="note" id="dspan"></p><div class="tiles" id="dtiles"></div>
-<div class="charts">${[['crashes','Crashes'],['jams','Jammed stretches'],['speed','Average speed, km/h'],['vehicles','Vehicles on the road']].map(([k,t])=>`<div class="chart" data-k="${k}"><h3>${t}</h3><svg viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="${t} over time"></svg><div class="tip"></div></div>`).join('')}</div>
-<h3>City by city</h3><table class="tbl"><thead><tr><th>Place</th><th>Vehicles</th><th>km/h</th><th>Jams</th><th>Crashes</th><th>Closed</th></tr></thead><tbody id="dtab"></tbody></table>
-<p class="note">Crashes can be counted only where every car is followed in detail: along your trip, around a followed car, or where you have zoomed in.</p>
-<h3>Roads losing the most time</h3><div id="dworst"></div>
-<div id="dcmpbox" hidden><h3>Before and after your last change</h3><p class="note" id="dcmpn"></p><table class="tbl"><thead><tr><th>Figure</th><th>Before</th><th>After</th></tr></thead><tbody id="dcmp"></tbody></table></div>
-<h3>What happened</h3><select id="dkind" aria-label="Kind of event"><option value="">All events</option><option value="crash">Crashes</option><option value="closure">Closures and reopenings</option><option value="breakdown">Breakdowns</option><option value="change">Your changes</option></select><ul class="lg ev" id="devs"></ul>`
- :'<p class="note">Dashboard figures are not available in this build.</p>';
-if(ST){$('dsince').onchange=e=>{since=+e.target.value;cityPanel(true)};$('dkind').onchange=e=>{evKind=e.target.value;cityPanel(true)}}
-for(const c of $('dash').querySelectorAll('.chart')){const svg=c.querySelector('svg');svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect();c._i=clamp((e.clientX-r.left)/r.width*(c._d?.length||1)|0,0,(c._d?.length||1)-1);tip(c)};svg.onpointerleave=()=>{c._i=null;tip(c)}}
-const figure=v=>v==null?'–':fmt(v);
-function tip(c){const d=c._d;if(!d?.length){put(c.querySelector('.tip'),'No data yet');return}const i=c._i??d.length-1,v=d[i].v;put(c.querySelector('.tip'),v==null?'No data':(c._i==null?'Latest: ':'At '+stamp(d[i].t)+': ')+fmt(v))}
-function chart(c,data){c._d=data;const max=Math.max(1,...data.map(d=>d.v||0)),p=10**Math.floor(Math.log10(max)),top=Math.ceil(max/p)*p,n=Math.max(1,data.length),y=v=>82-v/top*70,bw=300/n;
- let body='';
- if(c.dataset.k==='crashes')body='<g class="bars">'+data.map((d,i)=>d.v?`<rect x="${(i*bw+1).toFixed(1)}" y="${y(d.v).toFixed(1)}" width="${Math.min(40,bw-2).toFixed(1)}" height="${(82-y(d.v)).toFixed(1)}" rx="3"/>`:'').join('')+'</g>';
- else{let path_='',pen=false;data.forEach((d,i)=>{if(d.v==null){pen=false;return}path_+=(pen?'L':'M')+((i+.5)*bw).toFixed(1)+' '+y(d.v).toFixed(1);pen=true});body=`<path class="ln" d="${path_}" vector-effect="non-scaling-stroke"/>`}
- html(c.querySelector('svg'),`<line class="gl" x1="0" x2="300" y1="12" y2="12"/><line class="gl" x1="0" x2="300" y1="82" y2="82"/><text x="0" y="10">${fmt(top)}</text><text x="0" y="95">${data.length?stamp(data[0].t):''}</text><text x="300" y="95" text-anchor="end">now</text>${body}`);tip(c)}
-function change(x,y,upIsGood,unit){if(x==null||y==null)return'';const d=Math.round(y-x);if(!d)return'Same as the time before';return(d>0?'Up ':'Down ')+fmt(Math.abs(d))+(unit||'')+(d>0===upIsGood?', better':', worse')+' than the time before'}
-function dashboard(){
- if(!ST)return;const city=citySel,s=ST.summary(city,timeSpan()),before=since?s.previous:null,shut=c=>sim.haz.filter(h=>!h.car&&(c==='all'||(c===W.cities.length?W.ecity[h.e]<0:W.ecity[h.e]===c))).length;
- put($('dspan'),'Covering '+mins(s.seconds||0)+' of simulated time in '+(city==='all'?'all cities and highways':cityName(city))+'.');
- const tile=(k,v,sub)=>`<div class="tile"><span>${k}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
- html($('dtiles'),tile('Crashes',fmt(s.crashes),before?change(before.crashes,s.crashes,false):s.seconds>=60?+(s.crashes*3600/s.seconds).toFixed(1)+' an hour'+(s.seconds<600?', from a short run':''):'Too soon for a rate')
-  +tile('Crash rate',s.crashRate==null?'–':+s.crashRate.toFixed(1),s.crashRate==null?'No roads followed in detail':'per 1,000 km driven in detail')
-  +tile('Jammed now',s.now.jams,'stretches of road')+tile('Closed or blocked now',shut(city),'places')
-  +tile('Average speed',s.speed==null?'–':Math.round(s.speed),before?change(before.speed,s.speed,true,' km/h'):'km/h')
-  +tile('Time lost',s.delay==null?'–':Math.round(s.delay)+' s','for each km driven')
-  +tile('Vehicles now',fmt(s.now.vehicles))+tile('Trips finished',fmt(s.trips)));
- const size=since===600?60:since===3600?300:Math.max(1,Math.ceil(meso.t/12/60))*60;
- for(const c of $('dash').querySelectorAll('.chart'))chart(c,ST.series(c.dataset.k,city,timeSpan(),size));
- keyed($('dtab'),[...W.cities.map((c,i)=>i),W.cities.length].map(id=>({id,s:ST.summary(statCity(id),timeSpan())})),it=>{const tr=elem('<table><tbody><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>').querySelector('tr');
-   if(it.id===W.cities.length)tr.cells[0].textContent='Between cities';else{const b=document.createElement('button');b.textContent=W.cities[it.id].name;b.onclick=()=>{selectCity(citySel===it.id?'all':it.id,true);cityPanel(true)};tr.cells[0].append(b)}return tr},
-  (tr,r)=>{tr.setAttribute('aria-selected',citySel===r.id);[figure(r.s.now.vehicles),r.s.now.speed==null?'–':Math.round(r.s.now.speed),r.s.now.jams,figure(r.s.crashes),shut(r.id)].forEach((v,i)=>put(tr.cells[i+1],v))},false);
- const worst=ST.worstRoads(5,city);
- keyed($('dworst'),worst.length?worst.map(x=>({id:x.cityName+x.road,...x})):[{id:'none'}],x=>{if(x.id==='none')return elem('<p class="note">No road is losing time yet.</p>');const el=elem('<button class="mem"><b></b><em></em><span></span></button>');el.onclick=()=>selectRoad(el._e,undefined,true);return el},
-  (el,x)=>{if(x.id==='none')return;el._e=x.edge;put(el.children[0],x.road);put(el.children[1],(+x.lostHours.toFixed(x.lostHours<10?1:0))+' h lost');put(el.children[2],x.cityName+(x.speed==null?'':', '+Math.round(x.speed)+' of '+Math.round(x.free)+' km/h'))});
- const mark_=ST.marks.at(-1),cmp=mark_&&ST.compare(mark_,city);$('dcmpbox').hidden=!mark_;
- if(mark_){$('dcmp').parentNode.hidden=!cmp.enough;put($('dcmpn'),cmp.enough?'Equal stretches of '+mins(cmp.a.seconds)+' around “'+mark_.name+'”.':'“'+mark_.name+'”. Needs a minute on each side to compare.');
-  html($('dcmp'),cmp.enough?[['Average speed, km/h','speed'],['Seconds lost per km','delay'],['Jammed stretches','jams'],['Crashes per hour','crashes'],['Trips per hour','trips']].map(([t,k])=>{const d=cmp.diff[k],f=v=>v==null?'–':+v.toFixed(v<10?1:0);return`<tr><td>${t}</td><td>${f(d.a)}</td><td>${f(d.b)}</td></tr>`}).join(''):'')}
- const evs=ST.events({city,since:since?meso.t-since:undefined,type:evKind?KIND_TYPES[evKind]:undefined,limit:40});
- keyed($('devs'),evs.length?evs:[{id:'none'}],x=>{if(x.id==='none')return elem('<li>Nothing of this kind has happened yet.</li>');const li=elem('<li><button><time></time><span></span></button></li>');li.firstChild.onclick=()=>{const v=li._x;if(v.x==null)return;setFollow(false);cam.x=v.x;cam.y=v.y;cam.z=Math.max(cam.z,1.6);if($('wide').offsetParent)cam.x+=$('wide').offsetWidth/2/cam.z;dirty=true};return li},
-  (li,x)=>{if(x.id==='none')return;li._x=x;li.classList.toggle('bad',x.type==='crash');put(li.querySelector('time'),stamp(x.t));put(li.querySelector('span'),x.text)})}
+function lookAt(p){
+ if(p.ref){const x=K.find(p.ref,1)[0];if(x){setFocus({m:x.ref.m,c:x.ref.c});if(focus){openTab('car');return}}}
+ if(p.edge>=0)return selectRoad(p.edge,undefined,true);if(p.node>=0)return selectJunction(p.node,true);
+ if(p.x!=null){setFollow(false);cam.x=p.x;cam.y=p.y;cam.z=Math.max(cam.z,1.6);if($('wide').offsetParent)cam.x+=$('wide').offsetWidth/2/cam.z;dirty=true}}
+function dashboard(){if(D||!ST)return;D=Dash.mount($('dash'),ST,{city:citySel,onPick:lookAt});
+ // a city chosen inside the dashboard moves the picker too
+ $('dash').addEventListener('click',e=>{const v=e.target.closest('[data-a=city]')?.dataset.v;if(v!==undefined&&v!=='-1')selectCity(v==='all'?'all':+v,true)})}
 function placeDash(){
  const wide=tab==='city'&&part==='now'&&wideQ.matches&&!wideClosed,home=wide?$('widebody'):$('dashhome');
  if($('dash').parentNode!==home)home.append($('dash'));
- $('wide').hidden=!wide;$('map').classList.toggle('wideon',wide);$('dwide').hidden=!(wideQ.matches&&!wide)}
+ $('wide').hidden=!wide;$('map').classList.toggle('wideon',wide);$('dwide').hidden=!(wideQ.matches&&!wide);D?.update()}
 $('wclose').onclick=()=>{wideClosed=true;placeDash();$('dwide').focus()};$('dwide').onclick=()=>{wideClosed=false;placeDash();$('wclose').focus()};
 wideQ.addEventListener('change',placeDash);
 $('cpick').innerHTML=['all',...W.cities.map((c,i)=>i)].map(i=>`<button data-c="${i}" aria-pressed="false">${cityName(i)}</button>`).join('');
 $('cpick').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(c!==undefined)selectCity(c==='all'?'all':+c,true)};
-function cityPanel(force){
+function cityPanel(){
  for(const b of $('cpick').children)b.setAttribute('aria-pressed',b.dataset.c===String(citySel));
  headText('chead',cityName(citySel),citySel==='all'?'Six cities and the highways between them':'City');
- if(part==='now'){if(force||now()-dashAt>900){dashAt=now();dashboard()}liveTraffic();transitPanel();liveScore()}
+ if(part==='now'){dashboard();liveTraffic();transitPanel();liveScore()}
  parkPanel();
  if(part==='set')changedList();
  if(part==='act')html($('hazl'),sim.haz.filter(h=>citySel==='all'||W.ecity[h.e]===citySel).slice(0,40).map(h=>`<li class="bad">${esc(hazText(h))}, ${esc(cityName(W.ecity[h.e]))} ${h.car?'':`<button data-h="${h.id}">Open</button>`}</li>`).join('')||'<li>Nothing is closed or blocked.</li>')}
@@ -462,7 +423,7 @@ Object.assign(PANELS,{car:carPanel,
  road:()=>{roadPanel();if(part==='set'&&roadSel)settingsPanel('road')},
  city:()=>{cityPanel();if(part==='set')settingsPanel('city')},
  ride:ridesPanel,replay:replayPanel});
-function levelShown(){if(tab!=='city')wideClosed=false;placeDash();if(tab==='bubble')bubbleScan();crumbs();if(tab==='city'){dashAt=0}}
+function levelShown(){if(tab!=='city')wideClosed=false;placeDash();if(tab==='bubble')bubbleScan();crumbs();}
 function levelAlways(){if((sim.me||done)&&tab!=='replay')info();bubbleScan();crumbs();
  $('card').hidden=!focus||isOwn(focus)||LEVELS.includes(tab)}
 function startLevels(){specShow();crumbs();placeDash()}

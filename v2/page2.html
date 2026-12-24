@@ -72,9 +72,8 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 .mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;text-align:left;margin-bottom:4px;padding:6px 10px;font-weight:600}.mem span{font-weight:400;font-size:13px;color:var(--mute)}.mem em{font-style:normal;font-size:13px;text-align:right;align-self:center}.mem.no em{color:var(--bad);font-weight:800}
 .lanes{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.lanes th{text-align:left;font-weight:600;padding:6px 0 2px}.lanes td{padding:4px 6px 4px 0;border-top:1px solid var(--line)}.lanes td:last-child{text-align:right;padding-right:0}
 .mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.mark::before{content:"";width:10px;height:10px;border-radius:2px;background:#0ca30c}.mark.dense::before{background:#fab219;border-radius:50%}.mark.broke::before{background:#d03b3b;transform:rotate(45deg)}.mark.broke{font-weight:800}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.tile span{display:block;font-size:13px;color:var(--mute)}.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.tile small{display:block;font-size:12px;color:var(--mute)}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.chart h3,#dash h3{font-size:14px;margin:12px 0 4px}.chart svg{display:block;width:100%;height:96px;overflow:visible}.chart text{font:12px Overpass,system-ui,sans-serif;fill:var(--mute)}.chart .gl{stroke:var(--line)}.chart .bars rect{fill:light-dark(#2a78d6,#3987e5)}.chart .ln{fill:none;stroke:light-dark(#2a78d6,#3987e5);stroke-width:2}.chart .hit{fill:transparent}.chart .tip{font-size:13px;min-height:18px;color:var(--ink);font-variant-numeric:tabular-nums}
-.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tbl th{font-weight:600;color:var(--mute);text-align:right;padding:4px 2px;font-size:12px}.tbl td{text-align:right;border-top:1px solid var(--line);padding:0 2px}.tbl :first-child{text-align:left}.tbl button{background:none;border:0;padding:0 4px 0 0;font-size:14px;text-align:left}.tbl tr[aria-selected=true]{background:var(--soft)}
+#dash .tdash{padding:8px 0;font-size:15px}#dash .tdash .head h2,#dash .tdash [data-r=city],#dash .tdash [data-a=csv]{display:none}
+#dash .tdash button,#dash .tdash select,#dash .tdash input{min-height:44px;min-width:44px}#dash .tdash input{font-size:16px}
 #wide{position:absolute;top:8px;right:8px;bottom:64px;width:min(600px,calc(100% - 280px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 20px #0005;z-index:2;display:flex;flex-direction:column}#wide .wbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}#wide h2{margin:0}#widebody{overflow:auto;padding:4px 14px 14px;touch-action:pan-y}
 #map.wideon #zoom{right:calc(min(600px,100% - 280px) + 16px)}#map.wideon #layer,#map.wideon #layers{display:none}#map.wideon #chips{right:calc(min(600px,100% - 280px) + 70px);flex-wrap:nowrap}
 </style>
@@ -240,6 +239,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <script>/*recorder*/</script>
 <script>/*layers*/</script>
 <script>/*stats*/</script>
+<script>/*dash*/</script>
 <script>
 'use strict';
 /* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
@@ -276,7 +276,6 @@ try{
  H=new Hybrid(W,meso);sim=H.sim;V=H.V;sim.cfg.range=250;
  step('Starting buses, taxis, car parks and chargers',.85);await nextFrame();
  PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
- sim.cfg.cameras=sim.cfg.memory=true; // this page starts with both on
  L=Layers.attach(H,{focus:()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null});ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
  W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
