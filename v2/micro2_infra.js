@@ -218,7 +218,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  // INFRA: entering a widened approach, take the lane for the turn (or the emptier one), if there is space beside
  pickLane(c,e){const E=this.W.edges;let i=c.i;while(i+1<c.r.length&&E[c.r[i]].bay&&E[c.r[i+1]].bay)i++;
   const a=E[c.r[i]],b=E[c.r[i+1]],side=b?a.dx*b.dy-a.dy*b.dx:0;
-  const load=l=>{let t=0;for(const o of e.q[l]||[])if(o!==c)t+=o.k.len+2;return t},free=l=>!(e.q[l]||[]).some(o=>o!==c&&o.s-o.k.len<c.s+2&&o.s>c.s-c.k.len-2);
+  const on=this.cars.filter(o=>o!==c&&o.e===e.id&&!o.parked), // cars that entered in this same step are not in the lane lists yet
+   load=l=>{let t=0;for(const o of on)if(o.lane===l)t+=o.k.len+2;return t},free=l=>!on.some(o=>o.lane===l&&(o.s>=c.s?o.s-o.k.len-c.s<1.5+Math.max(0,c.v-o.v)*1.5:c.s-c.k.len-o.s<1.5+Math.max(0,o.v-c.v)*1.5));
   let best=c.lane;if(side>.5)best=e.lanes-1;else if(side<-.5)best=0;else for(let l=0;l<e.lanes;l++)if(load(l)+8<load(best))best=l;
   if(best!==c.lane&&free(best)){c.lane=c.lat=best;c.cool=5}}
  // Gaps. Each car announces the gap it wants for one second before moving; everyone applies the same tie-break: closest to the gap, then lower ID.
@@ -260,7 +261,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  entryClear(c,n,d){const E=this.W.edges,cf=n.eff||this.cfg,net=!c.human&&cf.junction==='agree'&&!this.poor(c),G=cf.ringGap[c.human?0:net?2:1],mine=reach(Math.max(0,d),c.v,c.k.a*.75,6);
   const L=this.lead(c,c.lane);if(L&&L.v<1&&L.gap<d+c.k.len+3)return false; // no room past the entry
   const R=this.W.rings[E[c.r[c.i+1]].ring-1];
-  if(R){let used=c.k.len+2;for(const k of R.edges)for(const q of E[k].q||[])for(const o of q)if(!o.haz)used+=o.half>=0?(o.k.len+2)/2:o.k.len+2;if(used>R.len*.6)return false}
+  if(R){let used=c.k.len+2;for(const m of R.nodes)for(const o of m.in_)if(o.go===m&&o!==c&&E[o.e].b===m.id)used+=o.half>=0?(o.k.len+2)/2:o.k.len+2;for(const k of R.edges)for(const q of E[k].q||[])for(const o of q)if(!o.haz)used+=o.half>=0?(o.k.len+2)/2:o.k.len+2;if(used>R.len*.5)return false}
   // walk back round the ring from this point
   const path=[];let node=n,D=0;
   while(D<70){const k=node.inn.find(k=>E[k].ring&&this.active.has(k));if(k===undefined)break;const f=E[k];path.unshift(k);
@@ -378,7 +379,7 @@ function microView(W){
  for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;if(new Set([...n.out.map(k=>edges[k].b),...n.inn.map(k=>edges[k].a)]).size>2)n.deg=Math.max(3,n.deg); // ramps: two roads in and two out can still be a real junction
   n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
   n.kind=W.nodeKind?W.nodeKind[n.id]:0;n.in_=new Set();if(n.kind)n.sig=false} // INFRA
- const rings=(W.rings||[]).map(()=>({edges:[],len:0}));for(const e of edges)if(e.ring){const R=rings[e.ring-1];R.edges.push(e.id);R.len+=e.L*e.lanes} // INFRA
+ const rings=(W.rings||[]).map(()=>({edges:[],nodes:[],len:0}));for(const e of edges)if(e.ring){const R=rings[e.ring-1];R.edges.push(e.id);R.len+=e.L*e.lanes;if(nodes[e.b].kind===1)R.nodes.push(nodes[e.b])} // INFRA
  const V={rings,nodes,edges,cities:W.cities,towers:W.towers,places:W.places.map(p=>({...p,c:p.city}))};
  V.stations=V.places.filter(p=>p.kind==='charge');for(const s of V.stations)s.bays=6;V.food=V.places.filter(p=>p.kind==='food');return V}
 
