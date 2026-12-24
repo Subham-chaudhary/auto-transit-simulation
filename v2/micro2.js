@@ -98,7 +98,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  knows(c,o,d){if(o.haz)return d<Math.max(SIGHT,c.human?0:this.cfg.hear);if((c.human||this.cfg.cameras)&&d<SIGHT)return true;return this.link(c,o)}
  atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
  idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:.9,s=3+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
- crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o)return true;
+ crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o){const E=this.W.edges,a=E[p.i],b=E[q.i];return p.ol===q.ol||a.dx*b.dx+a.dy*b.dy<.7} // side by side into their own lanes: no conflict
+ 
   const E=this.W.edges,ang=(k,out)=>{const e=E[k],s=out?1:-1;return Math.atan2(e.dy*s,e.dx*s)+(out?-.12:.12)};
   const a=ang(p.i),m=x=>((x-a)%6.28319+6.28319)%6.28319,b=m(ang(p.o,1)),x=m(ang(q.i)),y=m(ang(q.o,1));return(x<b)!==(y<b)}
  reroute(c,why){const{W}=this,e=W.edges[c.e];if(c.m>=0){const keep=W.nodes[e.b].claims.has(c)?2:1;c.r=c.r.slice(c.i,c.i+keep);c.i=0;c.fin=false;this.extend(c);return true}
@@ -171,7 +172,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   // did anyone actually hit anyone?
   for(const e of A)for(const q of e.q)for(let i=1;i<q.length;i++){const b=q[i-1],f=q[i];if(b.haz||f.haz||b.e!==e.id||f.e!==e.id||b.lane!==f.lane||b.parked||f.parked)continue;
    const g=f.s-f.k.len-b.s;if(g<0&&f.s>=b.s&&!(b.dead&&f.dead)){const dv=b.v-f.v;b.s=Math.max(.1,f.s-f.k.len-.3);if(dv>1.4&&!(f.safe>this.t||b.safe>this.t))this.crash(b,f,'collided on '+(e.name||'a '+TIER[e.t].label.toLowerCase())+'. Nobody braked in time.');else b.v=Math.min(b.v,f.v)}}
-  this.risks=this.risks.filter(k=>{if(this.t>k.t||k.a.dead||k.b.dead)return false;const p=this.pos(k.a),q=this.pos(k.b),x=k.a.x-k.b.x,y=k.a.y-k.b.y,u=p.x-q.x-x,v=p.y-q.y-y,f=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));if((x+u*f)**2+(y+v*f)**2<9&&k.a.v+k.b.v>2){this.crash(k.a,k.b,'collided at a junction. '+(k.near?'They crossed too close together.':'They never heard each other.')+'');return false}return true});
+  this.risks=this.risks.filter(k=>{if(this.t>k.t||k.a.dead||k.b.dead)return false;const p=this.pos(k.a),q=this.pos(k.b),x=k.a.x-k.b.x,y=k.a.y-k.b.y,u=p.x-q.x-x,v=p.y-q.y-y,f=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));const at=o=>Math.abs(o.x-k.n.x)+Math.abs(o.y-k.n.y)<k.n.sb+12; // paths cross only at the junction itself
+   if((x+u*f)**2+(y+v*f)**2<9&&at(p)&&at(q)&&k.a.v+k.b.v>2){this.crash(k.a,k.b,'collided at a junction. '+(k.near?'They crossed too close together.':'They never heard each other.')+'');return false}return true});
   for(const c of this.cars){const p=this.pos(c);c.x=p.x;c.y=p.y}
   for(const c of gone){if(c.out){this.drop(c);continue}if(c.m>=0)this.meso.finish(c.m);this.st.done++;if(c.mine){this.last={t:this.t-c.t0,dist:c.dist};this.me=null;this.onArrive?.(this.last)}this.drop(c)}}
  // Gaps. Each car announces the gap it wants for one second before moving; everyone applies the same tie-break: closest to the gap, then lower ID.
@@ -230,7 +232,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
        if(!this.crosses(n,q,o)||unheard(c,q,k,o))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
        if(before&&canStop&&this.overlaps(c,q,k,o)){this.release(n,c);break}
-       if(d>n.sb-1&&d-n.sb<c.v*c.v/8+2&&this.inside(n,k,o))c.halt=true}
+       if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,k,o))c.halt=true}
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
@@ -239,7 +241,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
     const space=z?z.s-z.k.len+z.v*z.v/4+(z.v>2?25:0):1e3; // room there once the last car there stops
-    m.open=m.in_?space>c.k.len+3:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>c.k.len+3); // and after those already booked
+    const need=c.k.len+n.sb; // never enter unless the whole car can get clear of the junction
+    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
    let T=n.turn;if(T&&!cfg.fair)T=n.turn=null;
@@ -265,8 +268,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     if(lights&&n.sig){const ph=(this.t+n.id*7)%46,ax=Math.abs(E[m.i].dx)>Math.abs(E[m.i].dy)?0:23;if(ph<ax||ph>ax+19)clash=true}
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
     if(c.human&&c.wait>0&&c.wait<1.5)clash=true; // people take a moment to start
-    if(!clash&&m.room){if(miss){this.st.unsafe++;this.risks.push({a:c,b:miss,t:this.t+8});if(c.mine||miss.mine)this.log('Unsafe: you and car '+(c.mine?miss.id:c.id)+' entered a junction together without hearing each other.','bad')}
-     for(const[k,q]of n.claims)if(k!==miss&&this.crosses(n,m,q)&&m.i!==q.i&&!this.meets(m,q))this.risks.push({a:c,b:k,t:this.t+12,near:1});
+    if(!clash&&m.room){if(miss){this.st.unsafe++;this.risks.push({a:c,b:miss,t:this.t+8,n});if(c.mine||miss.mine)this.log('Unsafe: you and car '+(c.mine?miss.id:c.id)+' entered a junction together without hearing each other.','bad')}
+     for(const[k,q]of n.claims)if(k!==miss&&this.crosses(n,m,q)&&m.i!==q.i&&!this.meets(m,q))this.risks.push({a:c,b:k,t:this.t+12,near:1,n});
      n.claims.set(c,{i:m.i,o:m.o,l:m.l,ol:m.ol});c.cl.add(n);c.fol=fol;c.wait=0;this.st.slots++}
     else{c.halt=true;if(m.d<n.sb+20&&m.front&&m.open)c.wait+=dt;if(!m.in_&&m.d<n.sb+20)c.edgeWait=(c.edgeWait||0)+dt}}}}
 }
