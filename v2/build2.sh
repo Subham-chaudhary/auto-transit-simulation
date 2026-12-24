@@ -8,7 +8,13 @@ for n in ['world2','streetlife','meso','micro2','render2','parking','taxi','tran
     mark='/*'+n+'*/</script>'
     assert page.count(mark)==1, n
     page=page.replace(mark,src+'</script>')
-page=page.replace('/*panels*/',open('panels.js',encoding='utf-8').read())
+import os
+for n in ['layers','stats']: # added when the file is there
+    src=open(n+'.js',encoding='utf-8').read() if os.path.exists(n+'.js') else ''
+    assert '</script' not in src.lower(), n
+    page=page.replace('/*'+n+'*/</script>',src+'</script>')
+for n in ['panels','console']:
+    page=page.replace('/*'+n+'*/',open(n+'.js',encoding='utf-8').read())
 open('index.html','w',encoding='utf-8').write(page)
 print('index.html',len(page),'bytes')
 PY
