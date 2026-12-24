@@ -85,7 +85,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  leave(c){if(c.m>=0)this.meso.finish(c.m);this.drop(c)}
  // The route of a queue-engine car comes from its own routing table, a few roads at a time.
  extend(c){const E=this.W.edges;while(!c.fin&&c.r.length-c.i<6){const last=c.r[c.r.length-1];if(!this.active.has(last))break;const k=this.meso.nextEdge(c.m,E[last].b);if(k<0){c.fin=true;break}c.r.push(k)}if(c.i>40){c.r=c.r.slice(c.i);c.i=0}}
- full(k){const m=this.meso;return m.onEdge[k]+m.reserved[k]>=m.store[k]||m.closed[k]}
+ full(k){return this.meso.isFull(k)||this.meso.closed[k]}
  endTrip(){if(this.me){this.drop(this.me);this.me=null}}
  unclaim(c){for(const n of c.cl)n.claims.delete(c);c.cl.clear()}
  drop(c){if(c.deadH)this.clearHazard(c.deadH);const i=this.cars.indexOf(c);if(i>=0)this.cars.splice(i,1);this.unclaim(c);if(this.risks.length)this.risks=this.risks.filter(k=>k.a!==c&&k.b!==c)}
@@ -244,7 +244,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     else{let before=true;for(const[k,o]of n.claims){if(k===c){before=false;continue}
        if(!this.crosses(n,q,o)||unheard(c,q,k,o))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
-       if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)) // the one that can still stop gives way{this.release(n,c);break}
+       if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
        if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
@@ -305,7 +305,7 @@ class Hybrid{
  constructor(W,meso,cfg){this.W=W;this.V=microView(W);this.meso=meso;const s=this.sim=new Sim(this.V,5,cfg);s.meso=meso;this.pending=[];this.zoneKey='';this.acc=0;
   this.stat={toMicro:0,toMeso:0,squeezed:0,merged:0};
   // a car held 4 s at the edge of the zone takes the next real space on the road, in turn with the queue engine's own approaches
-  s.takeTurn=(m,k)=>{if(meso.closed[k]||meso.onEdge[k]>=meso.store[k])return false;meso.inMicro--;meso.stats.injected++;meso._push(m,k,meso.t);this.stat.merged++;return true};
+  s.takeTurn=(m,k)=>{if(meso.closed[k]||meso.isFull(k))return false;meso.inMicro--;meso.stats.injected++;meso._push(m,k,meso.t);this.stat.merged++;return true};
   s.live=e=>1/Math.max(.12,meso.edgeSpeedRatio(e.id));
   s.squeeze=(m,k)=>{if(meso.closed[k])return false;meso.inMicro--;meso.stats.injected++;meso._push(m,k,meso.t);this.stat.squeezed++;return true};
   meso.onHandover=(car,e)=>this.enter(car,e)}
