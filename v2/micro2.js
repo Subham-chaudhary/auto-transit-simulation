@@ -51,6 +51,7 @@ const CFG={hear:300,   // radio range between cars, metres
  turn:30,              // longest turn one road holds a junction while others wait, seconds
  together:true,        // a queue that hears itself pulls away together, not one by one
  group:true,           // cars turning across the facing road go as a group instead of one by one
+ fallback:true,        // when the radio, clock or position cannot be trusted, or people without radio are near: go back to the lights, or stop and look where there are none
  fair:true,            // when cars have waited 8 s, roads take 10 s turns (an on-demand virtual traffic light)
  humans:0};            // share of other vehicles driven by people, with no radio
 const SIGHT=90;        // what cameras or eyes cover without any radio
@@ -62,8 +63,19 @@ class Sim{
   this.st={gaps:0,ties:0,unsafe:0,slots:0,reroutes:0,removed:0,done:0,crash:0,msgs:0,charged:0,flat:0,yields:0,detours:0};this.risks=[];this.crashes=[]}
  pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5:(e.lanes-1-c.lat+.5)*3.5+(c.half>=0?c.half*1.7-.85:0);return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
  link(a,b){ // can a hear b right now?
-  if(a.human||b.human||b.haz)return false;const c=this.cfg;if(c.loss){let heard=false;for(let k=0;k<(c.memory?3:1)&&!heard;k++)heard=hash(Math.min(a.id,b.id)*131+Math.floor((this.t-k)/c.burst),Math.max(a.id,b.id))>=c.loss;if(!heard)return false}
-  return(a.x-b.x)**2+(a.y-b.y)**2<c.hear*c.hear}
+  if(a.human||b.human||b.haz)return false;const p=a.eff||this.cfg,q=b.eff||this.cfg,far=Math.min(p.hear,q.hear);
+  return(a.x-b.x)**2+(a.y-b.y)**2<far*far&&this.fresh(a,b,p,q,p.memory?3:1)}
+ // did a message get through between these two in the last n seconds?
+ fresh(a,b,p,q,n){const loss=Math.max(p.loss,q.loss);if(!loss)return true;const burst=Math.max(p.burst,q.burst),lo=Math.min(a.id,b.id)*131,hi=Math.max(a.id,b.id);for(let k=0;k<n;k++)if(hash(lo+Math.floor((this.t-k)/burst),hi)>=loss)return true;return false}
+ // c knows that k is there: it hears it, sees it, heard it not long ago and still tracks it, or a neighbour passes it on
+ aware(c,k,n,l){if(this.link(c,k)||this.sees(c,k,n))return true;const p=c.eff||this.cfg,q=k.eff||this.cfg;if(!p.fallback||c.human||k.human)return false;
+  const far=Math.min(p.hear,q.hear);if((c.x-k.x)**2+(c.y-k.y)**2>=far*far)return false;if(p.memory&&this.fresh(c,k,p,q,Math.min(12,far/25)))return true;
+  let i=0;for(const m of l||[]){const o=m.c;if(o===c||o===k)continue;if(++i>5)break;if(this.link(c,o)&&this.link(o,k))return true}return false}
+ // extra seconds kept free around a crossing car whose position is not exactly known
+ pad(c,k,n){const p=c.eff||this.cfg,q=k.eff||this.cfg;if(!p.fallback||!(p.lag||q.lag||p.gps||q.gps||p.loss||q.loss)||c.human)return 0;
+  return Math.max(p.lag,q.lag)*.6+(this.sees(c,k,n)?0:1.5*Math.max(p.gps,q.gps)/Math.max(4,Math.min(c.v,k.v))+(this.link(c,k)?0:.7))}
+ // a car's own judgement: can I rely on messages right now?
+ poor(c){const p=c.eff||this.cfg;return p.fallback&&(c.human||c.doubt>this.t||p.lag>.5||p.gps>4)}
  inTower(x,y){if(!this.cfg.towers)return;return this.W.towers.find(t=>(t.x-x)**2+(t.y-y)**2<t.r*t.r)}
  blocks(h,e){return h.shut&&(h.e===e.id||(h.both&&h.rev===e.id))}
  // speed this car aims for. Priority cars may go 25% over the limit.
@@ -144,8 +156,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   if(this.t>=(this.nextInfo||0)){this.nextInfo=this.t+this.cfg.delay;for(const e of A)e.nd=e.n}
   for(const c of this.cars)if(c.m>=0)this.extend(c);
   const tick=Math.floor(this.t)!==Math.floor(this.t-dt);if(tick)for(const c of this.cars.slice()){this.hear(c);if(c.mine)this.battery(c)}
-  if(this.cfg.check&&this.cfg.cameras&&Math.floor(this.t)!==Math.floor(this.t-dt))for(const c of this.cars){if(c.human||c.parked)continue;const q=E[c.e].q[c.lane],i=q.indexOf(c),o=q[i+1],b=q[i-1];
-    for(const k of[o,b])if(k&&!k.haz&&k.id&&Math.abs(k.s-c.s)<60&&!this.link(c,k)){c.doubt=this.t+15;break}}
+  if((this.cfg.check||this.cfg.fallback)&&this.cfg.cameras&&this.cfg.junction!=='signals'&&Math.floor(this.t)!==Math.floor(this.t-dt))for(const c of this.cars){if(c.human||c.parked)continue;const pf=c.eff||this.cfg;if(this.cfg.fallback&&pf.loss&&!this.fresh(c,{id:9e5},pf,pf,6))c.doubt=Math.max(c.doubt||0,this.t+10); // not even the roadside beacon is heard: silence is never a green light
+   const q=E[c.e].q[c.lane],i=q.indexOf(c),o=q[i+1],b=q[i-1];
+    for(const k of[o,b])if(k&&!k.haz&&k.id&&Math.abs(k.s-c.s)<60&&!this.link(c,k)&&(!this.cfg.fallback||k.human||!this.fresh(c,k,c.eff||this.cfg,k.eff||this.cfg,6)||(c.eff||this.cfg).hear<60)){c.doubt=this.t+(this.cfg.fallback?60:15);break}}
   this.lanes(dt);this.junctions(dt);
   const gone=[];
   for(const c of this.cars){const e=E[c.e];
@@ -160,9 +173,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    let v0=this.want(c,e),a=this.idm(c,v0,1e6,0);
    const L=this.lead(c,c.lane);
    // follow closely only while the car in front is heard; when it goes quiet, open the gap again, smoothly
-   const net=!!L&&!c.human&&!L.o.haz&&L.o.x!==undefined&&this.link(c,L.o),T1=net?this.cfg.headway:this.cfg.alone;c.T+=Math.max(-.1*dt,Math.min(.25*dt,T1-c.T));
-   if(L){a=Math.min(a,this.idm(c,v0,L.gap,net&&this.cfg.lag?Math.max(0,L.v-L.o.acc*this.cfg.lag):L.v));if(net&&L.o.acc<-1&&(!this.cfg.lag||L.o.accAt<this.t-this.cfg.lag)&&L.gap<c.v*2+5&&c.v>=L.v-1)a=Math.min(a,L.o.acc);
-    else if(net&&!this.cfg.lag&&this.cfg.together&&L.o.acc>.3&&c.v<=L.v+.3&&c.v<12&&L.gap>(c.half>=0?1.2:2.4)+.35*c.v)a=Math.max(a,Math.min(c.k.a,L.o.acc*.95))} // pull away together with the car in front
+   const net=!!L&&!c.human&&!L.o.haz&&L.o.x!==undefined&&this.link(c,L.o),cf=c.eff||this.cfg,lag=net?Math.max(cf.lag,(L.o.eff||this.cfg).lag):0,T1=net?cf.fallback?Math.max(cf.headway,Math.min(cf.alone,cf.headway+lag)):cf.headway:cf.alone,eye=cf.fallback&&cf.cameras&&L&&L.gap<SIGHT;c.T+=Math.max(-.1*dt,Math.min(.25*dt,T1-c.T));
+   if(L){a=Math.min(a,this.idm(c,v0,L.gap,net&&lag&&!eye?Math.max(0,L.v-L.o.acc*lag):L.v));if(net&&L.o.acc<-1&&(!lag||L.o.accAt<this.t-lag)&&L.gap<c.v*2+5&&c.v>=L.v-1)a=Math.min(a,L.o.acc);
+    else if(net&&!lag&&cf.together&&L.o.acc>.3&&c.v<=L.v+.3&&c.v<12&&L.gap>(c.half>=0?1.2:2.4)+.35*c.v)a=Math.max(a,Math.min(c.k.a,L.o.acc*.95))} // pull away together with the car in front
    if(c.yieldTo){const g=c.yieldTo.s-c.yieldTo.k.len-c.s;if(c.yieldTo.e===c.e&&c.yieldTo.lane!==c.lane&&g>0)a=Math.min(a,Math.max(-2.5,this.idm(c,v0,g,c.yieldTo.v)));c.yieldTo=null}
    if(c.fol){const f=this.idm(c,v0,c.fol.gap,c.fol.v);a=Math.min(a,e.L-c.s-W.nodes[e.b].sb>c.v*c.v/5+10?Math.max(-2,f):f)}
    const end=e.L-c.s,stop=this.atStop(c),nx=E[c.r[c.i+1]];
@@ -171,7 +184,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    if(this.cfg.junction==='box'&&!c.human&&nx&&!stop&&W.nodes[e.b].deg>2&&!W.nodes[e.b].claims.has(c)){const h=Math.max(20,this.cfg.hear),lim=Math.sqrt(4*(h-14)+4*Math.max(0,end-h)); // slow enough to stop once the box is in range
     if(c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
    // radio in doubt: come to the junction slowly enough to look first
-   if(this.cfg.check&&this.cfg.junction!=='signals'&&c.doubt>this.t&&nx&&!stop&&W.nodes[e.b].deg>2){const sb=W.nodes[e.b].sb,lim=Math.sqrt(9+2*2.2*Math.max(0,end-sb-3));if(end>sb-1&&c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
+   if(this.cfg.check&&this.cfg.junction!=='signals'&&!(this.cfg.fallback&&W.nodes[e.b].sig)&&(this.cfg.fallback?this.poor(c)&&!c.human:c.doubt>this.t)&&nx&&!stop&&W.nodes[e.b].deg>2){const sb=W.nodes[e.b].sb,lim=Math.sqrt(9+2*2.2*Math.max(0,end-sb-3));if(end>sb-1&&c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
    if(c.uturn||c.hold||c.dead)a=Math.min(a,-2.5);
    c.acc=Math.max(this.cfg.aeb?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
    c.still=c.v<.3?c.still+dt:0;
@@ -240,30 +253,31 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   const other=line(q);z=null;for(const[u,x,y]of line(p))if(other.some(o=>(o[1]-x)**2+(o[2]-y)**2<12.25)){if(!z)z=[u,u];else{z[0]=Math.min(z[0],u);z[1]=Math.max(z[1],u)}}
   n.zones.set(key,z);return z}
  // When car c, on movement m, is in the stretch z that it shares with another movement: [enters, leaves], seconds from now.
- slot(c,m,z){const E=this.W.edges,e=E[m.i],f=E[m.o],dot=e.dx*f.dx+e.dy*f.dy,vt=dot>.9?Math.min(e.v,f.v):dot>.5?9:dot>-.5?6:3.5,a=c.k.a*.75;
-  if(c.e===m.o){const x=z[1]+c.k.len+1-c.s-c.err;return x<=0?[0,0]:[0,c.still>1?99:reach(x,Math.max(c.v,1.5),a,vt)]}
-  const d=E[c.e].L-c.s-c.err;return[reach(d+z[0]-1,c.v,a,vt),c.still>4&&d<-z[0]?99:reach(d+z[1]+c.k.len+1,c.v,a,vt)]}
+ slot(c,m,z,seen=true){const E=this.W.edges,err=seen&&this.cfg.fallback&&this.cfg.cameras?0:c.err,e=E[m.i],f=E[m.o],dot=e.dx*f.dx+e.dy*f.dy,vt=dot>.9?Math.min(e.v,f.v):dot>.5?9:dot>-.5?6:3.5,a=c.k.a*.75;
+  if(c.e===m.o){const x=z[1]+c.k.len+1-c.s-err;return x<=0?[0,0]:[0,c.still>1?99:reach(x,Math.max(c.v,1.5),a,vt)]}
+  const d=E[c.e].L-c.s-err;return[reach(d+z[0]-1,c.v,a,vt),c.still>4&&d<-z[0]?99:reach(d+z[1]+c.k.len+1,c.v,a,vt)]}
  meets(p,q){return p.o===q.o&&p.ol===q.ol}
  sameRoad(i,j){const E=this.W.edges;return i===j||E[i].dx*E[j].dx+E[i].dy*E[j].dy<-.7} // the same road, or the one facing it
- overlaps(n,c,m,k,q){const y=this.zone(n,m,q),z=this.zone(n,q,m);if(!y||!z)return false;const a=this.slot(c,m,y),b=this.slot(k,q,z);return a[0]<b[1]+.5&&b[0]<a[1]+.5}
+ overlaps(n,c,m,k,q){const y=this.zone(n,m,q),z=this.zone(n,q,m);if(!y||!z)return false;const a=this.slot(c,m,y),b=this.slot(k,q,z,this.sees(c,k,n)),g=.5+this.pad(c,k,n);return a[0]<b[1]+g&&b[0]<a[1]+g}
  inside(n,m,k,q){const z=this.zone(n,q,m);if(!z)return false;const u=k.e===q.i?k.s-this.W.edges[k.e].L:k.s;return u>z[0]&&u<z[1]+k.k.len}
  // the road it wants has had no room for 45 s: take another way out, as a driver would (this is what undoes a ring of full roads)
  detour(c,n){if(c.mine||!(c.m>=0))return;const E=this.W.edges,e=E[c.e],was=c.r[c.i+1];
   for(const k of n.out){const f=E[k];if(k===was||k===e.rev)continue;const on=this.active.has(k),z=on?f.q[Math.min(c.lane,f.lanes-1)][0]:null;if(on?z&&z.s-z.k.len<c.k.len+n.sb+2:this.full(k))continue;
    c.r=[c.e,k];c.i=0;c.fin=false;c.still=0;this.extend(c);this.st.detours++;return}}
- sees(c,k,n){if(!this.cfg.cameras&&!c.human)return false;const E=this.W.edges,d=E[c.e].b===n.id?E[c.e].L-c.s:0;if(d>60)return false;const u=E[k.e].b===n.id?E[k.e].L-k.s:0;return u<(d<n.sb+6?60:n.sb+8)}
+ sees(c,k,n){if(!this.cfg.cameras&&!c.human)return false;const E=this.W.edges,d=E[c.e].b===n.id?E[c.e].L-c.s:0;const u=E[k.e].b===n.id?E[k.e].L-k.s:0;if(this.cfg.fallback&&E[c.e].b===n.id&&E[k.e].b===n.id&&Math.abs(E[c.e].dx*E[k.e].dx+E[c.e].dy*E[k.e].dy)>.7)return d+u<SIGHT*1.5;if(d>60)return false;return u<(d<n.sb+6?60:n.sb+8)}
+ red(n,i){const e=this.W.edges[i],C=this.cfg.cycle,H=C/2,ph=(this.t+n.id*7)%C,ax=Math.abs(e.dx)>Math.abs(e.dy)?0:H;return ph<ax||ph>ax+H-4}
  release(n,c){n.claims.delete(c);c.cl.delete(n);if(this.risks.length)this.risks=this.risks.filter(k=>!k.near||k.a!==c&&k.b!==c)}
  junctions(dt){const{edges:E,nodes:N}=this.W,ask=new Map(),cfg=this.cfg,agree=cfg.junction==='agree';
-  const unheard=(c,m,k,q,n)=>m.i!==q.i&&k.v>1&&agree&&!(c.human||k.human)&&!this.link(c,k)&&!this.sees(c,k,n);
+  const unheard=(c,m,k,q,n,l)=>m.i!==q.i&&k.v>1&&agree&&!(c.human||k.human)&&!this.aware(c,k,n,l);
   for(const c of this.cars){if(c.parked)continue;const e=E[c.e],p=N[e.a];if(p.claims.has(c)&&c.s>c.k.len+p.sb-1)this.release(p,c);
    c.halt=false;c.fol=null;const n=N[e.b],nx=c.r[c.i+1];
    if(nx===e.rev&&n.deg<3&&e.L-c.s<30&&n.inn.some(k=>k!==c.e&&this.active.has(k)&&E[k].q.some(q=>q.some(o=>!o.haz&&E[k].L-o.s<300&&this.knows(c,o,E[k].L-o.s)))))c.halt=true; // turning round mid-highway: wait for a clear road
    if(nx===undefined||this.atStop(c)||(n.deg<3&&E[nx].lanes>=e.lanes))continue;
    const d=e.L-c.s,canStop=d-n.sb>c.v*c.v/7,q=n.claims.get(c);
    if(q){ // check my booking again
-    if(q.o!==nx||q.l!==c.lane||(d>n.sb+.5&&c.still>3))this.release(n,c);
+    if(q.o!==nx||q.l!==c.lane||(d>n.sb+.5&&c.still>3)||(canStop&&agree&&n.sig&&n.back>this.t&&this.red(n,q.i)))this.release(n,c);
     else{let before=true;for(const[k,o]of n.claims){if(k===c){before=false;continue}
-       if(!this.crosses(n,q,o)||unheard(c,q,k,o,n))continue;
+       if(!this.crosses(n,q,o)||unheard(c,q,k,o,n,n.near))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(before?dk<d+c.k.len+1:dk<d-k.k.len-1)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // side by side, whoever booked first goes in front; clearly apart, whoever is nearer
        if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
        if(d>n.sb-1){if(d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
@@ -271,8 +285,10 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
-  const lights=cfg.junction==='signals';
-  for(const[n,l]of ask){
+  for(const[n,l]of ask){n.near=l;
+   if(cfg.fallback&&agree&&cfg.cameras&&(cfg.loss||this.scoped))for(const a of l)if(a.d<60&&!a.c.human&&!(a.c.doubt>this.t+5))for(const b of l)if(b!==a&&b.i!==a.i&&this.sees(a.c,b.c,n)&&(b.c.human||!this.fresh(a.c,b.c,a.c.eff||cfg,b.c.eff||cfg,6))){a.c.doubt=this.t+60;break}
+   if(cfg.fallback&&agree&&l.some(m=>this.poor(m.c)))n.back=this.t+15;
+   const look=cfg.fallback&&agree&&!n.sig&&n.back>this.t,lights=cfg.junction==='signals'||(agree&&n.sig&&n.back>this.t);if(lights)n.turn=null;
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.half>=0?1.8:k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
@@ -296,7 +312,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    l.sort((a,b)=>mine(a)-mine(b)||a.eta-b.eta||a.c.id-b.c.id);
    for(const m of l){const c=m.c;let clash=!m.front&&l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d&&!n.claims.has(o.c)),miss=null,fol=null;
     if(!clash)for(const[k,q]of n.claims){if(!this.crosses(n,m,q))continue;
-      if(unheard(c,m,k,q,n)){miss=k;continue}
+      if(unheard(c,m,k,q,n,l)){miss=k;continue}
       if(this.meets(m,q)){if(k.e!==q.i)continue; // already through: it is simply the car ahead
         const dk=E[k.e].L-k.s,first=dk<=m.d,g=first?m.d-dk-k.k.len:dk-m.d-c.k.len,dv=first?c.v*c.v-k.v*k.v:k.v*k.v-c.v*c.v;
         const far=first?m.d-n.sb>c.v*c.v/5+10:dk-n.sb>k.v*k.v/5+10; // whoever has to drop back still can, gently
@@ -307,7 +323,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
     if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
     if(!clash&&m.canStop&&T&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
-    if(lights&&n.sig){const H=cfg.cycle/2,ph=(this.t+n.id*7)%cfg.cycle,ax=Math.abs(E[m.i].dx)>Math.abs(E[m.i].dy)?0:H;if(ph<ax||ph>ax+H-4)clash=true}
+    if(lights&&n.sig&&this.red(n,m.i))clash=true;
+    if(look&&n.deg>2&&n.inn.length>2&&m.d>n.sb+5&&m.canStop)clash=true; // radio in doubt and no lights: look from the line before going
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
     if(c.human&&c.wait>0&&c.wait<1.5)clash=true; // people take a moment to start
     if(!clash&&m.room){if(miss){this.st.unsafe++;this.risks.push({a:c,b:miss,t:this.t+8,n});if(c.mine||miss.mine)this.log('Unsafe: you and car '+(c.mine?miss.id:c.id)+' entered a junction together without hearing each other.','bad')}
