@@ -409,6 +409,8 @@ function changedList(){changes=L.changed();$('changedbox').hidden=!changes.lengt
  html($('changed'),changes.map((c,i)=>`<li><b>${esc(c.level==='car'&&c.key.c?plateOf(c.key):c.name)}</b>: ${esc(Object.entries(c.settings).map(([id,v])=>{const s=L.SETTINGS.find(s=>s.id===id);return s.name+' '+shown(s,v).toLowerCase()}).join(', '))} <button data-i="${i}" aria-label="Undo changes for ${esc(c.name)}">Undo</button></li>`).join(''))}
 $('changed').onclick=e=>{const b=e.target.closest('button'),c=b&&changes[+b.dataset.i];if(c){L.clear(c.level,c.key);settingsChanged('Settings reset');cityPanel();settingsPanel('city')}};
 $('clearset').onclick=()=>{L.clearAll();settingsChanged('Every setting reset');cityPanel();settingsPanel('city')};
+$('layout').innerHTML=Object.entries(LAYOUTS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('layout').value=layoutId;
+$('layout').onchange=e=>{e.stopPropagation();try{localStorage.setItem('roadLayout',e.target.value);if(localStorage.getItem('roadLayout')!==e.target.value)throw 0;$('layoutnote').textContent='Rebuilding the roads.';location.reload()}catch(x){e.target.value=layoutId;$('layoutnote').textContent='This browser does not let the page remember a layout, so it cannot be changed here.'}};
 $('hazl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=sim.haz.find(h=>h.id===+b.dataset.h);if(h){removeBlock(h);dirty=true;cityPanel()}};
 
 /* ---------- panels and the map ---------- */

@@ -8,7 +8,7 @@
 //   Infra.find(W,where) -> node ids          Infra.tune(meso) -> capacities for the queue engine
 // Added to W: nodeKind (1 ring entry point, 2 ring exit point, 3/5 pure split, 6 merge without lights),
 //   ringEdge (ring number+1), bay (1 = widened approach, the car picks its lane on entering), rings, infra {built,skipped}.
-// Ring priority needs the engine change in micro2_infra.js; micro2.js treats a ring as ordinary junctions.
+// Ring priority needs the engine change in micro2.js; micro2.js treats a ring as ordinary junctions.
 (function(){
 'use strict';
 const KMH=1/3.6,CELL=200;

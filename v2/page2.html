@@ -182,6 +182,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <h2>Manage a car park or charger</h2><select id="pkf" aria-label="Manage one place"></select><div id="pkact" hidden><p class="note" id="pkt"></p><div class="row"><button id="pko">Close it</button><button id="pkb">Add 10 bays</button><button id="pkx">Break its chargers</button></div></div>
 </div>
 <div data-p="set" hidden>
+ <div class="field"><label for="layout"><b>Road layout</b></label><select id="layout"></select><p class="help" id="layoutnote">Changing it rebuilds all six cities and starts the traffic again.</p></div>
  <h2>How busy</h2><div class="row" id="presets"></div><p class="note" id="pnote"></p>
  <h2>Vehicles in each city</h2><div id="cities"></div>
  <h2>Schools, parking and public transport</h2>
@@ -240,6 +241,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <script>/*layers*/</script>
 <script>/*stats*/</script>
 <script>/*dash*/</script>
+<script id="inf">/*infra*/</script>
 <script>
 'use strict';
 /* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
@@ -255,8 +257,16 @@ const fail=m=>{$('load').hidden=false;$('lmsg').textContent=m;$('lbar').parentNo
 if(!document.createElement('canvas').getContext('webgl2'))return fail('This map needs WebGL2, which this browser or graphics card does not provide. Turn on hardware acceleration, or try a current Chrome, Edge or Firefox.');
 
 /* ---------- build the world, in the background where the browser allows it ---------- */
+const HW=['highway','slips'],LAYOUTS={plain:['As built',null],
+ circles:['Circles where highways meet the city',{roundabouts:{where:HW,lanes:2,bypass:true}}],
+ bigcircles:['Circles at the biggest junctions',{roundabouts:{where:'big',lanes:2}}],
+ ramps:['Longer two-lane ramps',{ramps:{where:HW,twoLane:true,longer:250}}],
+ turnlanes:['Extra turn lanes',{turnLanes:{where:[...HW,'big']}}],
+ flyovers:['Flyovers at the biggest junctions',{grade:{where:'big'}}],
+ rampsturn:['Longer ramps and turn lanes',{ramps:{where:HW,twoLane:true,longer:250},turnLanes:{where:[...HW,'big']}}]};
+let layoutId='plain';try{const x=localStorage.getItem('roadLayout');if(Object.hasOwn(LAYOUTS,x))layoutId=x}catch(e){}
 function buildWorld(){
- const local=()=>Streetlife.apply(World2.build({seed:1,scale:1}));
+ const local=()=>{const W=World2.build({seed:1,scale:1});Streetlife.apply(W);return W};
  return new Promise(res=>{let w,done=false;const fin=W=>{if(done)return;done=true;clearTimeout(timer);w&&w.terminate();res(W)};
   const back=()=>{if(!done)fin(local())};const timer=setTimeout(back,20000);
   try{const src=$('w2').textContent+'\n'+$('sl').textContent+';onmessage=()=>{const W=World2.build({seed:1,scale:1});Streetlife.apply(W);postMessage(W)}';
@@ -267,8 +277,9 @@ let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST;
 try{
  step('Laying out six cities and their highways',.04);await nextFrame();
  W=await buildWorld();
+ if(LAYOUTS[layoutId][1]){step('Rebuilding junctions: '+LAYOUTS[layoutId][0].toLowerCase(),.25);await nextFrame();Infra.apply(W,LAYOUTS[layoutId][1])}
  step('Working out routes between neighbourhoods',.3);await nextFrame();
- meso=new Meso(W,{seed:1,incremental:true});
+ meso=new Meso(W,{seed:1,incremental:true});Infra.tune(meso);
  {let n=0,ready=false;while(!ready){const t=now();do{ready=meso.build(0);n++}while(!ready&&now()-t<30);step('Working out routes between neighbourhoods',.3+.35*Math.min(1,n/(meso.nTables||n+1)));await nextFrame()}}
  step('Drawing the map',.68);await nextFrame();
  R=new Render2($('gl'),W,{colors:Render2.themes[isDark()?'dark':'light'],buildBudget:6});

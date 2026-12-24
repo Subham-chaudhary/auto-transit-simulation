@@ -1,9 +1,9 @@
-// Layout against protocol. Detailed engine (micro2_infra) for one junction and one highway exit; queue engine for the whole map.
+// Layout against protocol. Detailed engine (micro2) for one junction and one highway exit; queue engine for the whole map.
 //   node bench_infra.js junction|exit|small [budgetSeconds]   adds missing runs to results_infra.jsonl (repeat until "done")
 //   node bench_infra.js map [budgetSeconds]                   whole map, 12% 30% 60% traffic, 3 seeds
 //   node bench_infra.js table                                 prints the averages
 const fs=require('fs'),path=require('path');
-const M=require('./micro2_infra.js'),Infra=require('./infra.js'),A=require('./arms.js');
+const M=require('./micro2.js'),Infra=require('./infra.js'),A=require('./arms.js');
 const OUT=path.join(__dirname,'results_infra.jsonl');
 const WARM=120,STEP=.2,LEN=420;
 
