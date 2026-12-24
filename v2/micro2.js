@@ -43,6 +43,7 @@ const CFG={hear:300,   // radio range between cars, metres
  aeb:false,            // automatic emergency braking. Off = ordinary brakes only
  headway:.6,          // time gap to the car in front, seconds, while its radio is heard: its braking is known at once
  alone:1.2,            // time gap when it is only seen by camera or its radio has gone quiet (people keep about 1.6)
+ group:true,           // cars turning across the facing road go as a group instead of one by one
  fair:true,            // when cars have waited 8 s, roads take 10 s turns (an on-demand virtual traffic light)
  humans:0};            // share of other vehicles driven by people, with no radio
 const SIGHT=90;        // what cameras or eyes cover without any radio
@@ -267,12 +268,17 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
+   const mine0=m=>n.turn&&this.sameRoad(n.turn.i,m.i)?0:1;
    let T=n.turn;if(T&&!cfg.fair)T=n.turn=null;
    if(cfg.fair&&!lights&&n.deg>2){
     if(T){if(l.some(m=>m.room&&this.sameRoad(T.i,m.i))||[...n.claims].some(([k,q])=>k.e===q.i&&this.sameRoad(T.i,q.i)))T.seen=this.t}
     const over=T&&this.t-T.seen>1.2,long=T&&this.t-T.since>TURN;
     if(!T||over||long){let w=null;for(const m of l)if(m.front&&m.room&&m.c.wait>(T?.5:2.5)&&!(T&&this.sameRoad(T.i,m.i))&&(!w||m.c.wait>w.c.wait))w=m;
-     if(w)T=n.turn={i:w.i,since:this.t,seen:this.t};else if(over)T=n.turn=null}}
+     if(w)T=n.turn={i:w.i,since:this.t,seen:this.t};else if(over)T=n.turn=null}
+    // cars turning across the facing road go as a group: while they do, the facing road holds back only what would cross them
+    if(T&&cfg.group){const across=m=>!mine0(m)&&l.some(o=>o.i!==m.i&&!mine0(o)&&this.crosses(n,m,o)&&!this.meets(m,o))&&E[m.i].dx*E[m.o].dy-E[m.i].dy*E[m.o].dx>.5;
+     if(T.lead!==undefined&&(this.t-T.ls>12||!(l.some(m=>m.i===T.lead&&m.room&&across(m)&&m.d<60)||[...n.claims].some(([k,q])=>k.e===T.lead&&E[q.i].dx*E[q.o].dy-E[q.i].dy*E[q.o].dx>.5)))){T.last=T.lead;T.lead=undefined;T.le=this.t}
+     if(T.lead===undefined){let w=null;for(const m of l)if(m.front&&m.room&&across(m)&&m.c.wait>(m.i===T.last?6:2.5)&&(!w||m.c.wait>w.c.wait))w=m;if(w){T.lead=w.i;T.ls=this.t}}}}
    const mine=m=>T&&this.sameRoad(T.i,m.i)?0:1;
    l.sort((a,b)=>mine(a)-mine(b)||a.eta-b.eta||a.c.id-b.c.id);
    for(const m of l){const c=m.c;let clash=!m.front&&l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d&&!n.claims.has(o.c)),miss=null,fol=null;
@@ -287,6 +293,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     // do not jump a car that has been kept waiting, and do not cross the road whose turn it is
     if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
     if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
     if(lights&&n.sig){const ph=(this.t+n.id*7)%46,ax=Math.abs(E[m.i].dx)>Math.abs(E[m.i].dy)?0:23;if(ph<ax||ph>ax+19)clash=true}
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
     if(c.human&&c.wait>0&&c.wait<1.5)clash=true; // people take a moment to start

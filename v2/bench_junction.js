@@ -34,12 +34,14 @@ function run(name,mode,opt={}){const C=CASES[name],W=build(C.arms),V=M.microView
  for(let k=0;k<W.E;k++)S.active.add(k);
  const done=ins.map(()=>0),head=ins.map(()=>0),maxHead=ins.map(()=>0),due=ins.map(()=>[]);
  const pick=a=>{const t=C.turns[String(a)];let x=R();for(const k in t)if((x-=t[k])<=0)return outs[k];return outs[Object.keys(t)[0]]};
+ // drivers are already in the lane for their turn: right turns from the inner lane, left turns from the outer one
+ const pickLane=(e,l)=>{if(e.lanes<2)return pick(e.arm);for(let i=0;i<30;i++){const k=pick(e.arm),f=W.def[k],n=DIR[e.arm]?[-DIR[e.arm][0],-DIR[e.arm][1]]:[1,0],o=DIR[f.arm]||[1,0],s=n[0]*o[1]-n[1]*o[0];if(s>.5&&l!==e.lanes-1||s<-.5&&l!==0)continue;return k}return pick(e.arm)};
  for(const e of ins)for(let l=0;l<e.lanes;l++)due[ins.indexOf(e)][l]=0;
  const steps=Math.round((WARM+MIN*60)/DT);let gone=0;
  for(let s=0;s<steps;s++){const t=s*DT;
   const tail=new Map();for(const c of S.cars){const key=c.e*8+c.lane,x=tail.get(key);if(x===undefined||c.s-c.k.len<x.r)tail.set(key,{r:c.s-c.k.len,v:c.v})}
   ins.forEach((e,i)=>{const rate=C.rate?.[e.arm];for(let l=0;l<e.lanes;l++){if(rate&&t<due[i][l])continue;const z=tail.get(e.k*8+l),gap=(z?z.r:1e3)-5.4;if(gap<10)continue;
-    const c=S.spawn(BIKES?(R()<.72?'bike':R()<.43?'auto':R()<.56?'car':R()<.7?'truck':'bus'):'car',[e.k,pick(e.arm)],[],false);c.fin=true;c.lane=c.lat=l;c.a_=i;c.v=Math.min(e.v,z?Math.sqrt(z.v*z.v+2*1.5*gap):e.v,Math.sqrt(3.2*(gap+(z?0:200))));const p=S.pos(c);c.x=p.x;c.y=p.y;
+    const to=pickLane(e,l);if(to===null)continue;const c=S.spawn(BIKES?(R()<.72?'bike':R()<.43?'auto':R()<.56?'car':R()<.7?'truck':'bus'):'car',[e.k,to],[],false);c.fin=true;c.lane=c.lat=l;c.a_=i;c.v=Math.min(e.v,z?Math.sqrt(z.v*z.v+2*1.5*gap):e.v,Math.sqrt(3.2*(gap+(z?0:200))));const p=S.pos(c);c.x=p.x;c.y=p.y;
     if(rate)due[i][l]=t+3600/rate*e.lanes*(.5+R())}});
   const before=new Set(S.cars);S.step(DT);
   const now=new Set(S.cars);for(const c of before)if(!now.has(c)&&!c.dead&&t>=WARM)done[c.a_]++;
