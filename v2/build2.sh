@@ -2,12 +2,13 @@
 # Builds the single self-contained page v2/index.html
 cd "$(dirname "$0")" && exec python3 -I - <<'PY'
 page=open('page2.html',encoding='utf-8').read()
-for n in ['world2','meso','micro2','render2']:
+for n in ['world2','streetlife','meso','micro2','render2','parking','taxi','transit','control','recorder']:
     src=open(n+'.js',encoding='utf-8').read()
     assert '</script' not in src.lower(), n
     mark='/*'+n+'*/</script>'
     assert page.count(mark)==1, n
     page=page.replace(mark,src+'</script>')
+page=page.replace('/*panels*/',open('panels.js',encoding='utf-8').read())
 open('index.html','w',encoding='utf-8').write(page)
 print('index.html',len(page),'bytes')
 PY

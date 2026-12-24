@@ -236,7 +236,7 @@ const Taxi = (() => {
       };
       H.step = dt => { hstep(dt); while (tx.sec < m.tick) tx._second(++tx.sec); };
 
-      const base = H.classOf ? H.classOf.bind(H) : car => ['car', 'auto', 'bus', 'truck'][m.vtype[car]];
+      const base = H.classOf ? H.classOf.bind(H) : car => ['car', 'auto', 'bus', 'truck', 'bike'][m.vtype[car]];
       H.classOf = car => ix[car] >= 0 ? (m.vtype[car] === 1 ? 'auto' : 'taxi') : base(car);
     }
 

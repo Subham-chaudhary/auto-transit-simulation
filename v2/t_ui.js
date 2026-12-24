@@ -1,0 +1,17 @@
+const{chromium}=require('playwright');const OUT=process.argv[2]||'/tmp/shots';require('fs').mkdirSync(OUT,{recursive:true});
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const er=[];
+const open=async(o)=>{const p=await b.newPage(o);p.on('pageerror',e=>er.push(e.stack.slice(0,400)));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))er.push('C '+m.text().slice(0,300))});await p.goto('file:///home/claude/traffic/v2/index.html');await p.waitForFunction(()=>window.__lab&&document.getElementById('load').hidden,null,{timeout:120000});await p.waitForTimeout(1500);return p};
+const p=await open({viewport:{width:1280,height:800}});const txt=async s=>(await p.innerText(s)).replace(/\n+/g,' | ').slice(0,700);
+await p.waitForTimeout(4000);await p.screenshot({path:OUT+'/1plan.png'});
+await p.click('[data-x="20"]');
+// spectate a running car
+await p.evaluate(()=>{const L=__lab,m=L.meso,pos=L.W.cities[0];const id=[...m.cState].findIndex((s,i)=>s===1&&m.vtype[i]===0&&m.cHome[i]===0&&L.W.ecity[m.cEdge[i]]===0&&L.W.zoneCity[m.cDest[i]]!==0);L.setFocus({m:id,c:null})});await p.waitForTimeout(3000);
+console.log('SPEC',await txt('#spec'));await p.click('#stake');await p.waitForTimeout(800);await p.click('#sfood');await p.waitForTimeout(800);await p.click('#sroutes');await p.waitForTimeout(800);console.log('CTL',await txt('#sctl'));await p.screenshot({path:OUT+'/2spec.png'});await p.click('#spull');await p.waitForTimeout(3000);console.log('PULL',await txt('#sstate'));await p.click('#sstop');await p.waitForTimeout(400);
+console.log('plan back',await p.isVisible('#plan'));await p.fill('#fq','RK 02');console.log('FIND',await txt('#fl'));
+// ride
+await p.click('[data-t=t4]');await p.click('#rfind');await p.waitForTimeout(6000);console.log('RIDE',await txt('#rplans'),'##',await txt('#rtaxi'));await p.click('#rtaxi [data-k=taxi]').catch(e=>console.log('no taxi'));await p.waitForTimeout(3000);console.log('RLOG',await txt('#rlog'),await txt('#rnow'));await p.screenshot({path:OUT+'/3ride.png'});
+// own trip and recording
+await p.click('[data-t=t1]');await p.click('#go');await p.waitForTimeout(1500);await p.click('[data-t=t5]');await p.click('#rec');await p.waitForTimeout(12000);await p.click('#rec');await p.waitForTimeout(1500);console.log('REC',await txt('#rpc'),await txt('#rpn'),await p.isVisible('#rp'));await p.click('#rpp');await p.waitForTimeout(1500);await p.screenshot({path:OUT+'/4replay.png'});await p.click('#rpx');
+await p.click('[data-t=t2]');await p.click('#lbtn');for(const l of['bus','park','charge'])await p.check('#ly-'+l);await p.waitForTimeout(600);await p.click('#fit');await p.waitForTimeout(800);await p.evaluate(()=>{const c=__lab.W.cities[0];__lab.setCam({x:c.x,y:c.y,z:.11})});await p.waitForTimeout(1500);await p.screenshot({path:OUT+'/5layers.png'});console.log('TRAFFIC',await txt('#pkl'),await txt('#live'));
+await p.click('[data-t=t1]');console.log('TRIP',await txt('#trip'));console.log('PERF',JSON.stringify(await p.evaluate(()=>__lab.perf)));
+const m=await open({viewport:{width:400,height:800},colorScheme:'dark'});await m.click('[data-t=t5]');await m.waitForTimeout(300);await m.screenshot({path:OUT+'/6m.png'});console.log('w',await m.evaluate(()=>document.documentElement.scrollWidth));console.log('ERRORS',er.length,[...new Set(er)].slice(0,6));await b.close()})().catch(e=>{console.log('TEST STOP',e.message.slice(0,500));process.exit(1)});

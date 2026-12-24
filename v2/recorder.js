@@ -9,7 +9,7 @@
 const HZ=5,DT=1/HZ,CHUNK=50,KEEP=60,VERSION=1;
 const HALT=1,BOOKED=2,SIGNAL=4,BRAKE=8,PARKED=16,DEAD=32,HEARD=64,HUMAN=128;
 const FLAGS={halted:HALT,booked:BOOKED,announcing:SIGNAL,braking:BRAKE,parked:PARKED,dead:DEAD,heard:HEARD,human:HUMAN};
-const KINDS=['car','auto','bus','truck'];
+const KINDS=['car','auto','bus','truck','bike'];
 const enc=new TextEncoder(),dec=new TextDecoder();
 const r1=v=>Math.round(v*10)/10;
 

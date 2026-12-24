@@ -1,0 +1,9 @@
+// All add-ons attached together: do vehicles still add up, and does anything throw?
+const World2=require('./world2.js'),Meso=require('./meso.js'),M=require('./micro2.js'),SL=require('./streetlife.js'),C=require('./control.js'),R=require('./recorder.js'),T=require('./transit.js'),TX=require('./taxi.js'),P=require('./parking.js');
+const scale=+(process.argv[2]||.1),load=+(process.argv[3]||.12),order=(process.argv[4]||'parking,taxi,transit,control,streets,recorder').split(',');
+const W=World2.build({seed:1,scale});SL.apply(W);const m=new Meso(W,{seed:1});const H=new M.Hybrid(W,m,{});W.cities.forEach((c,i)=>m.setTarget(i,Math.round(c.target*load)));
+const X={};for(const o of order){if(o==='parking')X.PK=P.attach(H,{seed:1});if(o==='taxi')X.TX=TX.attach(H,{seed:1});if(o==='transit')X.T=T.attach(H,{seed:1});if(o==='control')X.K=C.attach(H);if(o==='streets')SL.attach(H);if(o==='recorder')X.R=R.attach(H,{plate:r=>X.K?X.K.plate(r):''})}
+m.fill();const st=()=>{let q=0;for(let e=0;e<W.E;e++)q+=m.onEdge[e];let used=0,s3=0;for(let c=0;c<m.cap;c++){if(m.cState[c])used++;if(m.cState[c]===3)s3++}return{edges:q,micro:m.inMicro,count:m.count,used,off3:s3,free:m.nFree,cap:m.cap,PK:X.PK&&X.PK.off,TX:X.TX&&X.TX.offRoad,T:X.T&&X.T.held&&X.T.held(),live:H.sim.cars.length}};
+const a=H.V.places[0].node,b=H.V.places[60].node;H.sim.startTrip('car',M.alternatives(H.V,[a,b],33)[0].r,[b]);H.follow();if(X.R)X.R.start&&X.R.start(null);
+let w=Date.now();for(let k=0;k<3000;k++){H.step(.2);if(k%5===0)H.follow();if(k%600===599)console.log((k*.2).toFixed(0)+'s',JSON.stringify(st()),'crash',H.sim.st.crash,((k+1)*.2/((Date.now()-w)/1000)).toFixed(0)+'x')}
+if(X.T)console.log('transit',Object.keys(X.T).join(' '));if(X.TX)console.log('taxi',Object.keys(X.TX).join(' '));if(X.PK)console.log('parking',Object.keys(X.PK).join(' '));if(X.K)console.log('control',Object.keys(X.K).join(' '));if(X.R)console.log('rec',Object.keys(X.R).join(' '));
