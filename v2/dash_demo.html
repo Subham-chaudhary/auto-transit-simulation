@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traffic overview demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- ?scale=.1&load=.4&warm=30 (minutes run before showing) &theme=dark|light &empty=1 -->
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#18201c);--ink:light-dark(#14201a,#eaf1ec);--mute:light-dark(#55645b,#a3b3a9);--line:light-dark(#d5ddd7,#33403a);--sign:#0b5a3a;--blue:light-dark(#1558e0,#7fabff);--soft:light-dark(#eef3ef,#222d27);--bad:light-dark(#b3261e,#ff9a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif}
+#app{max-width:1000px;margin:auto}#bar{padding:8px 12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+button{font:600 14px Overpass,system-ui,sans-serif;min-height:40px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+</style>
+<div id="app"><div id="bar"><span id="status">Building the cities</span><button id="close">Close a busy road</button><button id="lossy">Lossy radio</button><button id="pause">Pause</button></div><div id="dash"></div></div>
+<script src="world2.js"></script><script src="streetlife.js"></script><script src="meso.js"></script><script src="micro2.js"></script><script src="stats.js"></script><script src="dash.js"></script>
+<script>
+const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
+if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+const $=id=>document.getElementById(id),Hy=window.Hybrid||Hybrid;
+setTimeout(()=>{
+ const W=World2.build({seed:1,scale:num('scale',.1)});Streetlife.apply(W);
+ const meso=new Meso(W,{seed:1}),H=new Hy(W,meso,{});W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*num('load',.4))));Streetlife.attach(H);
+ const ST=Stats.attach(H);meso.fill();
+ // the closely viewed area: roads within 500 m of the first city centre
+ const c=W.cities[0],Z=new Set();for(let e=0;e<W.E;e++){if(Math.hypot((W.nx[W.ea[e]]+W.nx[W.eb[e]])/2-c.x,(W.ny[W.ea[e]]+W.ny[W.eb[e]])/2-c.y)<500)Z.add(e)}H.setZone(Z);
+ let shut=null;
+ const busiest=()=>{let b=-1,n=0;for(let e=0;e<W.E;e++)if(W.ecity[e]===0&&!meso.micro[e]&&W.etier[e]>=2&&meso.onEdge[e]>n)n=meso.onEdge[e],b=e;return b};
+ $('close').onclick=()=>{if(shut){H.sim.clearHazard(shut);H.open(shut);shut=null;ST.mark('Reopened the road');$('close').textContent='Close a busy road'}
+  else{const e=busiest();shut=H.sim.addHazard(e,W.eL[e]/2,'close');H.close(shut);ST.mark('Closed a busy road');$('close').textContent='Reopen it'}};
+ $('lossy').onclick=()=>{const on=!H.sim.cfg.loss;H.sim.cfg.loss=on?.3:0;H.sim.cfg.burst=on?4:1;ST.mark(on?'Radio now loses 30% of messages':'Radio back to normal')};
+ let paused=false;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Run':'Pause'};
+ const warm=q.has('empty')?0:num('warm',10)*60;
+ const run=()=>{window.ST=ST;window.D=Dash.mount($('dash'),ST,{city:'all',onPick:p=>{window.picked=p;$('status').textContent='Picked '+JSON.stringify(p)}});
+  $('status').textContent='Running';window.ready=true;setInterval(()=>{if(!paused)for(let i=0;i<5;i++)H.step(.2)},200)};
+ const tick=()=>{const t=performance.now();while(meso.t<warm&&performance.now()-t<200){H.step(.2);
+   if(!H.done1&&meso.t>warm*.35){H.done1=1;$('lossy').click()}if(!H.done2&&meso.t>warm*.55){H.done2=1;$('close').click()}if(!H.done3&&meso.t>warm*.75){H.done3=1;$('lossy').click()}}
+  if(meso.t<warm){$('status').textContent='Running '+Math.round(meso.t/60)+' of '+warm/60+' minutes';setTimeout(tick)}else run()};
+ tick();
+},50);
+</script>

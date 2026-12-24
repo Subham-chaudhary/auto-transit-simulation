@@ -8,7 +8,7 @@ const openTab=t=>$('tabs').querySelector(`[data-t=${t}]`).click();
 /* spectate */
 let specMode='';
 function specShow(){const on=!!focus&&!isOwn(focus),own=!on&&(!!sim.me||done);$('spec').hidden=$('sact').hidden=!on;$('trip').hidden=$('tact').hidden=!own;$('carnone').hidden=on||own;$('carbody').hidden=!on&&!own;
- $('planbusy').hidden=!sim.me;$('plan').hidden=!!sim.me||!!picking;$('card').hidden=!on||tab==='car'}
+ $('planbusy').hidden=!sim.me;$('plan').hidden=!!sim.me||!!picking;$('card').hidden=!on||LEVELS.includes(tab)}
 function specStart(ref){const r=K.spectate(ref);if(!r.ok){say(r.reason,'bad');return false}H.follow(1800);lastFollow=sim.t;specMode='';specRoutes=[];$('slog').innerHTML='';return true}
 let specRoutes=[];
 function specInfo(){
