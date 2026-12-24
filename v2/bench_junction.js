@@ -47,7 +47,7 @@ function run(name,mode,opt={}){const C=CASES[name],W=build(C.arms),V=M.microView
  }
  return{per:done.map(n=>Math.round(n*60/MIN)),wait:Math.round(Math.max(...maxHead)),crash:S.st.crash,dead:S.cars.filter(c=>c.dead).length}}
 module.exports={run,CASES,build,queueCap};
-if(require.main===module){const cases=process.argv[4]?process.argv[4].split(','):Object.keys(CASES),modes=(process.argv[5]||'agree,box,signals').split(',');
+if(require.main===module){const cases=process.argv[4]?process.argv[4].split(','):Object.keys(CASES),A=require('./arms.js'),modes=(process.argv[5]||'people,alone,network').split(',');
  for(const name of cases){const W=build(CASES[name].arms),q=queueCap(W).map(Math.round),qs=q.reduce((a,b)=>a+b,0);
   console.log(name.padEnd(11),'queue engine total',qs,'per approach',q.join('/'));
-  for(const m of modes){const r=run(name,m),tot=r.per.reduce((a,b)=>a+b,0);console.log('   ',m.padEnd(8),'total',String(tot).padStart(5),'per approach',r.per.join('/').padEnd(22),'longest wait',r.wait+'s','crash',r.crash)}}}
+  for(const m of modes){const r=run(name,A[m]?A[m].junction:m,A[m]||{}),tot=r.per.reduce((a,b)=>a+b,0);console.log('   ',m.padEnd(8),'total',String(tot).padStart(5),'per approach',r.per.join('/').padEnd(22),'longest wait',r.wait+'s','crash',r.crash)}}}
