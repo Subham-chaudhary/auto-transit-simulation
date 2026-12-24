@@ -74,7 +74,7 @@ class Sim{
   let i=0;for(const m of l||[]){const o=m.c;if(o===c||o===k)continue;if(++i>5)break;if(this.link(c,o)&&this.link(o,k))return true}return false}
  // extra seconds kept free around a crossing car whose position is not exactly known
  pad(c,k,n){const p=c.eff||this.cfg,q=k.eff||this.cfg;if(!p.fallback||!(p.lag||q.lag||p.gps||q.gps||p.loss||q.loss)||c.human)return 0;
-  return Math.max(p.lag,q.lag)*.6+(this.sees(c,k,n)?0:1.5*Math.max(p.gps,q.gps)/Math.max(4,Math.min(c.v,k.v))+(this.link(c,k)?0:.7))}
+  return Math.max(p.lag,q.lag)*.6+(this.sees(c,k,n)?0:2.5*Math.max(p.gps,q.gps)/Math.max(4,Math.min(c.v,k.v))+(this.link(c,k)?0:.7))}
  // a car's own judgement: can I rely on messages right now?
  poor(c){const p=c.eff||this.cfg;return p.fallback&&(c.human||c.doubt>this.t||p.lag>.5||p.gps>4)}
  inTower(x,y){if(!this.cfg.towers)return;return this.W.towers.find(t=>(t.x-x)**2+(t.y-y)**2<t.r*t.r)}
@@ -186,7 +186,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     if(c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
    // radio in doubt: come to the junction slowly enough to look first
    if(jn.check&&jn.junction!=='signals'&&!(jn.fallback&&W.nodes[e.b].sig)&&(jn.fallback?this.poor(c)&&!c.human:c.doubt>this.t)&&nx&&!stop&&W.nodes[e.b].deg>2){const sb=W.nodes[e.b].sb,lim=Math.sqrt(9+2*2.2*Math.max(0,end-sb-3));if(end>sb-1&&c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
-   if(c.uturn||c.hold||c.dead)a=Math.min(a,-2.5);
+   if(c.uturn||c.hold||c.dead)a=Math.min(a,-2.5);if(c.ease&&c.v>3)a=Math.min(a,-3);
    c.acc=Math.max(cf.aeb?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
    c.still=c.v<.3?c.still+dt:0;
    if(c.uturn&&c.v<1&&e.rev>=0&&this.active.has(e.rev)){const r=E[e.rev],s=e.L-c.s+c.k.len;if(s<r.L-1&&r.q[r.lanes-1].every(o=>o.s-o.k.len>s+4||o.s<s-c.k.len-6-o.v*o.v/4-o.v||!this.knows(c,o,Math.abs(o.s-s)))){
@@ -266,13 +266,15 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  detour(c,n){if(c.mine||!(c.m>=0))return;const E=this.W.edges,e=E[c.e],was=c.r[c.i+1];
   for(const k of n.out){const f=E[k];if(k===was||k===e.rev)continue;const on=this.active.has(k),z=on?f.q[Math.min(c.lane,f.lanes-1)][0]:null;if(on?z&&z.s-z.k.len<c.k.len+n.sb+2:this.full(k))continue;
    c.r=[c.e,k];c.i=0;c.fin=false;c.still=0;this.extend(c);this.st.detours++;return}}
- sees(c,k,n){if(!(c.eff||this.cfg).cameras&&!c.human)return false;const E=this.W.edges,d=E[c.e].b===n.id?E[c.e].L-c.s:0;const u=E[k.e].b===n.id?E[k.e].L-k.s:0;if(this.cfg.fallback&&E[c.e].b===n.id&&E[k.e].b===n.id&&Math.abs(E[c.e].dx*E[k.e].dx+E[c.e].dy*E[k.e].dy)>.7)return d+u<SIGHT*1.5;if(d>60)return false;return u<(d<n.sb+6?60:n.sb+8)}
+ sees(c,k,n){if(!(c.eff||this.cfg).cameras&&!c.human)return false;const E=this.W.edges,d=E[c.e].b===n.id?E[c.e].L-c.s:0;const u=E[k.e].b===n.id?E[k.e].L-k.s:0;if(this.cfg.fallback&&E[c.e].b===n.id&&E[k.e].b===n.id&&Math.abs(E[c.e].dx*E[k.e].dx+E[c.e].dy*E[k.e].dy)>.7)return d+u<SIGHT*1.5;if(d>60)return false;return u<(d<n.sb+6?SIGHT:n.sb+8)}
+ // at an oddly angled junction the lights can show green to two roads that cross: look from the line there too
+ skew(n,i){n.sk||=new Map();let v=n.sk.get(i);if(v===undefined){const E=this.W.edges,a=E[i],x=e=>Math.abs(e.dx)>Math.abs(e.dy);v=n.inn.some(k=>x(E[k])===x(a)&&Math.abs(a.dx*E[k].dx+a.dy*E[k].dy)<.7);n.sk.set(i,v)}return v}
  red(n,i){const e=this.W.edges[i],C=(n.eff||this.cfg).cycle,H=C/2,ph=(this.t+n.id*7)%C,ax=Math.abs(e.dx)>Math.abs(e.dy)?0:H;return ph<ax||ph>ax+H-4}
  release(n,c){n.claims.delete(c);c.cl.delete(n);if(this.risks.length)this.risks=this.risks.filter(k=>!k.near||k.a!==c&&k.b!==c)}
  junctions(dt){const{edges:E,nodes:N}=this.W,ask=new Map(),J=n=>n.eff||this.cfg;
   const unheard=(c,m,k,q,n,l)=>m.i!==q.i&&k.v>1&&J(n).junction==='agree'&&!(c.human||k.human)&&!this.aware(c,k,n,l);
   for(const c of this.cars){if(c.parked)continue;const e=E[c.e],p=N[e.a];if(p.claims.has(c)&&c.s>c.k.len+p.sb-1)this.release(p,c);
-   c.halt=false;c.fol=null;const n=N[e.b],nx=c.r[c.i+1];
+   c.halt=false;c.fol=null;c.ease=false;const n=N[e.b],nx=c.r[c.i+1];
    if(nx===e.rev&&n.deg<3&&e.L-c.s<30&&n.inn.some(k=>k!==c.e&&this.active.has(k)&&E[k].q.some(q=>q.some(o=>!o.haz&&E[k].L-o.s<300&&this.knows(c,o,E[k].L-o.s)))))c.halt=true; // turning round mid-highway: wait for a clear road
    if(nx===undefined||this.atStop(c)||(n.deg<3&&E[nx].lanes>=e.lanes))continue;
    const d=e.L-c.s,canStop=d-n.sb>c.v*c.v/7,q=n.claims.get(c);
@@ -282,6 +284,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
        if(!this.crosses(n,q,o)||unheard(c,q,k,o,n,n.near))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(before?dk<d+c.k.len+1:dk<d-k.k.len-1)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // side by side, whoever booked first goes in front; clearly apart, whoever is nearer
        if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
+       if(!canStop&&E[c.e].b===n.id){const y=this.zone(n,q,o),z=y&&this.zone(n,o,q);if(z){const a=this.slot(c,q,y),b=this.slot(k,o,z,this.sees(c,k,n));if(a[0]>0&&a[0]<b[1]+.3&&b[0]<a[1]&&(b[0]<a[0]||b[0]===a[0]&&k.id<c.id))c.ease=true}} // too late to stop and it has become tight: whoever arrives second eases off
        if(d>n.sb-1){if(d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
        else if(this.inside(n,q,k,o)){const y=this.zone(n,q,o),g=y?d+y[0]:-1;const w=c.half>=0?.5:2;if(g>.3&&(!c.fol||g+w<c.fol.gap)){c.fol={gap:g+w,v:0};c.by=k;c.byWhy='inside'}}} // already in the junction: stop short of the car crossing in front
      if(n.claims.has(c))continue}}
@@ -329,7 +332,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     if(!clash&&m.canStop&&T&&m!==free&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
     if(!clash&&m.canStop&&T&&m!==free&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
     if(lights&&n.sig&&this.red(n,m.i))clash=true;
-    if(look&&n.deg>2&&n.inn.length>2&&m.d>n.sb+5&&m.canStop)clash=true; // radio in doubt and no lights: look from the line before going
+    if((look&&n.deg>2&&n.inn.length>2||lights&&agree&&this.skew(n,m.i))&&m.d>n.sb+5&&m.canStop)clash=true; // radio in doubt and no lights: look from the line before going
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
     if(c.human&&c.wait>0&&c.wait<1.5)clash=true; // people take a moment to start
     if(!clash&&m.room){if(miss){this.st.unsafe++;this.risks.push({a:c,b:miss,t:this.t+8,n});if(c.mine||miss.mine)this.log('Unsafe: you and car '+(c.mine?miss.id:c.id)+' entered a junction together without hearing each other.','bad')}
