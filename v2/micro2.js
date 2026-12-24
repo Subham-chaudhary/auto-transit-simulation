@@ -244,7 +244,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     else{let before=true;for(const[k,o]of n.claims){if(k===c){before=false;continue}
        if(!this.crosses(n,q,o)||unheard(c,q,k,o))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
-       if(before&&canStop&&this.overlaps(n,c,q,k,o)){this.release(n,c);break}
+       if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)) // the one that can still stop gives way{this.release(n,c);break}
        if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
@@ -253,7 +253,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   for(const[n,l]of ask){
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
-    const space=z?z.s-z.k.len+z.v*z.v/4+(z.v>6?25:0):1e3; // room there once the last car there stops
+    // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
+    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
     m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
