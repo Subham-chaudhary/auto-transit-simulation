@@ -1,5 +1,5 @@
 /* Render2: WebGL2 road map with a 2.5D oblique look for roads, plus a 2D canvas overlay for text.
-   Car data per car: [x,y,h,dirx,diry,kind(0 car,1 auto,2 bus,3 truck),colorIndex,length], x,y = centre of the car.
+   Car data per car: [x,y,h,dirx,diry,kind(0 car,1 auto,2 bus,3 truck,4 motorcycle),colorIndex,length], x,y = centre of the car.
    speedTint[e] is congestion: 0 free .. 1 jammed. */
 (function(){
 'use strict';
@@ -86,9 +86,9 @@ out vec2 q; flat out int kind; flat out int ci; flat out vec2 half_; flat out fl
 void main(){
  vec2 c=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1);
  kind=int(k.x+.5); ci=int(k.y+.5);
- float L=k.z>0.?k.z:4.2; float W=kind==1?1.45:kind==2?2.6:kind==3?2.55:1.85;
+ float L=k.z>0.?k.z:(kind==4?2.:4.2); float W=kind==1?1.45:kind==2?2.6:kind==3?2.55:kind==4?.75:1.85;
  half_=vec2(L,W)*.5; pxm=z;
- rad=dotR*(kind>=2?1.3:1.);
+ rad=dotR*(kind==4?.72:kind>=2?1.3:1.);
  vec2 s=(p.xy-cam+p.z*vec2(${LX.toFixed(2)},${LY.toFixed(2)}))*z+view*.5;
  vec2 ext=max((half_+.9)*z,vec2(rad+1.5));
  q=c*ext;
@@ -120,8 +120,25 @@ void main(){
   aa=1./pxm*1.2; vec2 p=q/pxm; float hl=half_.x,hw=half_.y; float a=shape;
   vec3 glass=vec3(.13,.18,.25), line=base*.55;
   // shadow
-  { float d=box(p-vec2(.25,.35),half_,.6); paint(vec3(0),(1.-smoothstep(-.3,.6,d))*.28*a); }
-  if(kind==0){
+  { float d=kind==4?box(p-vec2(.15,.22),vec2(hl*.9,hw*.45),.2):box(p-vec2(.25,.35),half_,.6); paint(vec3(0),(1.-smoothstep(-.3,.6,d))*.28*a); }
+  if(kind==4){
+   // seen from above: two tyres, tank and tail, handlebar, then the rider's arms, shoulders and helmet
+   vec3 tyre=vec3(.07,.07,.08), rim=dark>.5?vec3(.80,.84,.86):vec3(.10,.11,.13);
+   vec3 shirt=CARS[(ci+3)&7]*.82, helmet=(ci&1)==0?vec3(.96,.96,.93):vec3(.98,.78,.12);
+   float wheels=min(box(p-vec2(hl-.30,0),vec2(.30,.09),.08),box(p-vec2(-hl+.30,0),vec2(.30,.11),.09));
+   float body=min(box(p-vec2(.20,0),vec2(.38,hw*.50),.17),box(p-vec2(-.38,0),vec2(.40,hw*.34),.12));
+   float bar=box(p-vec2(hl*.46,0),vec2(.055,hw),.04);
+   float arms=box(vec2(p.x-.21,abs(p.y)-hw*.66),vec2(.27,.065),.05);
+   float torso=box(p-vec2(-.14,0),vec2(.20,hw*.82),.17);
+   float head=length(p-vec2(.11,0))-.19;
+   float all_=min(min(min(wheels,body),min(bar,arms)),min(torso,head));
+   paint(rim,cov(all_-max(.07,.8/pxm))*a*.85);   // outline: keeps a thin shape visible on the road
+   paint(tyre,cov(wheels)*a); paint(base,cov(body)*a); paint(tyre,cov(bar)*a);
+   paint(shirt,cov(arms)*a); paint(shirt,cov(torso)*a);
+   paint(tyre,cov(head-.045)*a); paint(helmet,cov(head)*a);
+   paint(vec3(1,.95,.65),cov(length(p-vec2(hl-.06,0))-.07)*a);
+   paint(vec3(.95,.12,.10),cov(length(p-vec2(-hl+.05,0))-.08)*a);
+  } else if(kind==0){
    float d=box(p,half_,.62);
    paint(line,cov(d)*a); paint(base,cov(d+.14)*a);
    float fx=p.x/hl, ay=abs(p.y)/hw;
