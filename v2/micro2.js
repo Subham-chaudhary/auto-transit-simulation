@@ -38,8 +38,8 @@ const CFG={hear:300,   // radio range between cars, metres
  rush:0,               // share of other vehicles that also ask for priority
  autoCharge:true,      // cars go and charge before they run out
  range:45,             // kilometres on a full battery (small, to suit this small map)
- memory:false,         // keep tracking a car for 3 s after its last message instead of forgetting it at once
- cameras:false,        // backup eyes: cars also see 90 m ahead without radio. Off = the network is all they have
+ memory:true,          // keep tracking a car for 3 s after its last message instead of forgetting it at once
+ cameras:true,         // cars also see 90 m ahead without radio. Off = the network is all they have
  aeb:false,            // automatic emergency braking. Off = ordinary brakes only
  headway:.6,          // time gap to the car in front, seconds, while its radio is heard: its braking is known at once
  alone:1.2,            // time gap when it is only seen by camera or its radio has gone quiet (people keep about 1.6)
@@ -311,6 +311,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
      if(T.lead===undefined){let w=null;for(const m of l)if(m.front&&m.room&&across(m)&&m.c.wait>(m.i===T.last?6:2.5)&&(!w||m.c.wait>w.c.wait))w=m;if(w){T.lead=w.i;T.ls=this.t}}}}
    const mine=m=>T&&this.sameRoad(T.i,m.i)?0:1;
    l.sort((a,b)=>mine(a)-mine(b)||a.eta-b.eta||a.c.id-b.c.id);
+   // patience: when the junction is empty and courtesy rules make everyone wait for someone else, the longest waiter goes
+   let free=null;if(!n.claims.size)for(const m of l)if(m.front&&m.room&&m.c.wait>12&&(!free||m.c.wait>free.c.wait||m.c.wait===free.c.wait&&m.c.id<free.c.id))free=m;
+   const led=m=>T&&T.lead!==undefined&&m.i===T.lead; // the group that is turning now does not wait for the road it holds back
    for(const m of l){const c=m.c;let clash=!m.front&&l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d&&!n.claims.has(o.c)),miss=null,fol=null;
     if(!clash)for(const[k,q]of n.claims){if(!this.crosses(n,m,q))continue;
       if(unheard(c,m,k,q,n,l)){miss=k;continue}
@@ -321,9 +324,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
         if(first&&(!fol||g<fol.gap))fol={gap:g,v:k.v}}
       else if(this.overlaps(n,c,m,k,q)){clash=true;c.by=k;c.byWhy='cross';break}}
     // do not jump a car that has been kept waiting, and do not cross the road whose turn it is
-    if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
-    if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
-    if(!clash&&m.canStop&&T&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
+    if(!clash&&m.canStop&&!lights&&m!==free&&!led(m)&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&m!==free&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&m!==free&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
     if(lights&&n.sig&&this.red(n,m.i))clash=true;
     if(look&&n.deg>2&&n.inn.length>2&&m.d>n.sb+5&&m.canStop)clash=true; // radio in doubt and no lights: look from the line before going
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
