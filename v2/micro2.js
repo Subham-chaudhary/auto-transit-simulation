@@ -48,6 +48,7 @@ const CFG={hear:300,   // radio range between cars, metres
  lag:0,                // age of the messages cars act on, seconds
  gps:0,                // typical error of the position a car reports, metres
  check:true,           // cameras check the radio: a car that is seen but not heard makes the others doubt it and look before crossing
+ turn:30,              // longest turn one road holds a junction while others wait, seconds
  group:true,           // cars turning across the facing road go as a group instead of one by one
  fair:true,            // when cars have waited 8 s, roads take 10 s turns (an on-demand virtual traffic light)
  humans:0};            // share of other vehicles driven by people, with no radio
@@ -282,7 +283,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    let T=n.turn;if(T&&!cfg.fair)T=n.turn=null;
    if(cfg.fair&&!lights&&n.deg>2){
     if(T){if(l.some(m=>m.room&&this.sameRoad(T.i,m.i))||[...n.claims].some(([k,q])=>k.e===q.i&&this.sameRoad(T.i,q.i)))T.seen=this.t}
-    const over=T&&this.t-T.seen>1.2,long=T&&this.t-T.since>TURN;
+    const over=T&&this.t-T.seen>1.2,long=T&&this.t-T.since>cfg.turn;
     if(!T||over||long){let w=null;for(const m of l)if(m.front&&m.room&&m.c.wait>(T?.5:2.5)&&!(T&&this.sameRoad(T.i,m.i))&&(!w||m.c.wait>w.c.wait))w=m;
      if(w)T=n.turn={i:w.i,since:this.t,seen:this.t};else if(over)T=n.turn=null}
     // cars turning across the facing road go as a group: while they do, the facing road holds back only what would cross them

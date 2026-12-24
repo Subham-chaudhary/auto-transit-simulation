@@ -1,0 +1,2 @@
+const J=JSON.parse(process.argv[2]);process.argv.length=2;process.argv.push('.2',process.env.MIN||'8');
+const B=require('./bench_junction.js'),A=require('./arms.js');for(const o of J)console.log(process.env.MIX||'cars',JSON.stringify(o).padEnd(26),['1x1','2x2','2x1','T'].map(c=>{const r=B.run(c,'agree',{...A.network,...o});return c+' '+r.per.reduce((a,b)=>a+b,0)+' (wait '+r.wait+', crash '+r.crash+')'}).join('  '));
