@@ -10,7 +10,7 @@ const Taxi = (() => {
   const DEFAULTS = {
     carShare: 0.06,       // estimate: share of cars that are taxis
     autoShare: 0.7,       // estimate: share of auto-rickshaws that are for hire
-    ratePerVehicle: 1.5,  // estimate: ride requests per hour per fleet vehicle (when ratePerHour is not set)
+    ratePerVehicle: 2.5,  // estimate: ride requests per hour per fleet vehicle (when ratePerHour is not set)
     ratePerHour: null,    // total ride requests per hour; null = from ratePerVehicle
     demand: true,         // make ride requests
     network: true,        // false: a free taxi only notices requests within `sight`
@@ -21,8 +21,8 @@ const Taxi = (() => {
     detourMax: 300,       // ... and by no more than this many seconds
     maxWait: 600,         // estimate: riders give up after this long without a pickup
     board: 30, alight: 20,// estimate: seconds stopped at the kerb
-    cruiseShare: 0.3,     // estimate: idle vehicles that cruise instead of going to a rank
-    rankStay: [300, 900], // estimate: seconds waited at a rank before moving on
+    cruiseShare: 0.2,     // estimate: idle vehicles that cruise instead of going to a rank
+    rankStay: [600, 1500],// estimate: seconds waited at a rank before moving on
     candidates: 6,        // vehicles whose travel time is compared for each request
   };
   // estimate: rupees
@@ -56,7 +56,7 @@ const Taxi = (() => {
       this.due = new Map();           // second -> vehicles to act on
       this.local = new Map();         // target node -> routes near it
       this.sec = m.tick; this.grid = new Map(); this.shareGrid = new Map(); this.gridAt = -1e9;
-      this.seen = W.cities.map(() => [0, 0]); this.taken = W.cities.map(() => [0, 0]); // cars, autos
+      this.taken = W.cities.map(() => [0, 0]); // cars, autos
       this.acc = 0;
       this.resetStats();
       this._places();
@@ -235,20 +235,35 @@ const Taxi = (() => {
     _drove(x, metres) { if (x.aboard) this.st.loadedM += metres; else this.st.emptyM += metres; }
     _detailed(car) { return this.H.sim.cars.find(c => c.m === car) || null; }
 
-    _adoptAll() {
-      const m = this.meso;
-      for (let car = 0; car < m.cap; car++) if (m.cState[car]) this._consider(car);
+    // The fleet is a fixed number per city and kind: the set share of that city's cars and autos.
+    // Members never leave, so it must not be topped up merely because other vehicles come and go.
+    _quota(c, type) {
+      return Math.round((type ? this.cfg.autoShare * 0.18 : this.cfg.carShare * 0.68) * this.meso.target[c]);
+    }
+    _suitable(car) {
+      const m = this.meso, c = m.cHome[car], e = m.cEdge[car];
+      return m.vtype[car] <= 1 && this.index[car] < 0 && e >= 0 && this.W.ecity[e] === c && this.W.zoneCity[m.cDest[car]] === c;
     }
 
-    // Keeps the fleet share of each city: every n-th suitable vehicle, chosen at random, joins.
+    _adoptAll() {
+      const m = this.meso, pool = this.W.cities.map(() => [[], []]);
+      for (let car = 0; car < m.cap; car++) if (m.cState[car] && this._suitable(car)) pool[m.cHome[car]][m.vtype[car]].push(car);
+      pool.forEach((kinds, c) => kinds.forEach((l, type) => {
+        for (let n = this._quota(c, type), i = 0; n > 0 && i < l.length; n--, i++) {
+          const j = i + (this.Rf() * (l.length - i) | 0), car = l[j];
+          l[j] = l[i]; this._join(car);
+        }
+      }));
+    }
+
+    // a vehicle created later joins only while its city is short (for example when attached before fill)
     _consider(car) {
-      const m = this.meso, type = m.vtype[car];
-      if (type > 1 || this.index[car] >= 0) return;
-      const c = m.cHome[car], e = m.cEdge[car];
-      if (e < 0 || this.W.ecity[e] !== c || this.W.zoneCity[m.cDest[car]] !== c) return;
-      const share = type ? this.cfg.autoShare : this.cfg.carShare;
-      this.seen[c][type]++;
-      if (this.taken[c][type] >= share * this.seen[c][type] + (this.Rf() - 0.5) * 2) return;
+      const m = this.meso;
+      if (this._suitable(car) && this.taken[m.cHome[car]][m.vtype[car]] < this._quota(m.cHome[car], m.vtype[car])) this._join(car);
+    }
+
+    _join(car) {
+      const m = this.meso, c = m.cHome[car], type = m.vtype[car];
       this.taken[c][type]++;
       const x = { i: this.v.length, car, city: c, type, target: -1, mode: 'cruise', node: -1, plan: [], aboard: 0,
         parked: false, ready: 0, blocked: 0, token: 0 };
@@ -555,7 +570,8 @@ const Taxi = (() => {
       this._event('assigned', r, { eta: Math.round(best.eta) });
       x.mode = 'hired';
       x.target = x.plan[0].node;
-      if (x.parked) { x.ready = Math.min(x.ready, this.meso.tick + (x.plan.length > 2 ? this.cfg.board : 0)); if (x.mode === 'hired' && x.target === x.node) x.ready = this.meso.tick; }
+      // a vehicle waiting at a rank leaves at once; one still boarding finishes first
+      if (x.parked && x.plan.length === 2 && !share) x.ready = this.meso.tick;
       this._retarget(x);
       return true;
     }

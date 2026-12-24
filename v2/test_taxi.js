@@ -68,7 +68,7 @@ if (mode === 'exp') {
     H.setZone(new Set());
     run(H, 30);
     check(conserve(m, H, TX), 'conservation after leaving the zone');
-    check(fleet.every((c, i) => TX.v[i].car === c), 'same vehicles keep their identity');
+    check(TX.v.length === fleet.length && fleet.every((c, i) => TX.v[i].car === c), 'same vehicles keep their identity, fleet size fixed');
     // the user's ride
     const c0 = TX.points[0].nodes;
     const q = TX.quote(c0[0], c0[5]);
