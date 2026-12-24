@@ -49,7 +49,7 @@ const STEP=.2;         // longest time step; longer ones are cut up, so results 
 const reach=(x,v,a,vt)=>{if(x<=0)return 0;v=Math.max(v,.1);if(v>=vt)return x/v;const s=(vt*vt-v*v)/(2*a);return x<=s?(Math.sqrt(v*v+2*a*x)-v)/a:(vt-v)/a+(x-s)/vt};
 class Sim{
  constructor(W,seed=5,cfg={}){this.W=W;this.cfg={...CFG,...cfg};this.active=new Set();this.meso=null;this.R=rng(seed);this.t=0;this.cars=[];this.haz=[];this.target=0;this.nid=1;this.me=null;this.log=()=>{};
-  this.st={gaps:0,ties:0,unsafe:0,slots:0,reroutes:0,removed:0,done:0,crash:0,msgs:0,charged:0,flat:0,yields:0};this.risks=[];this.crashes=[]}
+  this.st={gaps:0,ties:0,unsafe:0,slots:0,reroutes:0,removed:0,done:0,crash:0,msgs:0,charged:0,flat:0,yields:0,detours:0};this.risks=[];this.crashes=[]}
  pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5:(e.lanes-1-c.lat+.5)*3.5;return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
  link(a,b){ // can a hear b right now?
   if(a.human||b.human||b.haz)return false;const c=this.cfg;if(c.loss){let heard=false;for(let k=0;k<(c.memory?3:1)&&!heard;k++)heard=hash(Math.min(a.id,b.id)*131+Math.floor(this.t)-k,Math.max(a.id,b.id))>=c.loss;if(!heard)return false}
@@ -212,12 +212,25 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  //  3. When cars have had to wait, one road and the road facing it take a TURN together, so queues leave as platoons. The turn ends
  //     when no more of its cars are coming, or after TURN seconds if others are waiting. Then the longest waiter's road goes.
  //  4. Whatever was booked, nobody drives into a junction while a crossing car it can hear is still inside.
- slot(c,m){const E=this.W.edges,n=this.W.nodes[E[m.i].b],e=E[m.i],f=E[m.o],dot=e.dx*f.dx+e.dy*f.dy,vt=dot>.9?Math.min(e.v,f.v):dot>.5?9:dot>-.5?6:3.5,a=c.k.a*.75;
-  if(c.e===m.o)return[0,c.still>1?99:reach(c.k.len+n.sb-c.s,Math.max(c.v,1.5),a,vt)];const d=E[c.e].L-c.s;return[reach(d-n.sb,c.v,a,vt),c.still>4&&d<n.sb-1?99:reach(d+c.k.len+n.sb,c.v,a,vt)]}
+ // Where movement p runs within 3.5 m of movement q, in metres along p (0 = the junction node, negative = before it). Null: never.
+ // It comes from the map and lane positions alone, so every car works out the same answer.
+ zone(n,p,q){const key=p.i+','+p.l+','+p.o+','+p.ol+','+q.i+','+q.l+','+q.o+','+q.ol;let z=n.zones.get(key);if(z!==undefined)return z;
+  const E=this.W.edges,line=m=>{const out=[],h=n.sb+2,side=(k,lane,u)=>{const e=E[k],lat=e.rev<0?((e.lanes-1)/2-lane)*3.5:(e.lanes-1-lane+.5)*3.5;return[e.dx*u+e.dy*lat,e.dy*u-e.dx*lat]};
+    for(let u=-h;u<0;u+=.5)out.push([u,...side(m.i,m.l,u)]);const a=side(m.i,m.l,0),b=side(m.o,m.ol,0);for(let f=0;f<=1;f+=.1)out.push([0,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);for(let u=.5;u<=h;u+=.5)out.push([u,...side(m.o,m.ol,u)]);return out};
+  const other=line(q);z=null;for(const[u,x,y]of line(p))if(other.some(o=>(o[1]-x)**2+(o[2]-y)**2<12.25)){if(!z)z=[u,u];else{z[0]=Math.min(z[0],u);z[1]=Math.max(z[1],u)}}
+  n.zones.set(key,z);return z}
+ // When car c, on movement m, is in the stretch z that it shares with another movement: [enters, leaves], seconds from now.
+ slot(c,m,z){const E=this.W.edges,e=E[m.i],f=E[m.o],dot=e.dx*f.dx+e.dy*f.dy,vt=dot>.9?Math.min(e.v,f.v):dot>.5?9:dot>-.5?6:3.5,a=c.k.a*.75;
+  if(c.e===m.o){const x=z[1]+c.k.len+1-c.s;return x<=0?[0,0]:[0,c.still>1?99:reach(x,Math.max(c.v,1.5),a,vt)]}
+  const d=E[c.e].L-c.s;return[reach(d+z[0]-1,c.v,a,vt),c.still>4&&d<-z[0]?99:reach(d+z[1]+c.k.len+1,c.v,a,vt)]}
  meets(p,q){return p.o===q.o&&p.ol===q.ol}
  sameRoad(i,j){const E=this.W.edges;return i===j||E[i].dx*E[j].dx+E[i].dy*E[j].dy<-.7} // the same road, or the one facing it
- overlaps(c,m,k,q){const a=this.slot(c,m),b=this.slot(k,q);return a[0]<b[1]+.5&&b[0]<a[1]+.5}
- inside(n,k,q){return k.e===q.i?this.W.edges[k.e].L-k.s<n.sb-.5:k.s<k.k.len+n.sb-1}
+ overlaps(n,c,m,k,q){const y=this.zone(n,m,q),z=this.zone(n,q,m);if(!y||!z)return false;const a=this.slot(c,m,y),b=this.slot(k,q,z);return a[0]<b[1]+.5&&b[0]<a[1]+.5}
+ inside(n,m,k,q){const z=this.zone(n,q,m);if(!z)return false;const u=k.e===q.i?k.s-this.W.edges[k.e].L:k.s;return u>z[0]&&u<z[1]+k.k.len}
+ // the road it wants has had no room for 45 s: take another way out, as a driver would (this is what undoes a ring of full roads)
+ detour(c,n){if(c.mine||!(c.m>=0))return;const E=this.W.edges,e=E[c.e],was=c.r[c.i+1];
+  for(const k of n.out){const f=E[k];if(k===was||k===e.rev)continue;const on=this.active.has(k),z=on?f.q[Math.min(c.lane,f.lanes-1)][0]:null;if(on?z&&z.s-z.k.len<c.k.len+n.sb+2:this.full(k))continue;
+   c.r=[c.e,k];c.i=0;c.fin=false;c.still=0;this.extend(c);this.st.detours++;return}}
  release(n,c){n.claims.delete(c);c.cl.delete(n);if(this.risks.length)this.risks=this.risks.filter(k=>!k.near||k.a!==c&&k.b!==c)}
  junctions(dt){const{edges:E,nodes:N}=this.W,ask=new Map(),cfg=this.cfg,agree=cfg.junction==='agree';
   const unheard=(c,m,k,q)=>m.i!==q.i&&k.v>1&&agree&&!(c.human||k.human)&&!this.link(c,k);
@@ -231,8 +244,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     else{let before=true;for(const[k,o]of n.claims){if(k===c){before=false;continue}
        if(!this.crosses(n,q,o)||unheard(c,q,k,o))continue;
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
-       if(before&&canStop&&this.overlaps(c,q,k,o)){this.release(n,c);break}
-       if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,k,o))c.halt=true}
+       if(before&&canStop&&this.overlaps(n,c,q,k,o)){this.release(n,c);break}
+       if(d>n.sb-1&&d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
@@ -240,8 +253,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   for(const[n,l]of ask){
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
-    const space=z?z.s-z.k.len+z.v*z.v/4+(z.v>2?25:0):1e3; // room there once the last car there stops
-    const need=c.k.len+n.sb; // never enter unless the whole car can get clear of the junction
+    const space=z?z.s-z.k.len+z.v*z.v/4+(z.v>6?25:0):1e3; // room there once the last car there stops
+    const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
     m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
@@ -259,19 +272,19 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
       if(this.meets(m,q)){if(k.e!==q.i)continue; // already through: it is simply the car ahead
         const dk=E[k.e].L-k.s,first=dk<=m.d,g=first?m.d-dk-k.k.len:dk-m.d-c.k.len,dv=first?c.v*c.v-k.v*k.v:k.v*k.v-c.v*c.v;
         const far=first?m.d-n.sb>c.v*c.v/5+10:dk-n.sb>k.v*k.v/5+10; // whoever has to drop back still can, gently
-        if(g<Math.max(.5,dv/6)&&!far){clash=true;break}
+        if(g<Math.max(.5,dv/6)&&!far){clash=true;c.by=k;c.byWhy='meet';break}
         if(first&&(!fol||g<fol.gap))fol={gap:g,v:k.v}}
-      else if(this.overlaps(c,m,k,q)){clash=true;break}}
+      else if(this.overlaps(n,c,m,k,q)){clash=true;c.by=k;c.byWhy='cross';break}}
     // do not jump a car that has been kept waiting, and do not cross the road whose turn it is
-    if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c)))clash=true;
-    if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c)))clash=true;
+    if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
     if(lights&&n.sig){const ph=(this.t+n.id*7)%46,ax=Math.abs(E[m.i].dx)>Math.abs(E[m.i].dy)?0:23;if(ph<ax||ph>ax+19)clash=true}
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
     if(c.human&&c.wait>0&&c.wait<1.5)clash=true; // people take a moment to start
     if(!clash&&m.room){if(miss){this.st.unsafe++;this.risks.push({a:c,b:miss,t:this.t+8,n});if(c.mine||miss.mine)this.log('Unsafe: you and car '+(c.mine?miss.id:c.id)+' entered a junction together without hearing each other.','bad')}
      for(const[k,q]of n.claims)if(k!==miss&&this.crosses(n,m,q)&&m.i!==q.i&&!this.meets(m,q))this.risks.push({a:c,b:k,t:this.t+12,near:1,n});
      n.claims.set(c,{i:m.i,o:m.o,l:m.l,ol:m.ol});c.cl.add(n);c.fol=fol;c.wait=0;this.st.slots++}
-    else{c.halt=true;if(m.d<n.sb+20&&m.front&&m.open)c.wait+=dt;if(!m.in_&&m.d<n.sb+20)c.edgeWait=(c.edgeWait||0)+dt}}}}
+    else{if(!m.room){c.byWhy='room';c.by=m.in_?E[m.o].q[m.ol][0]:null}else if(!clash){c.byWhy='other';c.by=null}else if(!m.front&&!c.by)c.byWhy='behind';c.halt=true;if(!m.open&&m.front&&c.still>45&&m.d<n.sb+20)this.detour(c,n);if(m.d<n.sb+20&&m.front&&m.open)c.wait+=dt;if(!m.in_&&m.d<n.sb+20)c.edgeWait=(c.edgeWait||0)+dt}}}}
 }
 if(typeof module!=='undefined')module.exports={path,chain,alternatives,measure,Sim,VEH,TIER,KMH,HEAR,CFG};
 
@@ -279,7 +292,7 @@ if(typeof module!=='undefined')module.exports={path,chain,alternatives,measure,S
 function microView(W){
  const T=['local','urban','city','bypass','state','national','ramp'];TIER.ramp={v:40,lanes:1,label:'Ramp'};
  const nodes=new Array(W.N),edges=new Array(W.E);
- for(let i=0;i<W.N;i++)nodes[i]={id:i,x:W.nx[i],y:W.ny[i],c:W.ncity[i],out:Array.from(W.outList.subarray(W.outStart[i],W.outStart[i+1])),inn:Array.from(W.inList.subarray(W.inStart[i],W.inStart[i+1])),claims:new Map()};
+ for(let i=0;i<W.N;i++)nodes[i]={id:i,x:W.nx[i],y:W.ny[i],c:W.ncity[i],out:Array.from(W.outList.subarray(W.outStart[i],W.outStart[i+1])),inn:Array.from(W.inList.subarray(W.inStart[i],W.inStart[i+1])),claims:new Map(),zones:new Map()};
  for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0}}
  for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1}
  const V={nodes,edges,cities:W.cities,towers:W.towers,places:W.places.map(p=>({...p,c:p.city}))};
