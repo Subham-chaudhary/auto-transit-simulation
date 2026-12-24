@@ -192,7 +192,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   // did anyone actually hit anyone?
   for(const e of A)for(const q of e.q)for(let i=1;i<q.length;i++){const b=q[i-1];let j=i;while(j<q.length&&j<i+4&&this.beside(b,q[j]))j++;const f=q[j];if(!f||this.beside(b,f)||b.haz||f.haz||b.e!==e.id||f.e!==e.id||b.lane!==f.lane||b.parked||f.parked)continue;
    const g=f.s-f.k.len-b.s;if(g<0&&f.s>=b.s&&!(b.dead&&f.dead)){const dv=b.v-f.v;b.s=Math.max(.1,f.s-f.k.len-.3);if(dv>1.4&&!(f.safe>this.t||b.safe>this.t))this.crash(b,f,'collided on '+(e.name||'a '+TIER[e.t].label.toLowerCase())+'. Nobody braked in time.');else b.v=Math.min(b.v,f.v)}}
-  this.risks=this.risks.filter(k=>{if(this.t>k.t||k.a.dead||k.b.dead)return false;const p=this.pos(k.a),q=this.pos(k.b),x=k.a.x-k.b.x,y=k.a.y-k.b.y,u=p.x-q.x-x,v=p.y-q.y-y,f=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));const at=o=>Math.abs(o.x-k.n.x)+Math.abs(o.y-k.n.y)<k.n.sb+12; // paths cross only at the junction itself
+  this.risks=this.risks.filter(k=>{if(this.t>k.t||k.a.dead||k.b.dead)return false;const p=this.pos(k.a),q=this.pos(k.b),x=k.a.x-k.b.x,y=k.a.y-k.b.y,u=p.x-q.x-x,v=p.y-q.y-y,f=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));const at=o=>Math.hypot(o.x-k.n.x,o.y-k.n.y)<k.n.sb+4; // paths cross only at the junction itself
    if((x+u*f)**2+(y+v*f)**2<((k.a.k.w+k.b.k.w)/2+1)**2&&at(p)&&at(q)&&k.a.v+k.b.v>2){this.crash(k.a,k.b,'collided at a junction. '+(k.near?'They crossed too close together.':'They never heard each other.')+'');return false}return true});
   for(const c of this.cars){const p=this.pos(c);c.x=p.x;c.y=p.y}
   for(const c of gone){if(c.out){this.drop(c);continue}if(c.m>=0)this.meso.finish(c.m);this.st.done++;if(c.mine){this.last={t:this.t-c.t0,dist:c.dist};this.me=null;this.onArrive?.(this.last)}this.drop(c)}}
@@ -264,7 +264,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     if(q.o!==nx||q.l!==c.lane||(d>n.sb+.5&&c.still>3))this.release(n,c);
     else{let before=true;for(const[k,o]of n.claims){if(k===c){before=false;continue}
        if(!this.crosses(n,q,o)||unheard(c,q,k,o,n))continue;
-       if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
+       if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(before?dk<d+c.k.len+1:dk<d-k.k.len-1)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // side by side, whoever booked first goes in front; clearly apart, whoever is nearer
        if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
        if(d>n.sb-1){if(d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
        else if(this.inside(n,q,k,o)){const y=this.zone(n,q,o),g=y?d+y[0]:-1;const w=c.half>=0?.5:2;if(g>.3&&(!c.fol||g+w<c.fol.gap)){c.fol={gap:g+w,v:0};c.by=k;c.byWhy='inside'}}} // already in the junction: stop short of the car crossing in front
@@ -323,7 +323,8 @@ function microView(W){
  const nodes=new Array(W.N),edges=new Array(W.E);
  for(let i=0;i<W.N;i++)nodes[i]={id:i,x:W.nx[i],y:W.ny[i],c:W.ncity[i],out:Array.from(W.outList.subarray(W.outStart[i],W.outStart[i+1])),inn:Array.from(W.inList.subarray(W.inStart[i],W.inStart[i+1])),claims:new Map(),zones:new Map()};
  for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0}}
- for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1}
+ for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;if(new Set([...n.out.map(k=>edges[k].b),...n.inn.map(k=>edges[k].a)]).size>2)n.deg=Math.max(3,n.deg); // ramps: two roads in and two out can still be a real junction
+  n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1}
  const V={nodes,edges,cities:W.cities,towers:W.towers,places:W.places.map(p=>({...p,c:p.city}))};
  V.stations=V.places.filter(p=>p.kind==='charge');for(const s of V.stations)s.bays=6;V.food=V.places.filter(p=>p.kind==='food');return V}
 
