@@ -66,7 +66,7 @@ const Meso = (() => {
       this.used = new Int32Array(E); this.holes = new Int32Array(E); this.room = new Int32Array(E);
       this.wave = opts.wave ?? 5;
       this.hq = []; for (let i = 0; i < WHEEL; i++) this.hq.push([]);
-      this.mixCum = new Float64Array(VMAX.length); this.setMix(opts.mix || MIX);
+      this.junctionShare = opts.junctionShare ?? 0.9; this.mixCum = new Float64Array(VMAX.length); this.setMix(opts.mix || MIX);
       // waiting for room downstream: FIFO of upstream edges per full edge (this is what makes merging fair)
       this.waitHead = new Int32Array(E).fill(-1); this.waitTail = new Int32Array(E).fill(-1);
       this.waitNext = new Int32Array(E).fill(-1); this.waitOn = new Int32Array(E).fill(-1);
@@ -88,7 +88,7 @@ const Meso = (() => {
       this._graph();
       this._zones();
       this._interLimit();
-      this.junctionShare = opts.junctionShare ?? 1.15; this.localShare = opts.localShare ?? 0.4; this.interShare = opts.interShare ?? 0.2;
+      this.localShare = opts.localShare ?? 0.4; this.interShare = opts.interShare ?? 0.2;
       this.target = new Int32Array(C); this.live = new Int32Array(C);
       for (let c = 0; c < C; c++) this.target[c] = W.cities[c].target;
       this.built = false; this.buildMs = 0;
@@ -116,7 +116,7 @@ const Meso = (() => {
         let sum = 0; for (let i = i0; i < i1; i++) sum += weight(W.inList[i]);
         for (let i = i0; i < i1; i++) {
           const e = W.inList[i];
-          const share = Math.min(1, Math.max(0.12, this.junctionShare * weight(e) / sum)); // calibrated on bench_junction.js: about 1.15 roads' worth of flow at a time
+          const share = Math.min(1, Math.max(0.12, this.junctionShare * weight(e) / sum)); // calibrated on bench_junction.js: about 0.9 of a road, with the Indian mix of flow at a time
           this.headway[e] = 2 / (W.elanes[e] * share);
         }
       }

@@ -50,7 +50,7 @@ const reach=(x,v,a,vt)=>{if(x<=0)return 0;v=Math.max(v,.1);if(v>=vt)return x/v;c
 class Sim{
  constructor(W,seed=5,cfg={}){this.W=W;this.cfg={...CFG,...cfg};this.active=new Set();this.meso=null;this.R=rng(seed);this.t=0;this.cars=[];this.haz=[];this.target=0;this.nid=1;this.me=null;this.log=()=>{};
   this.st={gaps:0,ties:0,unsafe:0,slots:0,reroutes:0,removed:0,done:0,crash:0,msgs:0,charged:0,flat:0,yields:0,detours:0};this.risks=[];this.crashes=[]}
- pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5:(e.lanes-1-c.lat+.5)*3.5;return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
+ pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5:(e.lanes-1-c.lat+.5)*3.5+(c.half>=0?c.half*1.7-.85:0);return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
  link(a,b){ // can a hear b right now?
   if(a.human||b.human||b.haz)return false;const c=this.cfg;if(c.loss){let heard=false;for(let k=0;k<(c.memory?3:1)&&!heard;k++)heard=hash(Math.min(a.id,b.id)*131+Math.floor(this.t)-k,Math.max(a.id,b.id))>=c.loss;if(!heard)return false}
   return(a.x-b.x)**2+(a.y-b.y)**2<c.hear*c.hear}
@@ -80,7 +80,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   const h={id:this.nid++,e:eid,rev:e.rev,s:Math.max(12,Math.min(e.L-12,s)),kind,shut,both:kind==='close',told:kind==='close',lane:0};
   h.x=this.W.nodes[e.a].x+e.dx*h.s;h.y=this.W.nodes[e.a].y+e.dy*h.s;this.haz.push(h);return h}
  clearHazard(h){this.haz=this.haz.filter(x=>x!==h)}
- spawn(kind,route,stops,mine){const c={id:this.nid++,kind,k:VEH[kind],e:route[0],r:route,i:0,s:VEH[kind].len+1,v:0,lane:0,lat:0,cool:0,wait:0,stops,know:new Set(),cl:new Set(),x:0,y:0,mine,still:0,t0:this.t,bat:mine?1:.35+.65*this.R(),dist:0,dwell:0,chk:this.R()*30,yieldTo:null};if(!mine&&hash(c.id,77)<this.cfg.humans)c.human=true;if(!mine&&hash(c.id,78)<this.cfg.rush)c.prio=true;this.cars.push(c);const p=this.pos(c);c.x=p.x;c.y=p.y;return c}
+ spawn(kind,route,stops,mine){const c={id:this.nid,half:kind==='bike'?this.nid++%2:(this.nid++,-1),kind,k:VEH[kind],e:route[0],r:route,i:0,s:VEH[kind].len+1,v:0,lane:0,lat:0,cool:0,wait:0,stops,know:new Set(),cl:new Set(),x:0,y:0,mine,still:0,t0:this.t,bat:mine?1:.35+.65*this.R(),dist:0,dwell:0,chk:this.R()*30,yieldTo:null};if(!mine&&hash(c.id,77)<this.cfg.humans)c.human=true;if(!mine&&hash(c.id,78)<this.cfg.rush)c.prio=true;this.cars.push(c);const p=this.pos(c);c.x=p.x;c.y=p.y;return c}
  startTrip(kind,route,stops){this.endTrip();const e0=this.W.edges[route[0]];for(const o of this.cars.slice())if(o.e===e0.id&&o.s<60)this.leave(o);this.me=this.spawn(kind,route.slice(),stops.slice(),true);this.gaps0={won:0,lost:0};return this.me}
  leave(c){if(c.m>=0)this.meso.finish(c.m);this.drop(c)}
  // The route of a queue-engine car comes from its own routing table, a few roads at a time.
@@ -89,15 +89,17 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  endTrip(){if(this.me){this.drop(this.me);this.me=null}}
  unclaim(c){for(const n of c.cl)n.claims.delete(c);c.cl.clear()}
  drop(c){if(c.deadH)this.clearHazard(c.deadH);const i=this.cars.indexOf(c);if(i>=0)this.cars.splice(i,1);this.unclaim(c);if(this.risks.length)this.risks=this.risks.filter(k=>k.a!==c&&k.b!==c)}
+ // two motorcycles fit side by side in one lane: each keeps to its own half and ignores bikes in the other half
+ beside(a,b){return a.half>=0&&b.half>=0&&a.half!==b.half}
  lead(c,lane){ // nearest thing ahead in that lane, following the car's own route
   const{edges}=this.W,e=edges[c.e],R=Math.max(SIGHT,this.cfg.hear);
-  for(const o of e.q[lane])if(o!==c&&o.s>c.s&&this.knows(c,o,o.s-c.s))return{gap:o.s-o.k.len-c.s,v:o.v,o};
+  for(const o of e.q[lane])if(o!==c&&o.s>c.s&&!this.beside(c,o)&&this.knows(c,o,o.s-c.s))return{gap:o.s-o.k.len-c.s,v:o.v,o};
   if(this.atStop(c))return null;let d=e.L-c.s,l=lane;
-  for(let j=c.i+1;j<c.r.length&&d<R;j++){const f=edges[c.r[j]];if(!this.active.has(f.id))return j===c.i+1&&this.full(f.id)?{gap:d-1,v:0,o:{id:0,v:0,k:{len:0}}}:null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(d+o.s>R+20)break;if(o!==c&&this.knows(c,o,d+o.s))return{gap:d+o.s-o.k.len,v:o.v,o}}d+=f.L}
+  for(let j=c.i+1;j<c.r.length&&d<R;j++){const f=edges[c.r[j]];if(!this.active.has(f.id))return j===c.i+1&&this.full(f.id)?{gap:d-1,v:0,o:{id:0,v:0,k:{len:0}}}:null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(d+o.s>R+20)break;if(o!==c&&!this.beside(c,o)&&this.knows(c,o,d+o.s))return{gap:d+o.s-o.k.len,v:o.v,o}}d+=f.L}
   return null}
  knows(c,o,d){if(o.haz)return d<Math.max(SIGHT,c.human?0:this.cfg.hear);if((c.human||this.cfg.cameras)&&d<SIGHT)return true;return this.link(c,o)}
  atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
- idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:.9,s=3+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
+ idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:.9,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
  crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o){const E=this.W.edges,a=E[p.i],b=E[q.i];return p.ol===q.ol||a.dx*b.dx+a.dy*b.dy<.7} // side by side into their own lanes: no conflict
  
   const E=this.W.edges,ang=(k,out)=>{const e=E[k],s=out?1:-1;return Math.atan2(e.dy*s,e.dx*s)+(out?-.12:.12)};
@@ -148,7 +150,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    if(c.yieldTo){const g=c.yieldTo.s-c.yieldTo.k.len-c.s;if(c.yieldTo.e===c.e&&c.yieldTo.lane!==c.lane&&g>0)a=Math.min(a,Math.max(-2.5,this.idm(c,v0,g,c.yieldTo.v)));c.yieldTo=null}
    if(c.fol){const f=this.idm(c,v0,c.fol.gap,c.fol.v);a=Math.min(a,e.L-c.s-W.nodes[e.b].sb>c.v*c.v/5+10?Math.max(-2,f):f)}
    const end=e.L-c.s,stop=this.atStop(c),nx=E[c.r[c.i+1]];
-   if(c.halt||(stop&&(c.mine||c.stops.length>1)))a=Math.min(a,this.idm(c,v0,c.halt&&nx?(end>W.nodes[e.b].sb-2?end-W.nodes[e.b].sb+3:.3):end+1.5,0)); // hold at the line
+   if(c.halt||(stop&&(c.mine||c.stops.length>1)))a=Math.min(a,this.idm(c,v0,c.halt&&nx?(end>W.nodes[e.b].sb-2?end-W.nodes[e.b].sb+(c.half>=0?1.5:3):.3):end+1.5,0)); // hold at the line
    if(nx&&!stop){const dot=e.dx*nx.dx+e.dy*nx.dy,vt=dot>.9?nx.v:dot>.5?9:dot>-.5?6:3.5,lim=Math.sqrt(vt*vt+2*2*Math.max(0,end-2));if(c.v>lim)a=Math.min(a,-Math.min(4,(c.v-lim)*2+1))}
    if(this.cfg.junction==='box'&&!c.human&&nx&&!stop&&W.nodes[e.b].deg>2&&!W.nodes[e.b].claims.has(c)){const h=Math.max(20,this.cfg.hear),lim=Math.sqrt(4*(h-14)+4*Math.max(0,end-h)); // slow enough to stop once the box is in range
     if(c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
@@ -170,10 +172,10 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    if(!c.mine&&!c.dead&&c.still>300&&!gone.includes(c)){gone.push(c);this.st.removed++;this.st.done--}
   }
   // did anyone actually hit anyone?
-  for(const e of A)for(const q of e.q)for(let i=1;i<q.length;i++){const b=q[i-1],f=q[i];if(b.haz||f.haz||b.e!==e.id||f.e!==e.id||b.lane!==f.lane||b.parked||f.parked)continue;
+  for(const e of A)for(const q of e.q)for(let i=1;i<q.length;i++){const b=q[i-1];let j=i;while(j<q.length&&j<i+4&&this.beside(b,q[j]))j++;const f=q[j];if(!f||this.beside(b,f)||b.haz||f.haz||b.e!==e.id||f.e!==e.id||b.lane!==f.lane||b.parked||f.parked)continue;
    const g=f.s-f.k.len-b.s;if(g<0&&f.s>=b.s&&!(b.dead&&f.dead)){const dv=b.v-f.v;b.s=Math.max(.1,f.s-f.k.len-.3);if(dv>1.4&&!(f.safe>this.t||b.safe>this.t))this.crash(b,f,'collided on '+(e.name||'a '+TIER[e.t].label.toLowerCase())+'. Nobody braked in time.');else b.v=Math.min(b.v,f.v)}}
   this.risks=this.risks.filter(k=>{if(this.t>k.t||k.a.dead||k.b.dead)return false;const p=this.pos(k.a),q=this.pos(k.b),x=k.a.x-k.b.x,y=k.a.y-k.b.y,u=p.x-q.x-x,v=p.y-q.y-y,f=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));const at=o=>Math.abs(o.x-k.n.x)+Math.abs(o.y-k.n.y)<k.n.sb+12; // paths cross only at the junction itself
-   if((x+u*f)**2+(y+v*f)**2<9&&at(p)&&at(q)&&k.a.v+k.b.v>2){this.crash(k.a,k.b,'collided at a junction. '+(k.near?'They crossed too close together.':'They never heard each other.')+'');return false}return true});
+   if((x+u*f)**2+(y+v*f)**2<((k.a.k.w+k.b.k.w)/2+1)**2&&at(p)&&at(q)&&k.a.v+k.b.v>2){this.crash(k.a,k.b,'collided at a junction. '+(k.near?'They crossed too close together.':'They never heard each other.')+'');return false}return true});
   for(const c of this.cars){const p=this.pos(c);c.x=p.x;c.y=p.y}
   for(const c of gone){if(c.out){this.drop(c);continue}if(c.m>=0)this.meso.finish(c.m);this.st.done++;if(c.mine){this.last={t:this.t-c.t0,dist:c.dist};this.me=null;this.onArrive?.(this.last)}this.drop(c)}}
  // Gaps. Each car announces the gap it wants for one second before moving; everyone applies the same tie-break: closest to the gap, then lower ID.
@@ -246,16 +248,16 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
        if(this.meets(q,o)){const dk=E[k.e].L-k.s;if(k.e===o.i&&(dk<d||dk===d&&before)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:g,v:k.v}}continue} // whoever is nearer goes in front
        if(canStop&&(before||k.e===o.i&&E[k.e].L-k.s-n.sb<=k.v*k.v/7)&&this.overlaps(n,c,q,k,o)){this.release(n,c);break} // the one that can still stop gives way
        if(d>n.sb-1){if(d-n.sb<c.v*c.v/6+5&&this.inside(n,q,k,o)){c.halt=true;c.by=k;c.byWhy='inside'}}
-       else if(this.inside(n,q,k,o)){const y=this.zone(n,q,o),g=y?d+y[0]:-1;if(g>.3&&(!c.fol||g+2<c.fol.gap)){c.fol={gap:g+2,v:0};c.by=k;c.byWhy='inside'}}} // already in the junction: stop short of the car crossing in front
+       else if(this.inside(n,q,k,o)){const y=this.zone(n,q,o),g=y?d+y[0]:-1;const w=c.half>=0?.5:2;if(g>.3&&(!c.fol||g+w<c.fol.gap)){c.fol={gap:g+w,v:0};c.by=k;c.byWhy='inside'}}} // already in the junction: stop short of the car crossing in front
      if(n.claims.has(c))continue}}
    if(d>Math.max(c.v*c.v/4+14+n.sb,n.out.length<2?150:45))continue;
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
   const lights=cfg.junction==='signals';
   for(const[n,l]of ask){
-   for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.k.len+3;
+   for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.half>=0?1.8:k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
-    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
+    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
     m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
@@ -312,15 +314,16 @@ class Hybrid{
   meso.onHandover=(car,e)=>this.enter(car,e)}
  enter(car,k){const s=this.sim,e=this.V.edges[k];if(!s.active.has(k))return false;const K=VEH[VK[this.meso.vtype[car]]],n=this.V.nodes[e.a];
   for(const q of n.claims.values())if(q.o===k)return false;for(const j of n.inn)if(s.active.has(j)){const f=this.V.edges[j];if(f.q.some(q=>q.some(o=>!o.haz&&f.L-o.s<60&&o.r[o.i+1]===k)))return false}
-  let best=-1,bg=0;for(let l=0;l<e.lanes;l++){let g=1e3;for(const c of s.cars)if(c.e===k&&c.lane===l&&!c.parked)g=Math.min(g,c.s-c.k.len);if(g>bg)bg=g,best=l}
-  const gap=bg-K.len-1;if(best<0||gap<6)return false;this.put(car,k,best,K.len+1,Math.min(e.v,K.vmax*KMH,Math.sqrt(2*1.6*Math.max(0,gap-4)))*.9);return true}
+  let best=-1,bg=0;for(let l=0;l<e.lanes;l++){let g=1e3;for(const c of s.cars)if(c.e===k&&c.lane===l&&!c.parked&&!(K.len<2.5&&c.half>=0&&c.half!==s.nid%2))g=Math.min(g,c.s-c.k.len);if(g>bg)bg=g,best=l}
+  const gap=bg-K.len-1;if(best<0||gap<(K.len<2.5?3:6))return false;this.put(car,k,best,K.len+1,Math.min(e.v,K.vmax*KMH,Math.sqrt(2*1.6*Math.max(0,gap-4)))*.9);return true}
  put(car,k,lane,s,v){const c=this.sim.spawn(VK[this.meso.vtype[car]],[k],[],false);c.m=car;c.lane=c.lat=lane;c.s=s;c.v=v;const p=this.sim.pos(c);c.x=p.x;c.y=p.y;this.stat.toMicro++;return c}
  on(k){const m=this.meso,s=this.sim,e=this.V.edges[k];for(let l=0;l<e.lanes;l++)(e.q[l]||=[]).length=0;s.active.add(k);
   const list=[];m.forEachOnEdge(k,(c,p)=>list.push([c,p]));
   if(m.waitOn[k]>=0)m._unwait(k);if(m.resv[k]>=0){const f=m.resv[k];m.reserved[f]--;m.resv[k]=-1;m._wake(f)}
   m.head[k]=m.tail[k]=-1;m.onEdge[k]=0;m.blocked[k]=-1;for(const[c]of list){m.cState[c]=2;m.cEdge[c]=k;m.inMicro++}m.setMicro(k,true);
+  const busy=[...this.V.nodes[e.a].claims.values()].some(q=>q.o===k); // a car is already booked onto this road: keep its entrance clear
   const rear=new Array(e.lanes).fill(e.L+1),vr=new Array(e.lanes).fill(e.v);
-  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1){this.pending.push([c,k]);return}
+  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy){this.pending.push([c,k]);return}
    const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?e.L-x:g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
  off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);
   for(const c of s.cars.filter(c=>c.e===k&&!c.mine).sort((a,b)=>b.s-a.s)){if(c.dead){s.leave(c);continue}m.inMicro--;m._push(c.m,k,m.t-Math.min(.98,c.s/e.L)*m.ff[k]);c.m=-1;s.drop(c);this.stat.toMeso++}
