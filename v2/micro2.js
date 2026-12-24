@@ -199,7 +199,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    while(c.s>=E[c.e].L){const len=E[c.e].L;
     if(this.atStop(c)&&c.stops.length===1&&!c.mine){gone.push(c);break}
     if(c.r[c.i+1]===undefined){if(c.fin){gone.push(c);break}c.s=len-.1;c.v=0;break}
-    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];if(this.meso.inject(c.m,k)||(c.edgeWait=(c.edgeWait||0)+dt)>4&&this.takeTurn(c.m,k)||c.edgeWait>25&&this.squeeze(c.m,k)){c.m=-1;c.out=true;gone.push(c);break}c.s=len-.1;c.v=0;break}
+    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];const go=c.v>.2&&E[c.e].b>=0&&W.nodes[E[c.e].b].claims.has(c); // it was promised room and is already rolling in
+     if(this.meso.inject(c.m,k)||((c.edgeWait=(c.edgeWait||0)+dt)>4||go)&&this.takeTurn(c.m,k)||(c.edgeWait>25||go)&&this.squeeze(c.m,k)){c.m=-1;c.out=true;gone.push(c);break}c.s=len-.1;c.v=0;break}
     c.s-=len;c.i++;c.e=c.r[c.i];c.lane=Math.min(c.lane,E[c.e].lanes-1);c.lat=Math.min(c.lat,E[c.e].lanes-1)}
    if(!c.mine&&!c.dead&&c.still>300&&!gone.includes(c)){gone.push(c);this.st.removed++;this.st.done--}
   }
@@ -295,7 +296,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
     let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
-    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
+    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(m.in_?space-ahead>need:ahead===0||this.meso.used[m.o]+this.meso.holes[m.o]+ahead*1.35<this.meso.room[m.o]); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
    const mine0=m=>n.turn&&this.sameRoad(n.turn.i,m.i)?0:1;
