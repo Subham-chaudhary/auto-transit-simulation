@@ -11,7 +11,7 @@
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 .stop3{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:6px}.stop3 button{padding:0}.stop3 b{color:var(--blue)}
-.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;cursor:pointer;display:block;padding:10px 0;width:100%;min-height:44px}.ev button:focus-visible{outline:3px solid var(--blue)}
+.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:10px 0;width:100%;min-height:44px}.ev button:focus-visible{outline:3px solid var(--blue)}
 body{background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
 #app{height:100%;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);grid-template-rows:100%}
 aside{overflow-y:auto;overflow-x:hidden;padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
@@ -64,7 +64,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
 #load{position:fixed;inset:0;z-index:9;background:var(--panel);display:grid;place-content:center;padding:24px;text-align:center}
 #load>div{width:min(360px,calc(100vw - 48px))}#load h1{margin-bottom:16px}#load .bar{margin:12px 0}
-@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:6px}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{position:static;margin-top:0;padding-block:6px}#plist h3{top:0}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
 input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%}input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .say{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px}.say label{margin:0 0 6px;color:var(--ink);font-weight:800;font-size:15px}.say form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.say form button{background:var(--sign);color:#fff;border-color:var(--sign)}
 .say .ex{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:thin;padding:3px}.say .ex button{flex:none;font-size:14px;font-weight:400;background:var(--panel);border-radius:22px}.say output{display:block;font-size:15px;margin-top:6px}.say output:empty{display:none}.say output b{display:block}.say .un{margin-top:6px}
@@ -190,6 +190,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <label for="pkm">What drivers know about parking</label><select id="pkm"><option value="none">Nothing until they arrive</option><option value="live">Free places, live</option><option value="booking">Book a place ahead</option></select>
  <label class="sw" for="hold"><input type="checkbox" id="hold">Early buses wait at main stops</label>
  <label class="sw" for="bprio"><input type="checkbox" id="bprio">Late buses get priority at junctions</label>
+ <div id="changedbox" hidden><h2>Changed from the usual</h2><ul id="changed" class="lg"></ul><button id="clearset" class="wide">Undo every changed setting</button></div>
  <h2>Driving and radio rules</h2><div id="set-city"></div>
  <h2>The whole network</h2>
  <label for="humans">Human drivers, no radio: <b id="humansv"></b></label><input type="range" id="humans" min="0" max="100" step="10">
@@ -275,7 +276,8 @@ try{
  H=new Hybrid(W,meso);sim=H.sim;V=H.V;sim.cfg.range=250;
  step('Starting buses, taxis, car parks and chargers',.85);await nextFrame();
  PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
- L=typeof Layers!=='undefined'?Layers.attach(H):null;ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
+ sim.cfg.cameras=sim.cfg.memory=true; // this page starts with both on
+ L=Layers.attach(H,{focus:()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null});ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
  W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
  for(let k=0;k<40;){const t=now();while(k<40&&now()-t<30){meso.step(1);k++}step('Putting cars on the road',.88+.12*k/40);await nextFrame()}
@@ -476,7 +478,8 @@ W.cities.forEach((c,i)=>{$('c'+i).oninput=e=>{setCity(i,+e.target.value);showCit
 showCities();
 
 /* ---------- closures ---------- */
-function addBlock(eid,s,kind_){const h_=sim.addHazard(eid,s,kind_);H.close(h_);closures++;
+function addBlock(eid,s,kind_){const h_=sim.addHazard(eid,s,kind_);if(h_.rev<0)h_.both=false; // a one-way road has no other side
+ H.close(h_);closures++;
  const e=V.edges[eid];say((kind_==='close'?'Closed: ':'Lane blocked: ')+(e.name||TIER[e.t].label.toLowerCase())+'.','net');dirty=true;hudAt=0;if(!sim.me)findRoutes();return h_}
 function removeBlock(x){sim.clearHazard(x);H.open(x)}
 function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));hint(m==='close'?'Tap a road to close it':m==='crash'?'Tap a road to block one lane':'')}
@@ -491,9 +494,9 @@ const RG={humans:[v=>v/100,v=>v+'%'],rush:[v=>v/100,v=>v+'%'],spread:[v=>v/100,v
 const SWS=[['fair','Take turns when cars wait long'],['towers','Roadside towers']];
 $('sw').innerHTML=SWS.map(([k,l])=>`<label class="sw" for="sw-${k}"><input type="checkbox" id="sw-${k}">${l}</label>`).join('');
 function showCfg(){for(const k in RG){const v=sim.cfg[k],raw=k==='delay'?v:Math.round(v*100);$(k).value=raw;$(k+'v').textContent=RG[k][1](raw)}for(const[k]of SWS)$('sw-'+k).checked=!!sim.cfg[k]}
-for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v').textContent=RG[k][1](+e.target.value);if(k==='humans'||k==='rush')for(const c of sim.cars)if(!c.mine){c.human=hash(c.id,77)<sim.cfg.humans;c.prio=hash(c.id,78)<sim.cfg.rush}zero();dirty=true};
-for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;zero();dirty=true};
-$('reset').onclick=()=>{L?.clear('city','all');Object.assign(sim.cfg,CFG,{range:250});for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
+for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v').textContent=RG[k][1](+e.target.value);if(k==='humans'||k==='rush')for(const c of sim.cars)if(!c.mine){c.human=hash(c.id,77)<sim.cfg.humans;c.prio=hash(c.id,78)<sim.cfg.rush}L.refresh();zero();dirty=true};
+for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;L.refresh();zero();dirty=true};
+$('reset').onclick=()=>{L.clear('city','all');for(const k of[...Object.keys(RG),...SWS.map(s=>s[0])])sim.cfg[k]=CFG[k];L.refresh();for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
 const dl=a=>a.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 function liveTraffic(){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[e];if(k){sum+=k*W.ev[e]*meso.edgeSpeedRatio(e);n+=k}}
   for(const c of sim.cars)if(!c.parked){sum+=c.v;n++}

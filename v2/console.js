@@ -18,47 +18,36 @@ const elem=h=>{const t=document.createElement('template');t.innerHTML=h;return t
 function setPart(p){part=p;document.querySelectorAll('.parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===p));document.querySelectorAll('[data-p]').forEach(d=>d.hidden=d.dataset.p!==p);placeDash();updatePanels()}
 document.querySelector('aside').addEventListener('click',e=>{const b=e.target.closest('.parts button');if(b)setPart(b.dataset.part)});
 
-/* ---------- settings, from the layer list; without it, only the whole-network ones ---------- */
-const BASIC=[['headway','Gap behind a car it hears','s','range',.3,2,.1],['alone','Gap behind a silent car','s','range',.6,2.5,.1],['hear','Radio range','m','range',0,500,25],['loss','Messages lost','','range',0,.5,.01],['burst','Length of a radio dropout','s','range',.2,5,.2],['lag','Age of messages','s','range',0,2,.1],['gps','Position error','m','range',0,5,.5],
- ['cameras','Backup cameras, 90 m ahead','','switch'],['aeb','Automatic emergency braking','','switch'],['memory','Remember silent cars for 3 seconds','','switch'],['tie','Tie-break rule for gaps','','switch'],['together','Queues pull away together','','switch'],['group','Turning cars go as a group','','switch'],
- ['junction','Who decides who crosses first','','choice',0,0,0,[['agree','Cars agree among themselves'],['box','A radio box at each junction'],['signals','Fixed-time traffic lights']]],['turn','Longest turn at a junction','s','range',5,90,5]]
- .map(([id,name,unit,type,min,max,step,options])=>({id,name,unit,type,min,max,step,options,levels:['city']}));
-const SP=L?{list:L.SETTINGS,has:()=>true,
-  eff:(lv,k)=>L.effective(lv,k),own:(lv,k)=>L.own(lv,k)||{},set:(lv,k,id,v)=>L.set(lv,k,{[id]:v})}
- :{list:BASIC,has:(lv,k)=>lv==='city'&&k==='all',
-  eff:()=>Object.fromEntries(BASIC.map(s=>[s.id,{value:sim.cfg[s.id],from:sim.cfg[s.id]===CFG[s.id]||s.id==='hear'&&sim.cfg.hear===250?'default':'city'}])),
-  own:()=>Object.fromEntries(BASIC.filter(s=>sim.cfg[s.id]!==(s.id==='hear'?250:CFG[s.id])).map(s=>[s.id,sim.cfg[s.id]])),
-  set:(lv,k,id,v)=>{sim.cfg[id]=v===null?(id==='hear'?250:CFG[id]):v}};
-const options=s=>(s.options||[]).map(o=>Array.isArray(o)?o:typeof o==='object'?[o.value??o.id,o.label??o.name]:[o,({agree:'Cars agree among themselves',box:'A radio box at each junction',signals:'Fixed-time traffic lights'})[o]||o]);
+/* ---------- settings, from the layer list ---------- */
+const options=s=>s.options||[];
 function shown(s,v){if(v===undefined||v===null)return'';if(s.type==='switch')return v?'On':'Off';if(s.type==='choice')return(options(s).find(o=>o[0]===v)||[v,v])[1];
- if((s.id==='speed'||s.id==='loss'||s.unit==='%')&&s.max<=2)return Math.round(v*100)+'%';const d=(String(s.step??1).split('.')[1]||'').length;return(+v).toFixed(d)+(s.unit?' '+s.unit:'')}
+ if(s.id==='speed')return(+v).toFixed(2)+'×';if((s.id==='loss'||s.unit==='%')&&s.max<=2)return Math.round(v*100)+'%';const d=(String(s.step??1).split('.')[1]||'').length;return(+v).toFixed(d)+(s.unit?' '+s.unit:'')}
 const focusRef=()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null;
 function levelKey(lv){return lv==='car'?focusRef():lv==='bubble'?null:lv==='road'?roadSel&&(roadSel.node!==undefined?{node:roadSel.node}:{edge:roadSel.e}):citySel}
-function fromText(lv,key,from,mine){
+function fromText(lv,key,from,mine,id){
  if(mine)return lv==='city'&&key==='all'?'Set for all cities':'Set here';
  if(from==='default')return'Usual value';
  if(from==='car')return'From this car';if(from==='bubble')return'From its bubble';
  if(from==='road')return'From '+(lv==='road'?'this road':carRoad()?.name||'its road');
- if(from==='city'){const c=lv==='city'?key:lv==='road'?roadSel.city:carRoad()?.city;return'From '+(lv==='city'?'all cities':c>=0?cityName(c):'the city settings')}
+ if(from==='city'){const c=lv==='road'?roadSel.city:lv==='city'?-1:carRoad()?.city;return'From '+(c>=0&&L.own('city',c)[id]!==undefined?cityName(c):'all cities')}
  return'From '+from}
 function settingsPanel(lv){
  const host=$('set-'+lv),key=levelKey(lv);if(lv!=='city'&&lv!=='bubble'&&!key)return;
- if(!SP.has(lv,key)){host._sig='';html(host,`<p class="note">${lv==='city'?'Settings for one city are':'Settings for this level are'} not switched on in this build. The network-wide ones are under City, All cities.</p>`);return}
- const list=SP.list.filter(s=>s.levels.includes(lv)),sig=lv+(lv==='car'?focus.m+':'+(focus.m<0?0:''):JSON.stringify(key))+list.length;
+ const list=L.SETTINGS.filter(s=>s.levels.includes(lv)),sig=lv+(lv==='car'?focus.m+':'+(focus.m<0?0:''):JSON.stringify(key))+list.length;
  if(host._sig!==sig){host._sig=sig;host._h=undefined;
   host.innerHTML=list.map(s=>{const id=`s-${lv}-${s.id}`,help=s.help?`<p class="help">${esc(s.help)}</p>`:'';
    const body=s.type==='switch'?`<label class="sw" for="${id}"><input type="checkbox" id="${id}">${esc(s.name)}</label>`
     :`<div class="top"><label for="${id}">${esc(s.name)}</label>${s.type==='choice'?'':'<output></output>'}</div>`+(s.type==='choice'?`<select id="${id}">${options(s).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`:`<input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}">`);
    return`<div class="set" data-id="${s.id}">${body}${help}<div class="from"><span></span><button hidden aria-label="Reset ${esc(s.name)}">Reset</button></div></div>`}).join('')||'<p class="note">Nothing to set at this level.</p>';
   const change=e=>{const row=e.target.closest('.set');if(!row)return;const s=list.find(x=>x.id===row.dataset.id),t=e.target;
-   const v=s.type==='switch'?t.checked:s.type==='choice'?t.value:+t.value;SP.set(lv,levelKey(lv),s.id,v);settingsChanged(s.name+' set to '+shown(s,v));settingsPanel(lv)};
-  host.oninput=change;host.onclick=e=>{const b=e.target.closest('.from button');if(!b)return;const row=b.closest('.set');SP.set(lv,levelKey(lv),row.dataset.id,null);row.querySelector('input,select').focus({preventScroll:true});settingsChanged(list.find(x=>x.id===row.dataset.id).name+' reset');settingsPanel(lv)}}
- const eff=SP.eff(lv,key),own=SP.own(lv,key);
+   const v=s.type==='switch'?t.checked:s.type==='choice'?t.value:+t.value;const r=L.set(lv,levelKey(lv),{[s.id]:v});if(r.ok)settingsChanged(s.name+' set to '+shown(s,v));else put(row.querySelector('.from span'),r.reason);if(lv==='city')changedList();settingsPanel(lv)};
+  host.oninput=change;host.onclick=e=>{const b=e.target.closest('.from button');if(!b)return;const row=b.closest('.set');L.set(lv,levelKey(lv),{[row.dataset.id]:null});row.querySelector('input,select').focus({preventScroll:true});settingsChanged(list.find(x=>x.id===row.dataset.id).name+' reset');settingsPanel(lv)}}
+ const eff=L.effective(lv,key),own=L.own(lv,key);
  for(const row of host.querySelectorAll('.set')){const s=list.find(x=>x.id===row.dataset.id),e=eff[s.id]||{},t=row.querySelector('input,select'),mine=own[s.id]!==undefined&&own[s.id]!==null,v=mine?own[s.id]:e.value;
   if(s.type==='switch')t.checked=!!v;else if(t!==document.activeElement&&v!==undefined)t.value=v;
   const o=row.querySelector('output');if(o)put(o,shown(s,v));
   row.classList.toggle('own',mine);row.querySelector('.from button').hidden=!mine;
-  put(row.querySelector('.from span'),fromText(lv,key,e.from||'default',mine)+(mine&&e.from&&e.from!==lv&&e.from!=='default'?', overridden '+(e.from==='car'?'by this car':'by its '+e.from):''))}}
+  put(row.querySelector('.from span'),fromText(lv,key,e.from||'default',mine,s.id)+(mine&&e.from&&e.from!==lv&&e.from!=='default'?', overridden '+(e.from==='car'?'by this car':'by its '+e.from):''))}}
 // each change is marked, so the dashboard can show before and after
 let markTimer=0;
 function settingsChanged(what){zero();dirty=true;if(ST&&what){clearTimeout(markTimer);markTimer=setTimeout(()=>ST.mark(what),800)}}
@@ -82,8 +71,10 @@ function junctionModel(n){const nd=V.nodes[n];return{node:n,edges:[...nd.inn],na
 function selectRoad(e,s,move){roadSel=roadModel(e,s);if(move){setFollow(false);cam.x=roadSel.x;cam.y=roadSel.y;cam.z=Math.max(cam.z,1.2)}openTab('road')}
 function selectJunction(n,move){roadSel=junctionModel(n);if(move){setFollow(false);cam.x=roadSel.x;cam.y=roadSel.y;cam.z=Math.max(cam.z,1.8)}openTab('road')}
 function selectCity(c,move){citySel=c;if(c!=='all'&&!(c>=0))citySel='all';
- if(move){if(citySel==='all')fitAll();else{const k=W.cities[citySel];setFollow(false);fitBox(k.x-k.r,k.y-k.r,k.x+k.r,k.y+k.r);if($('wide').offsetParent)cam.x+=$('wide').offsetWidth/2/cam.z}}
- openTab('city')}
+ openTab('city');if(!move)return;
+ if(citySel==='all')fitAll();else{const k=W.cities[citySel];setFollow(false);fitBox(k.x-k.r,k.y-k.r,k.x+k.r,k.y+k.r)}
+ // fit into the part of the map the dashboard leaves free
+ if($('wide').offsetParent){const d=$('wide').offsetWidth;cam.z*=Math.max(.45,1-d/$('map').clientWidth);cam.x+=d/2/cam.z;dirty=true}}
 function levelTap(sx,sy,wp){
  if(tab==='plan'&&!sim.me&&cam.z<=.25)return;
  if(cam.z<=.25){let best=-1,bd=1e18;W.cities.forEach((c,i)=>{const d=Math.hypot(c.x-wp.x,c.y-wp.y)/c.r;if(d<bd){bd=d;best=i}});if(bd<1.25)selectCity(best);return}
@@ -227,7 +218,7 @@ const baseSpeed=()=>{const i=carNow().i;return i.preferredSpeed??(i.speed>10?Mat
 function stopsAct(fn,text){const{api,i}=carNow(),prev=i.stops.map(s=>s.node);const r=fn(api);if(r&&r.ok&&isOwn(focus))follower();return done2(r,text,()=>api.setStops(prev))}
 function placeAct(a,method,text){const p=findPlace(a.place,carNow().at);if(!p)return no_('I could not find a place called “'+a.place+'”.');return stopsAct(api=>api[method](p.node),text+' '+p.name)}
 function findAct(method,text){const{api,i}=carNow(),prev=i.stops.map(s=>s.node),r=api[method]();return done2(r,text+' '+(r.place||''),()=>api.setStops(prev))}
-function gapAct(k){if(!L)return no_('Changing one car\'s following gap is not switched on in this build.');
+function gapAct(k){
  const key=focusRef(),own=L.own('car',key)?.headway??null,s=L.SETTINGS.find(s=>s.id==='headway'),v=Math.round(clamp(L.effective('car',key).headway.value+k,s.min,s.max)*10)/10;
  L.set('car',key,{headway:v});return yes((k<0?'Following closer, ':'Leaving a wider gap, ')+v+' s',()=>L.set('car',key,{headway:own}))}
 const DO={car:{
@@ -254,7 +245,7 @@ road:{
  close_road:()=>closeAt('close'),block_lane:()=>closeAt('crash'),
  open_road:()=>{const l=hazOn(roadSel.edges);if(!l.length)return no_('Nothing is closed or blocked here.');for(const h of l)removeBlock(h);return yes('Opened '+(roadSel.node!==undefined?'the junction':roadSel.name))},
  set_limit:a=>setLimit(a.kmh),
- normal_limit:()=>{if(!L)return no_('Changing the limit is not switched on in this build.');const key=levelKey('road'),prev=L.own('road',key)?.speed??null;L.set('road',key,{speed:null});return yes('Back to the usual limit',()=>L.set('road',key,{speed:prev}))}},
+ normal_limit:()=>{const key=levelKey('road'),prev=L.own('road',key)?.speed??null;L.set('road',key,{speed:null});return yes('Back to the usual limit',()=>L.set('road',key,{speed:prev}))}},
 
 city:{
  traffic:a=>{const f={none:0,realistic:.12,busy:.3,rush:.6,stress:1}[a.level],i=a.city?cityIndex(a.city):citySel==='all'?-1:citySel;if(i===null)return no_('I do not know a city called “'+a.city+'”.');
@@ -273,7 +264,7 @@ function findRoad(q){const s=String(q||'').toLowerCase().replace(/^the /,'').tri
 const hazOn=edges=>{const S=new Set(edges);for(const k of edges){const r=V.edges[k].rev;if(r>=0)S.add(r)}return sim.haz.filter(h=>!h.car&&(S.has(h.e)||h.both&&S.has(h.rev)))};
 function closeAt(kind){const j=roadSel.node!==undefined;if(j)return no_('Choose one of the roads at this junction first.');
  const h=addBlock(roadSel.e,roadSel.s,kind);return yes((kind==='close'?'Closing ':'Blocking a lane on ')+roadSel.name,()=>removeBlock(h))}
-function setLimit(kmh){if(!L)return no_('Changing the limit is not switched on in this build.');if(roadSel.node!==undefined)return no_('Choose a road, not a junction, to set a limit.');
+function setLimit(kmh){if(roadSel.node!==undefined)return no_('Choose a road, not a junction, to set a limit.');
  const key=levelKey('road'),s=L.SETTINGS.find(s=>s.id==='speed'),base=LIMIT0[roadSel.e]*3.6,v=clamp(kmh/base,s.min,s.max),prev=L.own('road',key)?.speed??null;
  L.set('road',key,{speed:v});return yes('Setting the limit to '+Math.round(v*base)+' km/h'+(Math.abs(v*base-kmh)>2?', the nearest this road allows':''),()=>L.set('road',key,{speed:prev}))}
 
@@ -312,7 +303,7 @@ function bubbleScan(){
  const f=focus&&!focus.gone?focus.c:null,id=f?(isOwn(focus)?'own':focus.m):null;
  if(id!==bub.id){bub.id=id;bub.set.clear();bub.log=[];bub.ticks=[];bub.fresh=true;const b=$('bmem');b.textContent='';b._m=null}
  bub.members=[];if(!f||f.parked)return;
- const reach=L?L.effective('bubble',null).hear.value:sim.cfg.hear,now_=new Map();let radio=0,lost=0;
+ const reach=L.effective('bubble',null).hear.value,now_=new Map();let radio=0,lost=0;
  for(const o of sim.cars){if(o===f||o.parked)continue;const d=Math.hypot(o.x-f.x,o.y-f.y);if(d>=reach)continue;
   const heard=sim.link(f,o);if(!o.human&&!f.human){radio++;if(!heard)lost++}
   bub.members.push({id:o.id,o,d,heard});if(heard)now_.set(o.id,o)}
@@ -326,15 +317,15 @@ function bubblePanel(){
  const f=focus&&!focus.gone?focus:null;$('bnone').hidden=!!f;$('bbody').hidden=!f;if(!f)return;
  const heard=bub.members.filter(m=>m.heard).length,[a,b]=bub.ticks.reduce((s,x)=>[s[0]+x[0],s[1]+x[1]],[0,0]);
  headText('bhead',heard+(heard===1?' vehicle':' vehicles')+' in the bubble','Around '+plateOf(focusRef())+(isOwn(f)?', your car':''));
- html($('bdl'),dl([['Heard now',heard],['In range but silent',bub.members.length-heard],['Messages lost',a?Math.round(b/a*100)+'%':'None yet'],['Radio range',Math.round(L?L.effective('bubble',null).hear.value:sim.cfg.hear)+' m']]));
- put($('bnote'),!f.c?'Waiting for the vehicle to join a road in full detail.':!bub.members.length?'Nothing else is within radio range.':bub.members.length>30?'The nearest 30 are listed. Tap one to follow it.':'Tap one to follow it.');
+ html($('bdl'),dl([['Heard now',heard],['In range but silent',bub.members.length-heard],['Messages lost',a?Math.round(b/a*100)+'%':'None yet'],['Radio range',Math.round(L.effective('bubble',null).hear.value)+' m']]));
+ put($('bnote'),!f.c?'Waiting for the vehicle to join a road in full detail.':f.c.parked?'It is off the road just now, so its bubble is paused. It comes back when it drives on.':!bub.members.length?'Nothing else is within radio range.':bub.members.length>30?'The nearest 30 are listed. Tap one to follow it.':'Tap one to follow it.');
  const list=bub.members.sort((x,y)=>x.d-y.d).slice(0,30),box=$('bmem'),resort=now()-bub.sortAt>4000;if(resort)bub.sortAt=now();
  keyed(box,list,m=>{const el=elem('<button class="mem"><b></b><em></em><span></span></button>');el.onclick=()=>{setFocus(el._c===sim.me?ownRef():{m:el._c.m>=0?el._c.m:-1,c:el._c},true);bubbleScan();updatePanels()};return el},
   (el,m)=>{el._c=m.o;el.classList.toggle('no',!m.heard);put(el.children[0],plateOfCar(m.o));put(el.children[1],m.heard?'Heard':m.o.human?'No radio':'Not heard');put(el.children[2],(CLASS_NAMES[classOfCar(m.o)]||'Vehicle')+', '+Math.round(m.d)+' m away, '+Math.round(m.o.v*3.6)+' km/h')},resort);
  html($('blog'),bub.log.slice(0,12).map(x=>`<li><time>${stamp(x.t)}</time>${esc(x.text)}</li>`).join('')||'<li>No changes yet.</li>')}
 $('bcar').onclick=()=>openTab('car');
 $('bahead').onclick=()=>{const m=bub.members.slice().sort((a,b)=>a.d-b.d)[0];if(!m)return;setFocus(m.o===sim.me?ownRef():{m:m.o.m>=0?m.o.m:-1,c:m.o},true);bubbleScan();updatePanels()};
-$('breset').onclick=()=>{if(L){L.clear('bubble',null);settingsChanged();settingsPanel('bubble')}};
+$('breset').onclick=()=>{L.clear('bubble',null);settingsChanged('Bubble settings reset');settingsPanel('bubble')};
 
 /* ---------- road ---------- */
 // vehicles on one road segment, per lane, and their summed speed in km/h
@@ -347,7 +338,7 @@ function mark(d){const c=critical();return d>c?['broke','Breaking down']:d>c*.7?
 const markHtml=d=>{const[c,t]=mark(d);return`<span class="mark ${c}">${t}</span>`};
 const compass=e=>{const E=V.edges[e];return Math.abs(E.dx)>Math.abs(E.dy)?E.dx>0?'Eastbound':'Westbound':E.dy>0?'Southbound':'Northbound'};
 const laneName=(l,n)=>n===1?'Only lane':l===0?'Left lane':l===n-1?'Right lane':'Middle lane';
-const jrule=()=>{const key=roadSel&&levelKey('road');const v=L?L.effective('road',key).junction?.value:sim.cfg.junction;return{agree:'Cars agree among themselves',box:'A radio box keeps the bookings',signals:'Fixed-time traffic lights'}[v]||v};
+const jrule=()=>{const key=roadSel&&levelKey('road');const v=L.effective('road',key).junction?.value;return{agree:'Cars agree among themselves',box:'A radio box keeps the bookings',signals:'Fixed-time traffic lights'}[v]||v};
 function hazText(h){return(h.car?h.kind==='crash'?'Crashed vehicle on ':'Broken-down vehicle on ':h.shut&&h.kind==='close'?'Road closed: ':'Lane blocked: ')+roadName(h.e)}
 function towersFor(edges){const pts=edges.map(mid);return W.towers.filter(t=>pts.some(p=>Math.hypot(t.x-p.x,t.y-p.y)<t.r))}
 function roadFacts(r){const E=V.edges[r.e],one=E.rev<0,len=r.edges.reduce((a,k)=>a+V.edges[k].L,0)/(r.edges.some(k=>V.edges[k].rev>=0)?2:1),ends=new Set(),S=new Set(r.edges);let up=0,down=0,school=0;
@@ -374,14 +365,14 @@ function roadPanel(){
   const lanes=r.dirs.map(list=>{if(!list.length)return'';const acc=[],len=[];for(const k of list){const s=segment(k);s.lanes.forEach((c,l)=>{acc[l]=(acc[l]||0)+c;len[l]=(len[l]||0)+s.km})}
    return`<tr><th colspan="3">${compass(list.includes(r.e)?r.e:list[0])}</th></tr>`+acc.map((c,l)=>{const d=c/len[l];return`<tr><td>${laneName(l,acc.length)}</td><td>${Math.round(d)} per km</td><td>${markHtml(d)}</td></tr>`}).join('')}).join('');
   const d=n/Math.max(.05,lkm);
-  h='<dl>'+dl([['Vehicles on it',Math.round(n)],['Average speed',n?Math.round(v/n)+' km/h':'No cars'],['Speed limit',Math.round(W.ev[r.e]*3.6)+' km/h'],['Density, whole road',Math.round(d)+' per km'],...flowRow(r.e)])+'</dl>'
+  h='<dl>'+dl([['Vehicles on it',Math.round(n)],['Average speed',n?Math.round(v/n)+' km/h':'No cars'],['Speed limit',Math.round(W.ev[r.e]*3.6*L.effective('road',{edge:r.e}).speed.value)+' km/h'],['Density, whole road',Math.round(d)+' per km'],...flowRow(r.e)])+'</dl>'
    +`<p class="note">Worst stretch: ${Math.round(worst)} per km in a lane. ${markHtml(worst)}</p><h2>Each lane, near where you tapped</h2><table class="lanes">${lanes}</table><p class="note">Vehicles per km in one lane. Roads driven by people start to break down around 15 to 25, this network around 35.</p><p class="note">Junction rule: ${esc(jrule())}.</p>`
    +hazList+towers+`<h2>Layout</h2><p class="note">${roadFacts(r).map(esc).join('. ')}.</p>`}
  html($('rnowbox'),h);
  const act=$('ract');
  if(act._k!==(j?'n'+r.node:'e'+r.e)){act._k=j?'n'+r.node:'e'+r.e;act._h=undefined;
   act.innerHTML=j?'<p class="note">Close or limit one of the roads that meet here.</p><div id="rjr"></div>'
-   :`<div class="row"><button data-a="close_road">Close it here</button><button data-a="block_lane">Block one lane</button><button data-a="open_road">Open it again</button></div>${L?'<h2>Speed limit</h2><div class="row">'+[20,30,40,60,80].map(x=>`<button data-a="set_limit" data-v="${x}">${x} km/h</button>`).join('')+'<button data-a="normal_limit">Usual</button></div>':'<p class="note">Changing the limit is not switched on in this build.</p>'}<p class="note" id="rmsg" aria-live="polite"></p>`;
+   :`<div class="row"><button data-a="close_road">Close it here</button><button data-a="block_lane">Block one lane</button><button data-a="open_road">Open it again</button></div><h2>Speed limit</h2><div class="row">${[20,30,40,60,80].map(x=>`<button data-a="set_limit" data-v="${x}">${x} km/h</button>`).join('')}<button data-a="normal_limit">Usual</button></div><p class="note" id="rmsg" aria-live="polite"></p>`;
   if(j)$('rjr').append(...r.edges.map(k=>{const el=elem(`<button class="pl">${esc(roadName(k))}<span>${compass(k)} approach</span></button>`);el.onclick=()=>selectRoad(k,V.edges[k].L*.7);return el}))}
  if(!j)act.querySelector('[data-a=open_road]').disabled=!haz.length}
 $('ract').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const r=DO.road[b.dataset.a]({kmh:+b.dataset.v});put($('rmsg'),r.ok?r.text+'.':r.reason);updatePanels();dirty=true};
@@ -431,7 +422,7 @@ function dashboard(){
  keyed($('dworst'),worst.length?worst.map(x=>({id:x.cityName+x.road,...x})):[{id:'none'}],x=>{if(x.id==='none')return elem('<p class="note">No road is losing time yet.</p>');const el=elem('<button class="mem"><b></b><em></em><span></span></button>');el.onclick=()=>selectRoad(el._e,undefined,true);return el},
   (el,x)=>{if(x.id==='none')return;el._e=x.edge;put(el.children[0],x.road);put(el.children[1],(+x.lostHours.toFixed(x.lostHours<10?1:0))+' h lost');put(el.children[2],x.cityName+(x.speed==null?'':', '+Math.round(x.speed)+' of '+Math.round(x.free)+' km/h'))});
  const mark_=ST.marks.at(-1),cmp=mark_&&ST.compare(mark_,city);$('dcmpbox').hidden=!mark_;
- if(mark_){put($('dcmpn'),cmp.enough?'Equal stretches of '+mins(cmp.a.seconds)+' around “'+mark_.name+'”.':'“'+mark_.name+'”. Needs a minute on each side to compare.');
+ if(mark_){$('dcmp').parentNode.hidden=!cmp.enough;put($('dcmpn'),cmp.enough?'Equal stretches of '+mins(cmp.a.seconds)+' around “'+mark_.name+'”.':'“'+mark_.name+'”. Needs a minute on each side to compare.');
   html($('dcmp'),cmp.enough?[['Average speed, km/h','speed'],['Seconds lost per km','delay'],['Jammed stretches','jams'],['Crashes per hour','crashes'],['Trips per hour','trips']].map(([t,k])=>{const d=cmp.diff[k],f=v=>v==null?'–':+v.toFixed(v<10?1:0);return`<tr><td>${t}</td><td>${f(d.a)}</td><td>${f(d.b)}</td></tr>`}).join(''):'')}
  const evs=ST.events({city,since:since?meso.t-since:undefined,type:evKind?KIND_TYPES[evKind]:undefined,limit:40});
  keyed($('devs'),evs.length?evs:[{id:'none'}],x=>{if(x.id==='none')return elem('<li>Nothing of this kind has happened yet.</li>');const li=elem('<li><button><time></time><span></span></button></li>');li.firstChild.onclick=()=>{const v=li._x;if(v.x==null)return;setFollow(false);cam.x=v.x;cam.y=v.y;cam.z=Math.max(cam.z,1.6);if($('wide').offsetParent)cam.x+=$('wide').offsetWidth/2/cam.z;dirty=true};return li},
@@ -449,7 +440,14 @@ function cityPanel(force){
  headText('chead',cityName(citySel),citySel==='all'?'Six cities and the highways between them':'City');
  if(part==='now'){if(force||now()-dashAt>900){dashAt=now();dashboard()}liveTraffic();transitPanel();liveScore()}
  parkPanel();
+ if(part==='set')changedList();
  if(part==='act')html($('hazl'),sim.haz.filter(h=>citySel==='all'||W.ecity[h.e]===citySel).slice(0,40).map(h=>`<li class="bad">${esc(hazText(h))}, ${esc(cityName(W.ecity[h.e]))} ${h.car?'':`<button data-h="${h.id}">Open</button>`}</li>`).join('')||'<li>Nothing is closed or blocked.</li>')}
+let changes=[];
+const levelName={city:'city',road:'road',bubble:'bubble',car:'vehicle'};
+function changedList(){changes=L.changed();$('changedbox').hidden=!changes.length;
+ html($('changed'),changes.map((c,i)=>`<li><b>${esc(c.level==='car'&&c.key.c?plateOf(c.key):c.name)}</b>: ${esc(Object.entries(c.settings).map(([id,v])=>{const s=L.SETTINGS.find(s=>s.id===id);return s.name+' '+shown(s,v).toLowerCase()}).join(', '))} <button data-i="${i}" aria-label="Undo changes for ${esc(c.name)}">Undo</button></li>`).join(''))}
+$('changed').onclick=e=>{const b=e.target.closest('button'),c=b&&changes[+b.dataset.i];if(c){L.clear(c.level,c.key);settingsChanged('Settings reset');cityPanel();settingsPanel('city')}};
+$('clearset').onclick=()=>{L.clearAll();settingsChanged('Every setting reset');cityPanel();settingsPanel('city')};
 $('hazl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=sim.haz.find(h=>h.id===+b.dataset.h);if(h){removeBlock(h);dirty=true;cityPanel()}};
 
 /* ---------- panels and the map ---------- */
