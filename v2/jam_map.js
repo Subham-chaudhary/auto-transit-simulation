@@ -1,0 +1,7 @@
+// Where does the big map jam? Share of time lost by road type and by reason.
+const World2=require('./world2.js'),Meso=require('./meso.js');const W=World2.build({seed:1,scale:1}),T=['local','urban','city','bypass','state','national','ramp'];
+for(const load of(process.argv[2]||'.12,.3,.6').split(',').map(Number)){const m=new Meso(W,{seed:1});W.cities.forEach((c,i)=>m.setTarget(i,Math.round(c.target*load)));m.fill();m.step(1800);
+ const n=new Array(7).fill(0),slow=new Array(7).fill(0),len=new Array(7).fill(0),dens=new Array(7).fill(0);let full=0,cap=0;for(let e=0;e<W.E;e++){const t=W.etier[e];len[t]+=W.eL[e]*W.elanes[e]/1000;n[t]+=m.onEdge[e];if(m.onEdge[e]&&m.edgeSpeedRatio(e)<.35)slow[t]+=m.onEdge[e]}
+ console.log('load',load,'vehicles',m.count,T.map((t,i)=>`${t}: ${(n[i]/len[i]).toFixed(1)}/lane-km, ${Math.round(slow[i]/Math.max(1,n[i])*100)}% crawling`).join(' | '));
+ const w=[];for(let e=0;e<W.E;e++)if(W.etier[e]>=3&&m.onEdge[e]>8&&m.edgeSpeedRatio(e)<.35){let k=-1,q=0;for(let i=W.outStart[W.eb[e]];i<W.outStart[W.eb[e]+1];i++){const o=W.outList[i];if(m.edgeSpeedRatio(o)<.35||m.isFull(o))q++}w.push([T[W.etier[e]],W.ename[e]>=0?W.names[W.ename[e]]:'',W.inStart[W.eb[e]+1]-W.inStart[W.eb[e]],q?'blocked beyond':'junction itself'].join(' / '))}
+ const c={};for(const x of w)c[x]=(c[x]||0)+1;console.log('  worst highway spots',Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[1]+'x '+x[0]))}

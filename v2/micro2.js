@@ -41,6 +41,7 @@ const CFG={hear:300,   // radio range between cars, metres
  memory:false,         // keep tracking a car for 3 s after its last message instead of forgetting it at once
  cameras:false,        // backup eyes: cars also see 90 m ahead without radio. Off = the network is all they have
  aeb:false,            // automatic emergency braking. Off = ordinary brakes only
+ headway:.9,          // time gap to the car in front, seconds, while its radio messages arrive (people keep about 1.6)
  fair:true,            // when cars have waited 8 s, roads take 10 s turns (an on-demand virtual traffic light)
  humans:0};            // share of other vehicles driven by people, with no radio
 const SIGHT=90;        // what cameras or eyes cover without any radio
@@ -99,7 +100,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   return null}
  knows(c,o,d){if(o.haz)return d<Math.max(SIGHT,c.human?0:this.cfg.hear);if((c.human||this.cfg.cameras)&&d<SIGHT)return true;return this.link(c,o)}
  atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
- idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:.9,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
+ idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:this.cfg.headway,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
  crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o){const E=this.W.edges,a=E[p.i],b=E[q.i];return p.ol===q.ol||a.dx*b.dx+a.dy*b.dy<.7} // side by side into their own lanes: no conflict
  
   const E=this.W.edges,ang=(k,out)=>{const e=E[k],s=out?1:-1;return Math.atan2(e.dy*s,e.dx*s)+(out?-.12:.12)};
