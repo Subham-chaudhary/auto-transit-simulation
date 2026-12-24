@@ -36,7 +36,7 @@ const{chromium}=require('playwright'),path=require('path');const OUT=process.arg
   r=await talk(p,'road','close this road');check(tag+' close road',/Closing/.test(r));await p.waitForTimeout(500);check(tag+' closure listed',/Road closed/.test(await txt(p,'#rnowbox')));
   r=await talk(p,'road','open it');check(tag+' open road',/Opened/.test(r));
   // closing a one-way road must not stop the clock
-  await p.evaluate(()=>{const V=__lab.H.V;__lab.selectRoad(V.edges.findIndex(e=>e.rev<0&&V.edges[e.id]&&__lab.H.sim.active.has(e.id)),undefined,true)});await p.waitForTimeout(500);await talk(p,'road','close this road');const f0=await p.evaluate(()=>[__lab.perf.frames,__lab.meso.t]);await p.waitForTimeout(2500);check(tag+' clock runs with a one-way road closed',await p.evaluate(f=>__lab.perf.frames>f[0]&&__lab.meso.t>f[1],f0));await talk(p,'road','open it');
+  await p.evaluate(()=>{const V=__lab.H.V;__lab.selectRoad((i=>i>=0?i:V.edges.findIndex(e=>e.rev<0))(V.edges.findIndex(e=>e.rev<0&&__lab.H.sim.active.has(e.id))),undefined,true)});await p.waitForTimeout(500);await talk(p,'road','close this road');const f0=await p.evaluate(()=>[__lab.perf.frames,__lab.meso.t]);await p.waitForTimeout(2500);check(tag+' clock runs with a one-way road closed',await p.evaluate(f=>__lab.perf.frames>f[0]&&__lab.meso.t>f[1],f0));await talk(p,'road','open it');
   r=await talk(p,'road','set the limit to 30');console.log(' ',r);await p.waitForTimeout(500);check(tag+' limit shown',/Speed limit \| 30 km/.test(await txt(p,'#rnowbox')));r=await talk(p,'road','normal limit');
   await part(p,'road','act');await shot(p,tag+'6roadact');await audit(p,tag+' road actions');await part(p,'road','now');
   // tap a road on the map
