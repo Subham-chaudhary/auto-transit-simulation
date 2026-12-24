@@ -93,9 +93,13 @@ function checks() {
     const WW = World2.build({ seed: 1, scale: 1 });
     const make = withT => { const m = new Meso(WW, { seed: 1 }); m.fill(); const H = new M.Hybrid(WW, m, {}); const t = withT ? Transit.attach(H, { seed: 1, holding: true, priority: true }) : null; return { m, H, t }; };
     const A = make(false), B = make(true); A.m.step(120); B.m.step(120);
-    let ta = 0, tb = 0;
-    for (let i = 0; i < 6; i++) { let t = process.hrtime.bigint(); A.m.step(30); ta += Number(process.hrtime.bigint() - t); t = process.hrtime.bigint(); B.m.step(30); tb += Number(process.hrtime.bigint() - t); }
-    ok(tb / ta < 1.1, 'at ' + B.m.count + ' vehicles public transport adds ' + ((tb / ta - 1) * 100).toFixed(1) + '% (' + (ta / 180e6).toFixed(0) + ' -> ' + (tb / 180e6).toFixed(0) + ' ms per simulated second)');
+    // processor time, taking turns, so that other work on the machine matters less
+    const cpu = m => { const c = process.cpuUsage(); m.step(30); const u = process.cpuUsage(c); return u.user + u.system; };
+    const ra = [];
+    for (let i = 0; i < 12; i++) { const x = i % 2 ? cpu(B.m) : cpu(A.m), y = i % 2 ? cpu(A.m) : cpu(B.m); ra.push(i % 2 ? x / y : y / x); }
+    ra.sort((a, b) => a - b);
+    const med = (ra[5] + ra[6]) / 2;
+    ok(med < 1.1, 'at ' + B.m.count + ' vehicles public transport adds ' + ((med - 1) * 100).toFixed(1) + '% processor time (middle of 12 paired measurements)');
   }
   console.log(bad ? bad + ' failures' : 'all passed');
   process.exit(bad ? 1 : 0);
