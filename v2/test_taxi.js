@@ -15,7 +15,8 @@ const [mode, ...a] = process.argv.slice(2);
 if (mode === 'exp') {
   const [scale, load, seed] = a.map(Number), arm = a[3], { m, H } = make(scale, load, seed);
   // "none": no fleet at all, for the effect on other traffic
-  const TX = ARMS[arm] && Taxi.attach(H, { seed, ...ARMS[arm] });
+  const rate = +process.env.RATE || undefined;
+  const TX = ARMS[arm] && Taxi.attach(H, { seed, ...(rate && { ratePerVehicle: rate }), ...ARMS[arm] });
   const t0 = Date.now();
   run(H, 900, 1);
   if (TX) TX.resetStats();
@@ -24,16 +25,18 @@ if (mode === 'exp') {
   const s = TX ? TX.stats() : {};
   let r = 0, n = 0;
   for (let e = 0; e < H.W.E; e++) if (m.onEdge[e]) { r += m.edgeSpeedRatio(e) * m.onEdge[e]; n += m.onEdge[e]; }
-  console.log(JSON.stringify({ arm, load, seed, vehicles: m.count, onRoad: n, speedRatio: r / n,
+  console.log(JSON.stringify({ arm, load, seed, rate, vehicles: m.count, onRoad: n, speedRatio: r / n,
     allKm: (m.stats.metres - km0) / 1000, ...s, secs: (Date.now() - t0) / 1000 }));
 } else if (mode === 'cost') {
   const { m, H } = make(1, 320000 / 320000, 1);
   const TX = a[0] === 'on' && Taxi.attach(H, { seed: 1, shared: true });
   run(H, 300);
+  let own = 0;
+  if (TX) { const f = TX._second.bind(TX); TX._second = n => { const c = process.hrtime.bigint(); f(n); own += Number(process.hrtime.bigint() - c) / 1e6; }; }
   const t0 = process.cpuUsage();
   run(H, 300);
   const u = process.cpuUsage(t0);
-  console.log(a[0], 'vehicles', m.count, 'cpu ms per simulated second', ((u.user + u.system) / 1000 / 300).toFixed(2), TX ? JSON.stringify(TX.stats()) : '');
+  console.log(a[0], 'vehicles', m.count, 'cpu ms per simulated second', ((u.user + u.system) / 1000 / 300).toFixed(2), 'dispatch ms', (own / 300).toFixed(2), TX ? JSON.stringify(TX.stats()) : '');
 } else {
   let fails = 0;
   const check = (ok, what) => { if (!ok) { fails++; console.log('FAIL', what); } else console.log('ok  ', what); };

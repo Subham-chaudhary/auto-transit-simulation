@@ -23,7 +23,8 @@ const Taxi = (() => {
     board: 30, alight: 20,// estimate: seconds stopped at the kerb
     cruiseShare: 0.2,     // estimate: idle vehicles that cruise instead of going to a rank
     rankStay: [600, 1500],// estimate: seconds waited at a rank before moving on
-    candidates: 6,        // vehicles whose travel time is compared for each request
+    candidates: 2,        // vehicles whose travel time is compared for each request
+    gridEvery: 30,        // seconds between refreshes of the free-vehicle map
   };
   // estimate: rupees
   const FARE = { taxi: { base: 50, km: 16, min: 1.5 }, auto: { base: 30, km: 12, min: 1 } };
@@ -144,30 +145,37 @@ const Taxi = (() => {
           heap[i] = [d, x];
         }
       }
-      r = { next, time };
+      r = next;
       if (this.local.size > 6000) this.local.delete(this.local.keys().next().value);
       this.local.set(t, r);
       return r;
     }
 
     _step(t, node, variant) {
-      const e = this._local(t).next.get(node);
+      const e = this._local(t).get(node);
       if (e !== undefined) return e;
       const z = this.W.zoneOf[t];
       return this.meso._lookup(z, variant, node);
     }
 
     // Travel time and distance by following the routing tables: no search per request.
+    // Away from the target the tables are read straight from the queue engine's arrays; this is the hot loop.
     estimate(from, to) {
       const W = this.W, m = this.meso, loc = this._local(to), z = W.zoneOf[to], w = m.wt[0];
+      const zc = W.zoneCity[z], l = m.dom[zc].loc, zt = m.zt[0], zo = m.zoff[z], gt = m.gt[0], go = zc * W.N;
+      const os = W.outStart, ol = W.outList, eb = W.eb, eL = W.eL;
       let node = from, s = 0, metres = 0;
       for (let i = 0; i < 2000 && node !== to; i++) {
-        let e = loc.next.get(node);
-        if (e === undefined) e = m._lookup(z, 0, node);
-        if (e < 0) return { s: Infinity, m: Infinity };
-        s += w[e] / 4; metres += W.eL[e]; node = W.eb[e];
+        let e = loc.get(node);
+        if (e === undefined) {
+          let k = l[node] >= 0 ? zt[zo + l[node]] : 255;
+          if (k === 255) k = gt[go + node];
+          if (k === 255) break;
+          e = ol[os[node] + k];
+        }
+        s += w[e]; metres += eL[e]; node = eb[e];
       }
-      return node === to ? { s, m: metres } : { s: Infinity, m: Infinity };
+      return node === to ? { s: s / 4, m: metres } : { s: Infinity, m: Infinity };
     }
 
     // ---------- joining the engines ----------
@@ -382,7 +390,7 @@ const Taxi = (() => {
         }
       }
       x.ready = now + wait;
-      if (!x.plan.length) { x.aboard = 0; this._idleTarget(x, x.node); }
+      if (!x.plan.length) { x.aboard = 0; this._idleTarget(x, x.node); this._index(this.grid, x); }
       else x.target = x.plan[0].node;
       this._later(x, x.ready);
     }
@@ -397,7 +405,7 @@ const Taxi = (() => {
 
     _ride(from, to, o) {
       const r = { id: this.nextRide++, from, to, city: this.W.ncity[from], t: this.meso.tick, status: 'waiting', veh: null,
-        shared: !!o.shared, kind: o.kind || null, user: !!o.user, retry: 0, pickedAt: -1, doneAt: -1, direct: 0, metres: 0 };
+        shared: !!o.shared, kind: o.kind || null, user: !!o.user, retry: 0, tries: 0, pickedAt: -1, doneAt: -1, direct: 0, metres: 0 };
       this.rides.set(r.id, r); this.waiting.push(r); this.st.requests++;
       return r;
     }
@@ -406,13 +414,15 @@ const Taxi = (() => {
       if (!this.cfg.demand || !this.v.length) return;
       const R = this.Rd, W = this.W;
       const rate = (this.cfg.ratePerHour ?? this.cfg.ratePerVehicle * this.v.length) / 3600;
-      let total = 0; for (const p of this.points) total += p.sum;
+      // cities ask for rides in proportion to their traffic
+      const size = this.meso.target;
+      let total = 0; for (let i = 0; i < size.length; i++) total += size[i];
       // Poisson arrivals in this second
       let k = 0;
       for (let p = R(), l = Math.exp(-Math.min(rate, 500)); p > l; p *= R()) k++;
       for (; k > 0; k--) {
         let x = R() * total, c = 0;
-        while (c < W.cities.length - 1 && x >= this.points[c].sum) x -= this.points[c++].sum;
+        while (c < W.cities.length - 1 && x >= size[c]) x -= size[c++];
         const from = this._point(c, R), willing = R() < this.cfg.shareWilling;
         let to = from;
         for (let i = 0; i < 12; i++) {
@@ -427,7 +437,8 @@ const Taxi = (() => {
     // where a vehicle can next change its plan, and how long until it gets there
     _where(x) {
       const m = this.meso, car = x.car;
-      if (x.parked) return { node: x.node, s: Math.max(0, x.ready - m.tick) };
+      // an idle vehicle waiting at a rank can leave at once
+      if (x.parked) return { node: x.node, s: x.plan.length ? Math.max(0, x.ready - m.tick) : 0 };
       const e = m.cEdge[car];
       if (m.cState[car] === MICRO) {
         const c = this._detailed(car);
@@ -444,17 +455,21 @@ const Taxi = (() => {
       return this.W.eb[this.meso.cEdge[x.car]];
     }
     _buildGrid() {
-      this.grid.clear(); this.shareGrid.clear(); this.gridAt = this.meso.tick;
+      for (const g of [this.grid, this.shareGrid]) for (const l of g.values()) l.length = 0;
+      this.gridAt = this.meso.tick;
       for (const x of this.v) {
         let g;
-        if (!x.plan.length && !x.aboard) g = this.grid;
+        if (!x.plan.length) g = this.grid;
         else if (this.cfg.shared && this._shareable(x)) g = this.shareGrid;
         else continue;
-        const k = this._cell(this._posNode(x));
-        let l = g.get(k);
-        if (!l) g.set(k, l = []);
-        l.push(x);
+        this._index(g, x);
       }
+    }
+    _index(g, x) {
+      const k = this._cell(this._posNode(x));
+      let l = g.get(k);
+      if (!l) g.set(k, l = []);
+      l.push(x);
     }
     _shareable(x) {
       const p = x.plan;
@@ -479,13 +494,15 @@ const Taxi = (() => {
           if (best.length > n) best.pop();
         }
       };
+      let found = 0;
       for (let r = 0; r <= rings; r++) {
         if (!r) look(cx, cy);
         else {
           for (let i = -r; i <= r; i++) { look(cx + i, cy - r); look(cx + i, cy + r); }
           for (let j = -r + 1; j < r; j++) { look(cx - r, cy + j); look(cx + r, cy + j); }
         }
-        if (best.length === n && best[n - 1].d <= r * CELL) break;
+        // close enough is good enough: stop one ring after the list is full
+        if (best.length === n && (best[n - 1].d <= r * CELL || ++found > 1)) break;
       }
       return best;
     }
@@ -518,10 +535,10 @@ const Taxi = (() => {
       const left = this.cfg.maxWait - (this.meso.tick - r.t), now = this.meso.tick;
       const ok = x => this._shareable(x) && this._fits(x, r) && x.plan.length > 0;
       const reach = this.cfg.network ? 2500 : this.cfg.sight;
-      const direct = this.estimate(r.from, r.to).s;
+      const direct = r.direct;
       const limit = d => Math.min(d * this.cfg.detour, d + this.cfg.detourMax);
       let best = null;
-      for (const { x } of this._near(this.shareGrid, r.from, 4, reach, ok)) {
+      for (const { x } of this._near(this.shareGrid, r.from, 1, reach, ok)) {
         const a = x.plan[x.plan.length - 1].ride, aboard = a.status === 'riding', w = this._where(x);
         // time until the first rider boards (if not aboard yet), then the new pickup
         let t = w.s, node = w.node;
@@ -598,8 +615,8 @@ const Taxi = (() => {
       }
       this._demand();
       if (!this.waiting.length) return;
-      if (now - this.gridAt >= 5) this._buildGrid();
-      const keep = [], every = this.cfg.network ? 5 : 2;
+      if (now - this.gridAt >= this.cfg.gridEvery) this._buildGrid();
+      const keep = [], every = this.cfg.network ? 10 : 2;
       for (const r of this.waiting) {
         if (r.status !== 'waiting' && r.status !== 'coming') continue;
         if (now - r.t >= this.cfg.maxWait) {
@@ -608,7 +625,8 @@ const Taxi = (() => {
           if (!r.user) this.rides.delete(r.id);
           continue;
         }
-        if (r.status === 'waiting' && now >= r.retry && !this._match(r)) r.retry = now + every;
+        // a request that keeps failing is tried less often
+        if (r.status === 'waiting' && now >= r.retry && !this._match(r)) r.retry = now + every * Math.min(6, ++r.tries);
         keep.push(r);
       }
       this.waiting = keep;
@@ -619,7 +637,7 @@ const Taxi = (() => {
       const trip = this.estimate(from, to), f = FARE[kind];
       let price = f.base + f.km * trip.m / 1000 + f.min * trip.s / 60;
       if (shared) price *= 0.75;
-      this._buildGrid();
+      if (this.meso.tick - this.gridAt >= this.cfg.gridEvery) this._buildGrid();
       const found = this._findFree({ from, to, city: this.W.ncity[from], kind, t: this.meso.tick });
       return { kind, price: Math.round(price), km: trip.m / 1000, rideS: Math.round(trip.s),
         waitS: found ? Math.round(found.eta) : null };
@@ -630,7 +648,6 @@ const Taxi = (() => {
       const r = this._ride(from, to, { kind: opts.kind || 'taxi', shared: opts.shared && this.cfg.shared, user: true });
       r.price = q.price;
       this._event('requested', r);
-      this._buildGrid();
       if (!this._match(r)) r.retry = this.meso.tick + 1;
       return { id: r.id, ...q };
     }
