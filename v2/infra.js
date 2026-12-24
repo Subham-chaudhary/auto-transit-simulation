@@ -81,8 +81,8 @@ function along(G,ch,d){let i=0;while(i<ch.seg.length-1&&ch.seg[i+1].d<=d)i++;
 function cut(G,ch,d){const i=along(G,ch,d)[3],s=ch.seg[i],L=G.len(s.r),k=d-s.d,head=ch.seg.slice(0,i).map(s=>s.r);
  // never leave a piece shorter than about 12 m: move to the node that is already there
  if(k<13&&i)return{n:s.from,head,tail:ch.seg.slice(i)};
- if(k>L-13)return{n:G.other(s.r,s.from),head:head.concat(s.r),tail:ch.seg.slice(i+1)};
- const[n,near,far]=G.split(s.r,s.from,k);return{n,head:head.concat(near),tail:[{r:far,from:n,d:s.d+k},...ch.seg.slice(i+1)]}}
+ if(k>L-13&&i<ch.seg.length-1)return{n:G.other(s.r,s.from),head:head.concat(s.r),tail:ch.seg.slice(i+1)};
+ const[n,near,far]=G.split(s.r,s.from,Math.min(k,Math.max(L/2,L-13)));return{n,head:head.concat(near),tail:[{r:far,from:n,d:s.d+k},...ch.seg.slice(i+1)]}}
 const recut=(G,J,tail,n)=>{const d0=tail[0]?.d??0;return{seg:tail.map(s=>({...s,d:s.d-d0})),len:tail.reduce((t,s)=>t+G.len(s.r),0),n}};
 // the chain from P again after it was cut
 function rejoin(G,P,q){let n=P,d=0;const seg=[];for(const r of[...q.head,...q.tail.map(s=>s.r)]){seg.push({r,from:n,d});d+=G.len(r);n=G.other(r,n)}return{seg,len:d,n:P}}
@@ -114,7 +114,7 @@ function roundabout(G,J,o,info){
  let why='roads too short or too close in angle';
  const jx=G.X[J],jy=G.Y[J];
  for(const R of o.radius?[o.radius]:L===1?[18,22,26,30]:[25,30,35]){
-  const D=R+24;if(arms.some(a=>a.len<D+8))continue;
+  const D=R+24;if(arms.some(a=>a.len<D+26))continue;
   const dl=Math.max(Math.asin((L===1?6:8)/R),6.4/R),apart=2*Math.asin(12.6/(2*R)),TAU=6.283185307;
   arms.forEach(a=>{const p=along(G,a,D);a.z=p[2];a.th=a.nat=(Math.atan2(p[1]-jy,p[0]-jx)+TAU)%TAU;a.half=a.in&&a.out?dl:0});
   if(arms.some(a=>Math.abs(a.z)>.01))continue;
@@ -139,7 +139,7 @@ function roundabout(G,J,o,info){
   const c=G.C[J],zone=G.ZO[J],ring=info.rings.length+1,fresh=[],v=Math.min(30,Math.sqrt(2.6*R)*3.6)*KMH;
   const at=(th,rad=R)=>G.node(jx+Math.cos(th)*rad,jy+Math.sin(th)*rad,0,c,zone);
   // arms: cut back to the splitter P, D metres out
-  for(const a of arms){const bend=!a.half&&off(a)>.12,q=cut(G,a,bend?D+40:D);a.P=q.n;for(const r of q.head)G.rm(r);a.rest=recut(G,J,q.tail,q.n);
+  for(const a of arms){const bend=!a.half&&off(a)>.12,q=cut(G,a,bend?Math.min(a.len-10,D+75):D);a.P=q.n;for(const r of q.head)G.rm(r);a.rest=recut(G,J,q.tail,q.n);
    if(bend){const m=q.tail[0]?.r||q.head[q.head.length-1],P=at(a.th,D),base={t:m.t,nm:m.nm,ow:true,lf:m.lf,lb:0,v:Math.min(m.v,30*KMH)};
     const f=G.road(a.in?{...base,a:q.n,b:P}:{...base,a:P,b:q.n});fresh.push(f);a.P=P;a.rest={seg:[{r:f,from:P,d:0},...a.rest.seg.map(s=>({...s,d:s.d+G.len(f)}))],len:a.rest.len+G.len(f),n:P}}}
   for(const s of stops){s.n=at(s.th);G.kind(s.n,s.kind==='entry'?RING:EXIT)}
@@ -159,8 +159,9 @@ function roundabout(G,J,o,info){
    G.begin();const qa=cut(G,a.rest,55),qb=cut(G,b.rest,30);
    if(qa.n===a.P||qb.n===b.P||G.K[qa.n]||G.K[qb.n]){G.rollback();continue}
    const x0=G.X[qa.n],y0=G.Y[qa.n],x1=G.X[qb.n],y1=G.Y[qb.n],cx=jx+(Math.cos(a.th)+Math.cos(b.th))*(D+30)*.46,cy=jy+(Math.sin(a.th)+Math.sin(b.th))*(D+30)*.46,add=[];
-   let prev=qa.n;for(let q=1;q<=4;q++){const u=q/4,w=1-u,n=q===4?qb.n:G.node(w*w*x0+2*w*u*cx+u*u*x1,w*w*y0+2*w*u*cy+u*u*y1,0,c,zone);add.push(G.road({a:prev,b:n,t:6,ow:true,lf:1,lb:0,v:25*KMH}));prev=n}
-   if(add.some(f=>G.clash(f,4)||segNear(jx,jy,jx,jy,G.X[f.a],G.Y[f.a],G.X[f.b],G.Y[f.b])[0]<foot+2)){G.rollback();continue}
+   const parts=Math.max(1,Math.min(4,Math.floor(Math.hypot(x1-x0,y1-y0)/17)));
+   let prev=qa.n;for(let q=1;q<=parts;q++){const u=q/parts,w=1-u,n=q===parts?qb.n:G.node(w*w*x0+2*w*u*cx+u*u*x1,w*w*y0+2*w*u*cy+u*u*y1,0,c,zone);add.push(G.road({a:prev,b:n,t:6,ow:true,lf:1,lb:0,v:25*KMH}));prev=n}
+   if(add.some(f=>G.len(f)<12||G.clash(f,4)||segNear(jx,jy,jx,jy,G.X[f.a],G.Y[f.a],G.X[f.b],G.Y[f.b])[0]<foot+2)){G.rollback();continue}
    G.kind(qa.n,DIVERGE);G.kind(qb.n,MERGE);G.commit();byp++;
    a.rest=rejoin(G,a.P,qa);b.rest=rejoin(G,b.P,qb)}
   // splitters; widen a narrower approach so both ring lanes are fed
