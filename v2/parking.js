@@ -54,7 +54,7 @@ const Parking = (() => {
       const f = { id: F.length, kind, name, node, x, y, city, zone: nearestZone(node), open: true,
         bays, occupied: 0, held: 0,
         fast, normal, brokenFast: 0, brokenNormal: 0, busyFast: 0, busyNormal: 0,
-        queue: [], coming: 0, comingSec: 0, users: new Map(),
+        queue: [], coming: 0, comingSec: 0, booked: new Set(), users: new Map(),
         price: 20 + 5 * ((rand() * 7) | 0), energyPrice: 12 + ((rand() * 10) | 0),
         fastKW: 0, normalKW: 0, seenFree: bays, seenPlugs: fast + normal, seenQueue: 0,
         table: null, epoch: -1, dom: null };
@@ -191,7 +191,7 @@ const Parking = (() => {
       if (!b) return false;
       bookings.delete(m);
       const f = F[b.fac];
-      if (b.res === PARK) f.held--; else { f.coming--; f.comingSec -= b.sec; }
+      if (b.res === PARK) f.held--; else { f.coming--; f.comingSec -= b.sec; f.booked.delete(b); }
       if (why) PK.stats[why]++;
       return true;
     }
@@ -202,7 +202,7 @@ const Parking = (() => {
       if (r === CHARGE && plugs(f) <= 0) return null;
       const b = { fac: f.id, res: r, eta: M.tick + Math.ceil(etaS), until: M.tick + Math.ceil(etaS * 1.5) + 300,
         sec: r === CHARGE ? chargeSeconds(f, bat[m], cfg.level) : 0 };
-      if (r === PARK) f.held++; else { f.coming++; f.comingSec += b.sec; }
+      if (r === PARK) f.held++; else { f.coming++; f.comingSec += b.sec; f.booked.add(b); }
       bookings.set(m, b);
       PK.stats.booked++;
       later(b.until, () => { if (bookings.get(m) === b) cancel(m, 'expired'); });
@@ -363,7 +363,7 @@ const Parking = (() => {
         if (f.open && (mine ? f.occupied < f.bays : freeBays(f) > 0)) { tgt[m] = -1; excl[m] = 0; occupy(m, f); return; }
       } else if (f.open && plugs(f) > 0) {
         let due = 0;
-        if (!mine && f.coming) for (const x of bookings.values()) if (x.fac === f.id && x.res === CHARGE && x.eta <= M.tick + 120) due++;
+        if (!mine && f.coming) for (const x of f.booked) if (x.eta <= M.tick + 120) due++;
         const now = freePlugs(f) > due && (mine || !f.queue.length);
         const forced = tries[m] >= TRIES;
         if (now || mine || forced || f.queue.length < 2 * plugs(f)) {
@@ -441,7 +441,7 @@ const Parking = (() => {
       if (ev[m]) {
         bat[m] -= W.eL[e] / 1000;
         if (bat[m] <= 0) { PK.stats.ranFlat++; bat[m] = cfg.range * 0.25; } // counted, then given a top-up at the roadside
-        else if (t < 0 && bat[m] < cfg.range * 0.5 && !M.micro[e]) needCharge(m, e);
+        else if (t < 0 && bat[m] < cfg.range * 0.5 && (M.cHops[m] & 3) === 0 && !M.micro[e]) needCharge(m, e);
       }
     });
     wrap(M, '_spawn', spawn => (city, initial) => {
