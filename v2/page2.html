@@ -11,11 +11,11 @@
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 .stop3{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-bottom:6px}.stop3 button{padding:0}.stop3 b{color:var(--blue)}
-.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;cursor:pointer;display:block;padding:10px 0;width:100%}.ev button:focus-visible{outline:3px solid var(--blue)}
+.whybox{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}.whybox p{margin:4px 0}.ev{max-height:420px;overflow-y:auto}.ev li{padding:0!important}.ev button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:10px 0;width:100%;min-height:44px}.ev button:focus-visible{outline:3px solid var(--blue)}
 body{background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
 #app{height:100%;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);grid-template-rows:100%}
 aside{overflow-y:auto;overflow-x:hidden;padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
-header{background:var(--sign);color:#fff;margin:0 -16px 16px;padding:16px}h1{font-size:24px;line-height:1.1;font-weight:800;margin:0}header p{margin:4px 0 0;font-size:14px}
+header{background:var(--sign);color:#fff;margin:0 -16px 16px;padding:12px 16px}header p{display:none}h1{font-size:20px;line-height:1.1;font-weight:800;margin:0}header p{margin:4px 0 0;font-size:14px}
 h2{font-size:16px;font-weight:800;margin:20px 0 8px}
 #map{position:relative;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;cursor:grab}#gl:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
@@ -46,9 +46,9 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 .levels button[aria-pressed=true]{background:var(--sign);color:#fff}
 .others{display:flex;gap:4px;margin-top:6px}.others button{flex:1;background:transparent;border-color:transparent;font-size:14px;color:var(--mute);padding-inline:4px}.others button[aria-pressed=true]{background:transparent;color:var(--ink);border-color:var(--ink)}
 .parts{margin:12px 0}.parts button{font-size:14px}.parts button[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:0 1px 3px #0002;font-weight:800}
-#crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:0 0 4px}#crumbs button{background:none;border:0;padding:4px 6px;min-width:44px;font-size:14px;color:var(--blue);text-align:left;overflow-wrap:anywhere}#crumbs button[aria-current=true]{color:var(--ink);font-weight:800}#crumbs i{font-style:normal;color:var(--mute);font-size:14px}
+#crumbs{display:flex;align-items:center;gap:0 2px;margin:0 -4px 4px;overflow-x:auto;scrollbar-width:none;padding:3px}#crumbs button,#crumbs i{flex:none}#crumbs button{white-space:nowrap}#crumbs button{background:none;border:0;padding:4px 6px;min-width:44px;font-size:14px;color:var(--blue);text-align:left}#crumbs button[aria-current=true]{color:var(--ink);font-weight:800}#crumbs i{font-style:normal;color:var(--mute);font-size:14px}
 .lvhead{margin-top:4px}.lvhead b{display:block;font-size:24px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}.lvhead span{display:block;color:var(--mute);font-size:14px}
-#cpick{margin:10px 0 0}#cpick button{font-size:14px;padding-inline:8px}
+#cpick{margin:8px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px}#cpick button{font-size:14px;padding-inline:12px;flex:none}
 .sw{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;color:var(--ink);margin:0;cursor:pointer}.sw input{width:22px;height:22px;accent-color:var(--sign);flex:none}
 .lg{list-style:none;margin:0;padding:0;font-size:15px}.lg li{padding:8px 0;border-top:1px solid var(--line)}.lg time{color:var(--mute);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}.bad{color:var(--bad)}
 .note{font-size:14px;color:var(--mute);margin:6px 0}
@@ -64,7 +64,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
 #load{position:fixed;inset:0;z-index:9;background:var(--panel);display:grid;place-content:center;padding:24px;text-align:center}
 #load>div{width:min(360px,calc(100vw - 48px))}#load h1{margin-bottom:16px}#load .bar{margin:12px 0}
-@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{margin-top:0;padding-block:6px}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{position:static;margin-top:0;padding-block:6px}#plist h3{top:0}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
 input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%}input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .say{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px}.say label{margin:0 0 6px;color:var(--ink);font-weight:800;font-size:15px}.say form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.say form button{background:var(--sign);color:#fff;border-color:var(--sign)}
 .say .ex{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:thin;padding:3px}.say .ex button{flex:none;font-size:14px;font-weight:400;background:var(--panel);border-radius:22px}.say output{display:block;font-size:15px;margin-top:6px}.say output:empty{display:none}.say output b{display:block}.say .un{margin-top:6px}
@@ -72,11 +72,10 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 .mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;text-align:left;margin-bottom:4px;padding:6px 10px;font-weight:600}.mem span{font-weight:400;font-size:13px;color:var(--mute)}.mem em{font-style:normal;font-size:13px;text-align:right;align-self:center}.mem.no em{color:var(--bad);font-weight:800}
 .lanes{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.lanes th{text-align:left;font-weight:600;padding:6px 0 2px}.lanes td{padding:4px 6px 4px 0;border-top:1px solid var(--line)}.lanes td:last-child{text-align:right;padding-right:0}
 .mark{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.mark::before{content:"";width:10px;height:10px;border-radius:2px;background:#0ca30c}.mark.dense::before{background:#fab219;border-radius:50%}.mark.broke::before{background:#d03b3b;transform:rotate(45deg)}.mark.broke{font-weight:800}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.tile span{display:block;font-size:13px;color:var(--mute)}.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.tile small{display:block;font-size:12px;color:var(--mute)}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.chart h3,#dash h3{font-size:14px;margin:12px 0 4px}.chart svg{display:block;width:100%;height:96px;overflow:visible}.chart text{font:12px Overpass,system-ui,sans-serif;fill:var(--mute)}.chart .gl{stroke:var(--line)}.chart .bars rect{fill:light-dark(#2a78d6,#3987e5)}.chart .ln{fill:none;stroke:light-dark(#2a78d6,#3987e5);stroke-width:2}.chart .hit{fill:transparent}.chart .tip{font-size:13px;min-height:18px;color:var(--ink);font-variant-numeric:tabular-nums}
-.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tbl th{font-weight:600;color:var(--mute);text-align:right;padding:4px 2px;font-size:12px}.tbl td{text-align:right;border-top:1px solid var(--line);padding:0 2px}.tbl :first-child{text-align:left}.tbl button{background:none;border:0;padding:0 4px 0 0;font-size:14px;text-align:left}.tbl tr[aria-selected=true]{background:var(--soft)}
+#dash .tdash{padding:8px 0;font-size:15px}#dash .tdash .head h2,#dash .tdash [data-r=city],#dash .tdash [data-a=csv]{display:none}
+#dash .tdash button,#dash .tdash select,#dash .tdash input{min-height:44px;min-width:44px}#dash .tdash input{font-size:16px}
 #wide{position:absolute;top:8px;right:8px;bottom:64px;width:min(600px,calc(100% - 280px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 20px #0005;z-index:2;display:flex;flex-direction:column}#wide .wbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}#wide h2{margin:0}#widebody{overflow:auto;padding:4px 14px 14px;touch-action:pan-y}
-#map.wideon #zoom,#map.wideon #layer{right:calc(min(600px,100% - 280px) + 16px)}#map.wideon #chips{right:calc(min(600px,100% - 280px) + 70px)}
+#map.wideon #zoom{right:calc(min(600px,100% - 280px) + 16px)}#map.wideon #layer,#map.wideon #layers{display:none}#map.wideon #chips{right:calc(min(600px,100% - 280px) + 70px);flex-wrap:nowrap}
 </style>
 <div id="load" role="status"><div><h1>Autonomous traffic lab</h1><p id="lmsg">Starting</p><div class="bar"><i id="lbar"></i></div><p class="note">Six cities and the highways between them are built on your computer. This takes a few seconds.</p></div></div>
 <div id="app"><aside>
@@ -190,6 +189,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <label for="pkm">What drivers know about parking</label><select id="pkm"><option value="none">Nothing until they arrive</option><option value="live">Free places, live</option><option value="booking">Book a place ahead</option></select>
  <label class="sw" for="hold"><input type="checkbox" id="hold">Early buses wait at main stops</label>
  <label class="sw" for="bprio"><input type="checkbox" id="bprio">Late buses get priority at junctions</label>
+ <div id="changedbox" hidden><h2>Changed from the usual</h2><ul id="changed" class="lg"></ul><button id="clearset" class="wide">Undo every changed setting</button></div>
  <h2>Driving and radio rules</h2><div id="set-city"></div>
  <h2>The whole network</h2>
  <label for="humans">Human drivers, no radio: <b id="humansv"></b></label><input type="range" id="humans" min="0" max="100" step="10">
@@ -239,6 +239,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <script>/*recorder*/</script>
 <script>/*layers*/</script>
 <script>/*stats*/</script>
+<script>/*dash*/</script>
 <script>
 'use strict';
 /* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
@@ -275,7 +276,7 @@ try{
  H=new Hybrid(W,meso);sim=H.sim;V=H.V;sim.cfg.range=250;
  step('Starting buses, taxis, car parks and chargers',.85);await nextFrame();
  PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
- L=typeof Layers!=='undefined'?Layers.attach(H):null;ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
+ L=Layers.attach(H,{focus:()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null});ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
  W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
  for(let k=0;k<40;){const t=now();while(k<40&&now()-t<30){meso.step(1);k++}step('Putting cars on the road',.88+.12*k/40);await nextFrame()}
@@ -476,7 +477,8 @@ W.cities.forEach((c,i)=>{$('c'+i).oninput=e=>{setCity(i,+e.target.value);showCit
 showCities();
 
 /* ---------- closures ---------- */
-function addBlock(eid,s,kind_){const h_=sim.addHazard(eid,s,kind_);H.close(h_);closures++;
+function addBlock(eid,s,kind_){const h_=sim.addHazard(eid,s,kind_);if(h_.rev<0)h_.both=false; // a one-way road has no other side
+ H.close(h_);closures++;
  const e=V.edges[eid];say((kind_==='close'?'Closed: ':'Lane blocked: ')+(e.name||TIER[e.t].label.toLowerCase())+'.','net');dirty=true;hudAt=0;if(!sim.me)findRoutes();return h_}
 function removeBlock(x){sim.clearHazard(x);H.open(x)}
 function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));hint(m==='close'?'Tap a road to close it':m==='crash'?'Tap a road to block one lane':'')}
@@ -491,9 +493,9 @@ const RG={humans:[v=>v/100,v=>v+'%'],rush:[v=>v/100,v=>v+'%'],spread:[v=>v/100,v
 const SWS=[['fair','Take turns when cars wait long'],['towers','Roadside towers']];
 $('sw').innerHTML=SWS.map(([k,l])=>`<label class="sw" for="sw-${k}"><input type="checkbox" id="sw-${k}">${l}</label>`).join('');
 function showCfg(){for(const k in RG){const v=sim.cfg[k],raw=k==='delay'?v:Math.round(v*100);$(k).value=raw;$(k+'v').textContent=RG[k][1](raw)}for(const[k]of SWS)$('sw-'+k).checked=!!sim.cfg[k]}
-for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v').textContent=RG[k][1](+e.target.value);if(k==='humans'||k==='rush')for(const c of sim.cars)if(!c.mine){c.human=hash(c.id,77)<sim.cfg.humans;c.prio=hash(c.id,78)<sim.cfg.rush}zero();dirty=true};
-for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;zero();dirty=true};
-$('reset').onclick=()=>{L?.clear('city','all');Object.assign(sim.cfg,CFG,{range:250});for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
+for(const k in RG)$(k).oninput=e=>{sim.cfg[k]=RG[k][0](+e.target.value);$(k+'v').textContent=RG[k][1](+e.target.value);if(k==='humans'||k==='rush')for(const c of sim.cars)if(!c.mine){c.human=hash(c.id,77)<sim.cfg.humans;c.prio=hash(c.id,78)<sim.cfg.rush}L.refresh();zero();dirty=true};
+for(const[k]of SWS)$('sw-'+k).onchange=e=>{sim.cfg[k]=e.target.checked;L.refresh();zero();dirty=true};
+$('reset').onclick=()=>{L.clear('city','all');for(const k of[...Object.keys(RG),...SWS.map(s=>s[0])])sim.cfg[k]=CFG[k];L.refresh();for(const c of sim.cars)if(!c.mine)c.human=c.prio=false;showCfg();zero();dirty=true};showCfg();zero();
 const dl=a=>a.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 function liveTraffic(){let sum=0,n=0;for(let e=0;e<W.E;e++){const k=meso.onEdge[e];if(k){sum+=k*W.ev[e]*meso.edgeSpeedRatio(e);n+=k}}
   for(const c of sim.cars)if(!c.parked){sum+=c.v;n++}
@@ -681,7 +683,7 @@ let acc=0,bank=0,last=now(),simMs=0,hudAt=0,drawAt=0,rw=0,rs=0,real=null,frames=
 function rateReset(){rw=rs=0;real=null;acc=0;$('rate').hidden=true}
 function frame(){
  const t=now(),ms=Math.min(250,t-last);last=t;frames++;
- trafficWork();scanWork();replayTick(ms);levelTick();
+ trafficWork();scanWork();replayTick(ms);
  let used=0;
  if(!paused&&!document.hidden){
   const st=speed>=20?.2:.1;meso.refreshPerTick=!meso.count?0:speed>=20?3:12; // fewer route table rebuilds when fast forwarding

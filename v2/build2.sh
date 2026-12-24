@@ -9,7 +9,7 @@ for n in ['world2','streetlife','meso','micro2','render2','parking','taxi','tran
     assert page.count(mark)==1, n
     page=page.replace(mark,src+'</script>')
 import os
-for n in ['layers','stats']: # added when the file is there
+for n in ['layers','stats','dash']: # added when the file is there
     src=open(n+'.js',encoding='utf-8').read() if os.path.exists(n+'.js') else ''
     assert '</script' not in src.lower(), n
     page=page.replace('/*'+n+'*/</script>',src+'</script>')
