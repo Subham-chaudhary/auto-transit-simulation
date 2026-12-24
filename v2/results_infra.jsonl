@@ -550,222 +550,222 @@
 {"suite":"junction","layout":"ring2","who":"people","mix":"india","demand":5000,"seed":3,"cycle":46,"flow":4940,"wait":45,"trip":97,"crash":0,"stuck":0,"left":0,"lights":false}
 {"suite":"junction","layout":"ring2","who":"alone","mix":"india","demand":5000,"seed":3,"cycle":46,"flow":5080,"wait":23,"trip":81,"crash":0,"stuck":0,"left":0,"lights":false}
 {"suite":"junction","layout":"ring2","who":"network","mix":"india","demand":5000,"seed":3,"cycle":46,"flow":5070,"wait":18,"trip":75,"crash":0,"stuck":0,"left":0,"lights":false}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2080,"wait":14,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":39,"crawl":4,"speed":42.5,"arrived":309648,"onRamps":1092,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":28,"crawl":4,"speed":42.3,"arrived":307974,"onRamps":1068,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":32,"crawl":3,"speed":43.2,"arrived":318018,"onRamps":1026,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":33,"crawl":3,"speed":42.7,"arrived":308082,"onRamps":2364,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":27,"crawl":3,"speed":43,"arrived":315228,"onRamps":982,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":67,"crawl":21,"speed":30.7,"arrived":579648,"onRamps":2746,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":51,"crawl":21,"speed":30.6,"arrived":571488,"onRamps":2473,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":60,"crawl":18,"speed":31.9,"arrived":613752,"onRamps":2740,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":62,"crawl":18,"speed":32.3,"arrived":617244,"onRamps":6177,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":52,"crawl":18,"speed":32,"arrived":612990,"onRamps":2479,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":81,"crawl":39,"speed":21.7,"arrived":735204,"onRamps":5002,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":70,"crawl":39,"speed":21.6,"arrived":717432,"onRamps":4840,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":76,"crawl":37,"speed":22.6,"arrived":792216,"onRamps":5146,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":78,"crawl":36,"speed":22.9,"arrived":812976,"onRamps":11688,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":68,"crawl":37,"speed":22.6,"arrived":784806,"onRamps":4660,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":38,"crawl":4,"speed":42.2,"arrived":304680,"onRamps":1087,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":25,"crawl":4,"speed":42.3,"arrived":306480,"onRamps":1025,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":32,"crawl":3,"speed":43,"arrived":315996,"onRamps":1023,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":34,"crawl":4,"speed":42.6,"arrived":308814,"onRamps":2377,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":27,"crawl":3,"speed":43.1,"arrived":315588,"onRamps":990,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":68,"crawl":21,"speed":30.7,"arrived":576810,"onRamps":2857,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":52,"crawl":21,"speed":30.6,"arrived":573972,"onRamps":2533,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":61,"crawl":18,"speed":32.2,"arrived":617400,"onRamps":2715,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":62,"crawl":17,"speed":32.4,"arrived":624354,"onRamps":6186,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":51,"crawl":18,"speed":32,"arrived":608808,"onRamps":2455,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":81,"crawl":39,"speed":21.7,"arrived":732582,"onRamps":5021,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":69,"crawl":39,"speed":21.6,"arrived":720750,"onRamps":4792,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":77,"crawl":37,"speed":22.5,"arrived":788766,"onRamps":5162,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":78,"crawl":36,"speed":22.9,"arrived":807756,"onRamps":11914,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":69,"crawl":37,"speed":22.7,"arrived":787746,"onRamps":4815,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":42,"crawl":4,"speed":42.1,"arrived":306672,"onRamps":1151,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":31,"crawl":4,"speed":42.2,"arrived":308970,"onRamps":1070,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":30,"crawl":3,"speed":43,"arrived":318030,"onRamps":1028,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":34,"crawl":4,"speed":42.6,"arrived":309204,"onRamps":2354,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":29,"crawl":3,"speed":43.1,"arrived":314940,"onRamps":998,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":66,"crawl":21,"speed":30.9,"arrived":577848,"onRamps":2674,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":51,"crawl":21,"speed":30.6,"arrived":572694,"onRamps":2541,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":61,"crawl":18,"speed":32,"arrived":614934,"onRamps":2695,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":63,"crawl":18,"speed":32.4,"arrived":621438,"onRamps":6391,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":53,"crawl":18,"speed":32,"arrived":613074,"onRamps":2484,"gaveUp":0,"built":568}
+{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":80,"crawl":39,"speed":21.8,"arrived":740178,"onRamps":4839,"gaveUp":0,"built":0}
+{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":69,"crawl":39,"speed":21.8,"arrived":736710,"onRamps":4632,"gaveUp":0,"built":136}
+{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":77,"crawl":36,"speed":22.7,"arrived":795348,"onRamps":5273,"gaveUp":0,"built":432}
+{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":78,"crawl":36,"speed":23,"arrived":817842,"onRamps":12121,"gaveUp":0,"built":228}
+{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":69,"crawl":37,"speed":22.7,"arrived":788568,"onRamps":4746,"gaveUp":0,"built":568}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2080,"wait":12,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1960,"wait":27,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":1,"cycle":120,"flow":2090,"wait":48,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2100,"wait":47,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1970,"wait":29,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1970,"wait":31,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":120,"flow":1900,"wait":162,"trip":86,"crash":21,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2090,"wait":0,"trip":70,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2080,"wait":12,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1960,"wait":29,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2090,"wait":3,"trip":69,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2080,"wait":14,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1960,"wait":30,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":1,"cycle":120,"flow":2090,"wait":50,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2090,"wait":47,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":80,"flow":1960,"wait":31,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":1,"cycle":120,"flow":2070,"wait":66,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"light","seed":1,"cycle":46,"flow":2100,"wait":1,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3000,"wait":37,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2910,"wait":28,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3010,"wait":13,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2900,"wait":28,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":120,"flow":2990,"wait":52,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":2940,"wait":49,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2900,"wait":32,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2900,"wait":29,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":120,"flow":3000,"wait":53,"trip":84,"crash":1,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3000,"wait":1,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3010,"wait":19,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2930,"wait":28,"trip":84,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":120,"flow":3020,"wait":52,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3020,"wait":35,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3050,"wait":40,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2930,"wait":30,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":1,"cycle":120,"flow":3020,"wait":52,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":2970,"wait":35,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":80,"flow":2920,"wait":30,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":1,"cycle":120,"flow":3030,"wait":50,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"medium","seed":1,"cycle":46,"flow":3020,"wait":2,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3390,"wait":27,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3290,"wait":31,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3460,"wait":49,"trip":98,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3550,"wait":18,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3430,"wait":36,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3380,"wait":54,"trip":98,"crash":29,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3760,"wait":8,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3780,"wait":20,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3660,"wait":29,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3730,"wait":34,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3630,"wait":29,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3790,"wait":51,"trip":95,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3760,"wait":24,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3620,"wait":29,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3780,"wait":52,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3760,"wait":7,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3790,"wait":41,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3660,"wait":33,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3810,"wait":61,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3790,"wait":21,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3660,"wait":30,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3820,"wait":54,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3770,"wait":7,"trip":74,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2010,"wait":12,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3780,"wait":22,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":80,"flow":3650,"wait":32,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":1,"cycle":120,"flow":3810,"wait":54,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":1,"cycle":46,"flow":3770,"wait":8,"trip":74,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2010,"wait":12,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1940,"wait":30,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":1,"cycle":120,"flow":2000,"wait":49,"trip":95,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2000,"wait":13,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1940,"wait":49,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":1,"cycle":120,"flow":2000,"wait":50,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2030,"wait":0,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2000,"wait":12,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1920,"wait":31,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":120,"flow":1990,"wait":49,"trip":96,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":46,"flow":1990,"wait":12,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1910,"wait":31,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":1,"cycle":120,"flow":1980,"wait":49,"trip":96,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2000,"wait":13,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1910,"wait":41,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":1,"cycle":80,"flow":1910,"wait":45,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":1,"cycle":120,"flow":1980,"wait":50,"trip":95,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"light","seed":1,"cycle":46,"flow":2030,"wait":0,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2730,"wait":15,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2670,"wait":29,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2690,"wait":49,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2720,"wait":15,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2660,"wait":31,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2680,"wait":50,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2750,"wait":0,"trip":79,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2730,"wait":13,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2660,"wait":30,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2740,"wait":16,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2680,"wait":38,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2690,"wait":50,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2720,"wait":16,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2660,"wait":39,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2680,"wait":51,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2760,"wait":0,"trip":79,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2740,"wait":14,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2670,"wait":38,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2680,"wait":48,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2710,"wait":15,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2660,"wait":31,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2710,"wait":16,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":80,"flow":2660,"wait":38,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":1,"cycle":120,"flow":2680,"wait":49,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"medium","seed":1,"cycle":46,"flow":2770,"wait":0,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3680,"wait":28,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3590,"wait":28,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3590,"wait":51,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3690,"wait":14,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3680,"wait":25,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3590,"wait":29,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3580,"wait":52,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3690,"wait":13,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3580,"wait":31,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3570,"wait":49,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3690,"wait":3,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3690,"wait":25,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3590,"wait":28,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3580,"wait":49,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3670,"wait":7,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3680,"wait":25,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3590,"wait":29,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3580,"wait":49,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3670,"wait":14,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3580,"wait":29,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3670,"wait":13,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":80,"flow":3580,"wait":30,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":1,"cycle":120,"flow":3580,"wait":50,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3680,"wait":2,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2150,"wait":50,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2190,"wait":16,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2160,"wait":4,"trip":70,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2180,"wait":17,"trip":79,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2190,"wait":43,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2170,"wait":4,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3030,"wait":16,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":2,"cycle":120,"flow":3100,"wait":52,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":1,"cycle":46,"flow":3670,"wait":2,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2150,"wait":51,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2180,"wait":14,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2170,"wait":2,"trip":70,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2190,"wait":13,"trip":79,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2190,"wait":44,"trip":78,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"light","seed":2,"cycle":46,"flow":2170,"wait":2,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3030,"wait":17,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":2,"cycle":120,"flow":2750,"wait":178,"trip":83,"crash":44,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3070,"wait":2,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3010,"wait":54,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3050,"wait":26,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3050,"wait":3,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":2,"cycle":120,"flow":3850,"wait":59,"trip":101,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":3970,"wait":35,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4160,"wait":7,"trip":74,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4080,"wait":26,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4140,"wait":35,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4140,"wait":5,"trip":75,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1970,"wait":13,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1970,"wait":14,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3010,"wait":54,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":2,"cycle":120,"flow":3120,"wait":53,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"medium","seed":2,"cycle":46,"flow":3040,"wait":4,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":2,"cycle":120,"flow":4030,"wait":68,"trip":98,"crash":1,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4130,"wait":22,"trip":84,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4120,"wait":3,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4070,"wait":27,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4160,"wait":25,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":2,"cycle":46,"flow":4130,"wait":1,"trip":74,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1970,"wait":14,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1970,"wait":15,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"light","seed":2,"cycle":46,"flow":2000,"wait":0,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1940,"wait":13,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1940,"wait":15,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1960,"wait":13,"trip":94,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1940,"wait":15,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"light","seed":2,"cycle":46,"flow":1980,"wait":0,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":2990,"wait":12,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3020,"wait":13,"trip":86,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3070,"wait":3,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3030,"wait":13,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3050,"wait":3,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3010,"wait":13,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3030,"wait":13,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3120,"wait":0,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":3760,"wait":17,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":3810,"wait":63,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4070,"wait":8,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4020,"wait":55,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4040,"wait":54,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4090,"wait":7,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":16,"trip":76,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"medium","seed":2,"cycle":46,"flow":3080,"wait":1,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":3940,"wait":63,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4010,"wait":18,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4060,"wait":14,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4030,"wait":55,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4030,"wait":54,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":2,"cycle":46,"flow":4090,"wait":8,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":14,"trip":76,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1940,"wait":14,"trip":75,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1940,"wait":1,"trip":68,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":3,"trip":68,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":12,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":14,"trip":77,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":0,"trip":70,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2830,"wait":15,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":3,"cycle":120,"flow":2810,"wait":49,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2830,"wait":2,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2800,"wait":14,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2810,"wait":18,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1950,"wait":14,"trip":76,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"light","seed":3,"cycle":46,"flow":1940,"wait":0,"trip":70,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2820,"wait":43,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"medium","seed":3,"cycle":120,"flow":2790,"wait":49,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2830,"wait":0,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2820,"wait":11,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"medium","seed":3,"cycle":120,"flow":2800,"wait":49,"trip":84,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"medium","seed":3,"cycle":46,"flow":2830,"wait":0,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":3,"cycle":120,"flow":3550,"wait":48,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3630,"wait":35,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3770,"wait":6,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3710,"wait":14,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"cars","demand":"heavy","seed":3,"cycle":120,"flow":3700,"wait":60,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3680,"wait":35,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3770,"wait":10,"trip":71,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3700,"wait":14,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"alone","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3690,"wait":16,"trip":80,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3750,"wait":6,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"cars","demand":"heavy","seed":3,"cycle":46,"flow":3770,"wait":4,"trip":73,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2140,"wait":12,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2150,"wait":14,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2180,"wait":0,"trip":84,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2140,"wait":12,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2140,"wait":14,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2190,"wait":1,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":17,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":18,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2130,"wait":14,"trip":92,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"light","seed":3,"cycle":46,"flow":2180,"wait":0,"trip":85,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":18,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":19,"trip":87,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3070,"wait":0,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":13,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3080,"wait":18,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":1,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3940,"wait":26,"trip":93,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3980,"wait":20,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":4000,"wait":18,"trip":82,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3090,"wait":13,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3080,"wait":19,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"medium","seed":3,"cycle":46,"flow":3080,"wait":1,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"people","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3930,"wait":29,"trip":91,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"alone","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3960,"wait":21,"trip":88,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"ring2","who":"network","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3970,"wait":11,"trip":81,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"exit","layout":"long2ring","who":"people","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3970,"wait":18,"trip":90,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":3990,"wait":17,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":4000,"wait":5,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":39,"crawl":4,"speed":42.5,"arrived":309648,"onRamps":1092,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":28,"crawl":4,"speed":42.3,"arrived":307974,"onRamps":1068,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":32,"crawl":3,"speed":43.2,"arrived":318018,"onRamps":1026,"gaveUp":0,"built":432}
+{"suite":"exit","layout":"long2ring","who":"alone","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":4000,"wait":17,"trip":89,"crash":0,"stuck":0,"left":0,"lights":true}
+{"suite":"exit","layout":"long2ring","who":"network","mix":"india","demand":"heavy","seed":3,"cycle":46,"flow":4000,"wait":3,"trip":83,"crash":0,"stuck":0,"left":0,"lights":true}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":33,"crawl":5,"speed":41.5,"arrived":304224,"onRamps":1015,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":38,"crawl":3,"speed":41.8,"arrived":302862,"onRamps":1124,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":33,"crawl":3,"speed":42.7,"arrived":308082,"onRamps":2364,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":1,"cycle":0,"rampCrawl":27,"crawl":3,"speed":43,"arrived":315228,"onRamps":982,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":67,"crawl":21,"speed":30.7,"arrived":579648,"onRamps":2746,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":51,"crawl":21,"speed":30.6,"arrived":571488,"onRamps":2473,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":60,"crawl":18,"speed":31.9,"arrived":613752,"onRamps":2740,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":57,"crawl":21,"speed":30.4,"arrived":572862,"onRamps":2643,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":68,"crawl":16,"speed":32,"arrived":615348,"onRamps":2893,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":62,"crawl":18,"speed":32.3,"arrived":617244,"onRamps":6177,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":1,"cycle":0,"rampCrawl":52,"crawl":18,"speed":32,"arrived":612990,"onRamps":2479,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":81,"crawl":39,"speed":21.7,"arrived":735204,"onRamps":5002,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":70,"crawl":39,"speed":21.6,"arrived":717432,"onRamps":4840,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":76,"crawl":37,"speed":22.6,"arrived":792216,"onRamps":5146,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":73,"crawl":39,"speed":21.6,"arrived":738030,"onRamps":5033,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":82,"crawl":34,"speed":22.8,"arrived":805032,"onRamps":5136,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":78,"crawl":36,"speed":22.9,"arrived":812976,"onRamps":11688,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":1,"cycle":0,"rampCrawl":68,"crawl":37,"speed":22.6,"arrived":784806,"onRamps":4660,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":38,"crawl":4,"speed":42.2,"arrived":304680,"onRamps":1087,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":25,"crawl":4,"speed":42.3,"arrived":306480,"onRamps":1025,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":32,"crawl":3,"speed":43,"arrived":315996,"onRamps":1023,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":32,"crawl":4,"speed":41.7,"arrived":304800,"onRamps":980,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":39,"crawl":3,"speed":41.8,"arrived":304884,"onRamps":1127,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":34,"crawl":4,"speed":42.6,"arrived":308814,"onRamps":2377,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":2,"cycle":0,"rampCrawl":27,"crawl":3,"speed":43.1,"arrived":315588,"onRamps":990,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":68,"crawl":21,"speed":30.7,"arrived":576810,"onRamps":2857,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":52,"crawl":21,"speed":30.6,"arrived":573972,"onRamps":2533,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":61,"crawl":18,"speed":32.2,"arrived":617400,"onRamps":2715,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":55,"crawl":21,"speed":30.4,"arrived":574014,"onRamps":2469,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":68,"crawl":17,"speed":31.9,"arrived":610704,"onRamps":2931,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":62,"crawl":17,"speed":32.4,"arrived":624354,"onRamps":6186,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":2,"cycle":0,"rampCrawl":51,"crawl":18,"speed":32,"arrived":608808,"onRamps":2455,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":81,"crawl":39,"speed":21.7,"arrived":732582,"onRamps":5021,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":69,"crawl":39,"speed":21.6,"arrived":720750,"onRamps":4792,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":77,"crawl":37,"speed":22.5,"arrived":788766,"onRamps":5162,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":72,"crawl":39,"speed":21.6,"arrived":728040,"onRamps":4786,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":82,"crawl":35,"speed":22.8,"arrived":802500,"onRamps":5097,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":78,"crawl":36,"speed":22.9,"arrived":807756,"onRamps":11914,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":2,"cycle":0,"rampCrawl":69,"crawl":37,"speed":22.7,"arrived":787746,"onRamps":4815,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":42,"crawl":4,"speed":42.1,"arrived":306672,"onRamps":1151,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":31,"crawl":4,"speed":42.2,"arrived":308970,"onRamps":1070,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":30,"crawl":3,"speed":43,"arrived":318030,"onRamps":1028,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":27,"crawl":5,"speed":41.6,"arrived":302178,"onRamps":918,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":39,"crawl":3,"speed":41.7,"arrived":303894,"onRamps":1090,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":34,"crawl":4,"speed":42.6,"arrived":309204,"onRamps":2354,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.12,"seed":3,"cycle":0,"rampCrawl":29,"crawl":3,"speed":43.1,"arrived":314940,"onRamps":998,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":66,"crawl":21,"speed":30.9,"arrived":577848,"onRamps":2674,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":51,"crawl":21,"speed":30.6,"arrived":572694,"onRamps":2541,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":61,"crawl":18,"speed":32,"arrived":614934,"onRamps":2695,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":55,"crawl":21,"speed":30.5,"arrived":578088,"onRamps":2537,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":68,"crawl":16,"speed":32,"arrived":613170,"onRamps":2854,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":63,"crawl":18,"speed":32.4,"arrived":621438,"onRamps":6391,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.3,"seed":3,"cycle":0,"rampCrawl":53,"crawl":18,"speed":32,"arrived":613074,"onRamps":2484,"gaveUp":0,"built":568}
-{"suite":"map","layout":"before","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":80,"crawl":39,"speed":21.8,"arrived":740178,"onRamps":4839,"gaveUp":0,"built":0}
-{"suite":"map","layout":"two-lane, longer ramps","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":69,"crawl":39,"speed":21.8,"arrived":736710,"onRamps":4632,"gaveUp":0,"built":136}
-{"suite":"map","layout":"turn lanes","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":77,"crawl":36,"speed":22.7,"arrived":795348,"onRamps":5273,"gaveUp":0,"built":432}
 {"suite":"map","layout":"roundabouts at ramp ends","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":72,"crawl":39,"speed":21.8,"arrived":738708,"onRamps":4890,"gaveUp":0,"built":124}
 {"suite":"map","layout":"roundabouts, big junctions","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":82,"crawl":34,"speed":22.9,"arrived":807504,"onRamps":4966,"gaveUp":0,"built":284}
-{"suite":"map","layout":"fly-overs","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":78,"crawl":36,"speed":23,"arrived":817842,"onRamps":12121,"gaveUp":0,"built":228}
-{"suite":"map","layout":"ramps + turn lanes","who":"queue","mix":"india","demand":0.6,"seed":3,"cycle":0,"rampCrawl":69,"crawl":37,"speed":22.7,"arrived":788568,"onRamps":4746,"gaveUp":0,"built":568}

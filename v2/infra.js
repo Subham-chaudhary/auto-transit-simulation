@@ -140,7 +140,7 @@ function roundabout(G,J,o,info){
   const at=(th,rad=R)=>G.node(jx+Math.cos(th)*rad,jy+Math.sin(th)*rad,0,c,zone);
   // arms: cut back to the splitter P, D metres out
   for(const a of arms){const bend=!a.half&&off(a)>.12,q=cut(G,a,bend?Math.min(a.len-10,D+75):D);a.P=q.n;for(const r of q.head)G.rm(r);a.rest=recut(G,J,q.tail,q.n);
-   if(bend){const m=q.tail[0]?.r||q.head[q.head.length-1],P=at(a.th,D),base={t:m.t,nm:m.nm,ow:true,lf:m.lf,lb:0,v:Math.min(m.v,30*KMH)};
+   if(bend){const m=q.tail[0]?.r||q.head[q.head.length-1],P=G.node((G.X[q.n]+jx+Math.cos(a.th)*R)/2,(G.Y[q.n]+jy+Math.sin(a.th)*R)/2,0,c,zone),base={t:m.t,nm:m.nm,ow:true,lf:m.lf,lb:0,v:Math.min(m.v,30*KMH)};
     const f=G.road(a.in?{...base,a:q.n,b:P}:{...base,a:P,b:q.n});fresh.push(f);a.P=P;a.rest={seg:[{r:f,from:P,d:0},...a.rest.seg.map(s=>({...s,d:s.d+G.len(f)}))],len:a.rest.len+G.len(f),n:P}}}
   for(const s of stops){s.n=at(s.th);G.kind(s.n,s.kind==='entry'?RING:EXIT)}
   stops.forEach((s,k)=>{const t=stops[(k+1)%stops.length],d=gap(s,t),parts=Math.max(1,Math.min(Math.floor(d*R/12.6),Math.ceil(d/.62)));
