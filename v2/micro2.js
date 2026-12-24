@@ -38,8 +38,8 @@ const CFG={hear:300,   // radio range between cars, metres
  rush:0,               // share of other vehicles that also ask for priority
  autoCharge:true,      // cars go and charge before they run out
  range:45,             // kilometres on a full battery (small, to suit this small map)
- memory:false,         // keep tracking a car for 3 s after its last message instead of forgetting it at once
- cameras:false,        // backup eyes: cars also see 90 m ahead without radio. Off = the network is all they have
+ memory:true,          // keep tracking a car for 3 s after its last message instead of forgetting it at once
+ cameras:true,         // cars also see 90 m ahead without radio. Off = the network is all they have
  aeb:false,            // automatic emergency braking. Off = ordinary brakes only
  headway:.6,          // time gap to the car in front, seconds, while its radio is heard: its braking is known at once
  alone:1.2,            // time gap when it is only seen by camera or its radio has gone quiet (people keep about 1.6)
@@ -199,7 +199,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    while(c.s>=E[c.e].L){const len=E[c.e].L;
     if(this.atStop(c)&&c.stops.length===1&&!c.mine){gone.push(c);break}
     if(c.r[c.i+1]===undefined){if(c.fin){gone.push(c);break}c.s=len-.1;c.v=0;break}
-    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];if(this.meso.inject(c.m,k)||(c.edgeWait=(c.edgeWait||0)+dt)>4&&this.takeTurn(c.m,k)||c.edgeWait>25&&this.squeeze(c.m,k)){c.m=-1;c.out=true;gone.push(c);break}c.s=len-.1;c.v=0;break}
+    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];const go=c.v>.2&&E[c.e].b>=0&&W.nodes[E[c.e].b].claims.has(c); // it was promised room and is already rolling in
+     if(this.meso.inject(c.m,k)||((c.edgeWait=(c.edgeWait||0)+dt)>4||go)&&this.takeTurn(c.m,k)||(c.edgeWait>25||go)&&this.squeeze(c.m,k)){c.m=-1;c.out=true;gone.push(c);break}c.s=len-.1;c.v=0;break}
     c.s-=len;c.i++;c.e=c.r[c.i];c.lane=Math.min(c.lane,E[c.e].lanes-1);c.lat=Math.min(c.lat,E[c.e].lanes-1)}
    if(!c.mine&&!c.dead&&c.still>300&&!gone.includes(c)){gone.push(c);this.st.removed++;this.st.done--}
   }
@@ -295,7 +296,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
     let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
-    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(!m.in_||space-ahead>need); // and after those already booked
+    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(m.in_?space-ahead>need:ahead===0||this.meso.used[m.o]+this.meso.holes[m.o]+ahead*1.35<this.meso.room[m.o]); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
    const mine0=m=>n.turn&&this.sameRoad(n.turn.i,m.i)?0:1;
@@ -311,6 +312,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
      if(T.lead===undefined){let w=null;for(const m of l)if(m.front&&m.room&&across(m)&&m.c.wait>(m.i===T.last?6:2.5)&&(!w||m.c.wait>w.c.wait))w=m;if(w){T.lead=w.i;T.ls=this.t}}}}
    const mine=m=>T&&this.sameRoad(T.i,m.i)?0:1;
    l.sort((a,b)=>mine(a)-mine(b)||a.eta-b.eta||a.c.id-b.c.id);
+   // patience: when the junction is empty and courtesy rules make everyone wait for someone else, the longest waiter goes
+   let free=null;if(!n.claims.size)for(const m of l)if(m.front&&m.room&&m.c.wait>12&&(!free||m.c.wait>free.c.wait||m.c.wait===free.c.wait&&m.c.id<free.c.id))free=m;
+   const led=m=>T&&T.lead!==undefined&&m.i===T.lead; // the group that is turning now does not wait for the road it holds back
    for(const m of l){const c=m.c;let clash=!m.front&&l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d&&!n.claims.has(o.c)),miss=null,fol=null;
     if(!clash)for(const[k,q]of n.claims){if(!this.crosses(n,m,q))continue;
       if(unheard(c,m,k,q,n,l)){miss=k;continue}
@@ -321,9 +325,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
         if(first&&(!fol||g<fol.gap))fol={gap:g,v:k.v}}
       else if(this.overlaps(n,c,m,k,q)){clash=true;c.by=k;c.byWhy='cross';break}}
     // do not jump a car that has been kept waiting, and do not cross the road whose turn it is
-    if(!clash&&m.canStop&&!lights&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
-    if(!clash&&m.canStop&&T&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
-    if(!clash&&m.canStop&&T&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
+    if(!clash&&m.canStop&&!lights&&m!==free&&!led(m)&&l.some(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait+(this.meets(m,o)?.6:6)&&this.crosses(n,m,o)&&(!T||mine(o)<=mine(m))&&this.link(c,o.c))){clash=true;c.byWhy='zip';c.by=l.find(o=>o!==m&&o.front&&o.open&&!n.claims.has(o.c)&&o.c.wait>c.wait&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&m!==free&&mine(m)&&l.some(o=>o.room&&!mine(o)&&this.crosses(n,m,o)&&this.link(c,o.c))){clash=true;c.byWhy='turn';c.by=l.find(o=>o.room&&!mine(o)&&this.crosses(n,m,o))?.c}
+    if(!clash&&m.canStop&&T&&m!==free&&T.lead!==undefined&&!mine(m)&&m.i!==T.lead&&l.some(o=>o.i===T.lead&&o.room&&o.d<60&&this.crosses(n,m,o)&&!this.meets(m,o)&&this.link(c,o.c))){clash=true;c.byWhy='group'}
     if(lights&&n.sig&&this.red(n,m.i))clash=true;
     if(look&&n.deg>2&&n.inn.length>2&&m.d>n.sb+5&&m.canStop)clash=true; // radio in doubt and no lights: look from the line before going
     if(cfg.junction==='box'&&!c.human&&!this.hearsBox(c,n,m.d))clash=true; // no answer from the box means stop, never go
