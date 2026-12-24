@@ -8,7 +8,7 @@
 // (null), never zero.
 const Stats = (() => {
   const UNITS = [10, 8, 28, 25, 3];                    // tenths of a car, as in meso.js
-  const PERIOD = 20;                                   // every road is looked at once in this many seconds
+  const PERIOD = 30;                                   // every road is looked at once in this many seconds
   const JAM_RATIO = .35, JAM_FILL = .6, JAM_HOLD = 60; // under 35% of free speed, over 60% full, for 60 s
   const WIN = 450;                                     // half window for road rankings (so 7.5 to 15 minutes)
   const FWIN = 300;                                    // half window for flow per road
@@ -28,7 +28,7 @@ const Stats = (() => {
     const cityName = c => c === ALL ? 'All' : c === BETWEEN ? 'Between cities' : W.cities[c].name;
     const cityKey = c => c === BETWEEN ? -1 : c;
     const plate = opt.plate || (ref => ref.c.mine ? 'Your car' : 'Car ' + (ref.m >= 0 ? ref.m : ref.c.id));
-    const cap = { events: opt.maxEvents || 4000, m1: 1440, m15: 1344, h1: 2160, fd: 1500, watch: 12 };
+    const cap = { events: opt.maxEvents || 4000, m1: 1440, m15: 1344, h1: 2160, fd: 1500, watch: 14 };
 
     // ---------------- event log ----------------
     const log = [], dropped = { events: 0, byType: {}, minutes: 0 };
@@ -50,11 +50,12 @@ const Stats = (() => {
       const near = nearPlace(midX(e), midY(e));
       return (TIERS[W.etier[e]] || 'road').replace(/^./, c => c.toUpperCase()) + (near ? ' near ' + near : '');
     }
+    const inText = e => W.ename[e] >= 0 ? placeName(e) : (W.etier[e] === 1 ? 'an ' : 'a ') + placeName(e).replace(/^./, c => c.toLowerCase());
     const at = e => ({ edge: e, road: placeName(e), x: midX(e), y: midY(e), city: cityKey(col[e]) });
 
     // ---------------- per road ----------------
     const F32 = () => new Float32Array(E);
-    const count = new Uint32Array(E), units = new Uint32Array(E);        // vehicles that entered each road, ever
+    const flows = new Uint32Array(E * 2);   // per road, ever: [2e] vehicles that entered, [2e+1] the same in tenths of a car
     const fA = new Uint32Array(E), fB = new Uint32Array(E);              // count at the last two flow snapshots
     const uA = new Uint32Array(E), uB = new Uint32Array(E);
     let tA = m.t, tB = m.t;
@@ -104,7 +105,7 @@ const Stats = (() => {
         j = { id: ++jamId, start: since[e], edges: new Set(), peakRoads: 0, peakMetres: 0, metres: 0, worstRatio: 2, worst: e };
         active.set(j.id, j);
         jamOf[e] = j.id; j.edges.add(e); j.metres += W.eL[e]; worse(j, e);
-        emit('jam start', { ...at(e), t: j.start, detected: t, jam: j.id, text: 'Jam began on ' + placeName(e) + '.' });
+        emit('jam start', { ...at(e), since: j.start, jam: j.id, text: 'Jam formed on ' + inText(e) + '.' });
         return;
       }
       for (const id of ids) if (id !== j.id) {   // two jams have met: they are one now
@@ -113,7 +114,7 @@ const Stats = (() => {
         j.metres += o.metres; j.start = Math.min(j.start, o.start);
         if (o.worstRatio < j.worstRatio) { j.worstRatio = o.worstRatio; j.worst = o.worst; }
         active.delete(id);
-        emit('jam merged', { ...at(j.worst), jam: j.id, text: 'Two jams met and are now one near ' + placeName(j.worst) + '.' });
+        emit('jam merged', { ...at(j.worst), jam: j.id, text: 'Two jams met and became one on ' + inText(j.worst) + '.' });
       }
       jamOf[e] = j.id; j.edges.add(e); j.metres += W.eL[e]; worse(j, e);
     }
@@ -129,7 +130,7 @@ const Stats = (() => {
       active.delete(j.id);
       const done = view(j, t); done.end = t; ended.push(done); if (ended.length > 500) ended.shift();
       emit('jam end', { ...at(j.worst), jam: j.id, duration: t - j.start, roads: j.peakRoads, metres: j.peakMetres,
-        text: 'Jam near ' + placeName(j.worst) + ' cleared after ' + Math.round((t - j.start) / 60) + ' min (at most ' + j.peakRoads + (j.peakRoads > 1 ? ' road sections).' : ' road section).') });
+        text: 'Jam on ' + inText(j.worst) + ' cleared after ' + Math.round((t - j.start) / 60) + ' min (at most ' + j.peakRoads + (j.peakRoads > 1 ? ' road sections).' : ' road section).') });
     }
     function view(j, t) {
       const e = j.worst;
@@ -170,7 +171,7 @@ const Stats = (() => {
       build[c] += n; build[c + 1] += n * v; build[c + 2] += n * (1 - r);
       wVeh[e] += n * span; wVel[e] += n * v * span; wLost[e] += n * (1 - r) * span;
       judge(e, r, m.used[e] / m.room[e], t);
-      if (m.blocked[e] >= 0 && t - m.blocked[e] >= 120) stuck(e, 'Vehicles have not been able to move on from ' + placeName(e) + ' for over 2 min.');
+      if (m.blocked[e] >= 0 && t - m.blocked[e] >= 120) stuck(e, 'Vehicles have not been able to move on from ' + inText(e) + ' for over 2 min.');
     }
     function finishCycle() {
       for (let k = 0; k < 3; k++) { let s = 0; for (let c = 0; c <= BETWEEN; c++) s += build[c * 3 + k]; build[ALL * 3 + k] = s; }
@@ -181,12 +182,12 @@ const Stats = (() => {
     // Where each car was last seen is kept on the car itself (stE, stD): much cheaper than a WeakMap, and no engine reads it.
     const VT = { car: 0, auto: 1, bus: 2, truck: 3, bike: 4 };
     let detTally = new Float64Array(COLS * 3);
-    function watchCars() {                           // every step: entries, detailed km
+    function watchCars() {                           // once a second: entries, detailed km (doing it every step cost five times as much)
       const cars = sim.cars;
       for (let i = 0; i < cars.length; i++) {
         const c = cars[i], e = c.e, dist = c.dist;
         if (c.stE === undefined) { c.stE = e; c.stD = 0; }
-        else if (e !== c.stE) { c.stE = e; count[e]++; units[e] += UNITS[VT[c.kind]] || 10; }
+        else if (e !== c.stE) { c.stE = e; flows[2 * e]++; flows[2 * e + 1] += UNITS[VT[c.kind]] || 10; }
         if (dist !== c.stD) { const k = (dist - c.stD) / 1000, b = col[e] * NF; acc[b + I.detKm] += k; acc[b + I.km] += k; c.stD = dist; }
       }
     }
@@ -205,7 +206,7 @@ const Stats = (() => {
         if (c.parked) continue;
         let o = on.get(c.e); if (!o) on.set(c.e, o = [0, 0, 0, 0]);
         o[0]++; o[1] += c.v; o[2] += c.half >= 0 ? 2 : c.k.len + 3; o[3] += UNITS[VT[c.kind]] || 10;
-        if (c.still > 90 && !c.dead) stuck(c.e, 'A vehicle has stood still for over 90 s on ' + placeName(c.e) + '.', { vehicles: [plate({ m: c.m >= 0 ? c.m : -1, c })] });
+        if (c.still > 90 && !c.dead) stuck(c.e, 'A vehicle has stood still for over 90 s on ' + inText(c.e) + '.', { vehicles: [plate({ m: c.m >= 0 ? c.m : -1, c })] });
       }
       for (const e of sim.active) {
         const o = on.get(e);
@@ -220,18 +221,21 @@ const Stats = (() => {
     // ---------------- density against flow for chosen roads ----------------
     const watched = new Map();                       // key -> {edges, points, last, sum}
     const keyOf = e => W.ename[e] >= 0 ? 'n' + col[e] + ':' + W.ename[e] : 'e' + e;
+    let named = null;                               // road name and city -> its sections, made on first use
     const roadEdges = e => {
       if (W.ename[e] < 0) return [e];
-      const out = [];
-      for (let f = 0; f < E; f++) if (W.ename[f] === W.ename[e] && col[f] === col[e] && room(f)) out.push(f);
-      return out.length ? out : [e];
+      if (!named) {
+        named = new Map();
+        for (let f = 0; f < E; f++) if (W.ename[f] >= 0 && room(f)) { const k = keyOf(f); let l = named.get(k); if (!l) named.set(k, l = []); l.push(f); }
+      }
+      return named.get(keyOf(e)) || [e];
     };
     function watch(e) {
       const key = keyOf(e);
       let w = watched.get(key);
       if (w) { watched.delete(key); watched.set(key, w); return w; }
       const edges = roadEdges(e);
-      w = { edges, points: [], t: m.t, n: 0, count: Uint32Array.from(edges, f => count[f]), units: Uint32Array.from(edges, f => units[f]),
+      w = { edges, points: [], t: m.t, n: 0, count: Uint32Array.from(edges, f => flows[2 * f]), units: Uint32Array.from(edges, f => flows[2 * f + 1]),
         dens: new Float64Array(edges.length), vel: new Float64Array(edges.length), veh: new Float64Array(edges.length) };
       watched.set(key, w);
       if (watched.size > cap.watch) watched.delete(watched.keys().next().value);
@@ -253,12 +257,12 @@ const Stats = (() => {
         if (t - w.t < 59.5) continue;
         const h = 3600 / (t - w.t);
         for (let i = 0; i < E_.length; i++) {
-          const e = E_[i], flow = (units[e] - w.units[i]) / 10 * h / lanes[e], k = w.dens[i] / w.n;
+          const e = E_[i], flow = (flows[2 * e + 1] - w.units[i]) / 10 * h / lanes[e], k = w.dens[i] / w.n;
           if (k > 0 || flow > 0) {
             const free = ev[e] * 3.6, speed = w.veh[i] ? w.vel[i] / w.veh[i] * 3.6 : free;
-            w.points.push({ t, edge: e, density: k, flow, vehicles: (count[e] - w.count[i]) * h / lanes[e], speed, broken: speed < free * JAM_RATIO });
+            w.points.push({ t, edge: e, density: k, flow, vehicles: (flows[2 * e] - w.count[i]) * h / lanes[e], speed, broken: speed < free * JAM_RATIO });
           }
-          w.count[i] = count[e]; w.units[i] = units[e];
+          w.count[i] = flows[2 * e]; w.units[i] = flows[2 * e + 1];
         }
         if (w.points.length > cap.fd) w.points.splice(0, w.points.length - cap.fd);
         w.t = t; w.n = 0; w.dens.fill(0); w.vel.fill(0); w.veh.fill(0);
@@ -269,13 +273,13 @@ const Stats = (() => {
     let quiet = 0;                                    // >0: a push that is not a vehicle driving on to a road
     const wrap = (o, k, make) => { const orig = o[k]; o[k] = make(orig); };
     wrap(m, '_push', orig => function (car, e, enter) {
-      if (!quiet) { count[e]++; units[e] += UNITS[this.vtype[car]]; acc[col[e] * NF + I.km] += len[e] / 1000; }
+      if (!quiet) { flows[2 * e]++; flows[2 * e + 1] += UNITS[this.vtype[car]]; }   // called very often: kept tiny
       return orig.call(this, car, e, enter);
     });
     wrap(m, '_spawn', orig => function (city, initial) { quiet++; const r = orig.call(this, city, initial); quiet--; return r; });
     wrap(m, '_leave', orig => function (e, at_, why) {
       if (why === 'arrived') acc[col[e] * NF + I.trips]++;
-      else stuck(e, 'A vehicle gave up its trip: no way forward from ' + placeName(e) + '.');
+      else stuck(e, 'A vehicle gave up its trip: no way forward from ' + inText(e) + '.');
       return orig.call(this, e, at_, why);
     });
     wrap(m, 'finish', orig => function (car) {
@@ -292,7 +296,7 @@ const Stats = (() => {
     });
     wrap(H, 'enter', orig => function (car, k) {
       const ok = orig.call(this, car, k);
-      if (ok) { count[k]++; units[k] += UNITS[m.vtype[car]]; }
+      if (ok) { flows[2 * k]++; flows[2 * k + 1] += UNITS[m.vtype[car]]; }
       return ok;
     });
     wrap(H, 'off', orig => function (k) { quiet++; const r = orig.call(this, k); quiet--; return r; });
@@ -304,7 +308,7 @@ const Stats = (() => {
       const cause = cut >= 0 ? where.slice(cut + 2).trim() : '';
       acc[col[e] * NF + I.crashes]++;
       emit('crash', { ...at(e), x: p.x, y: p.y, node: junction ? W.eb[e] : undefined, vehicles: names, cause: cause || 'Not recorded',
-        text: names.join(' and ') + ' crashed ' + (junction ? 'at a junction on ' : 'on ') + placeName(e) + '.' + (cause ? ' ' + cause : '') });
+        text: names.join(' and ') + ' crashed ' + (junction ? 'at a junction on ' : 'on ') + inText(e) + '.' + (cause ? ' ' + cause : '') });
     });
     const clearedAt = new Map();                      // one 'cleared' line per road per 5 minutes is enough
     const fresh = [];                                 // hazards whose vehicle is not known until the step ends
@@ -314,17 +318,17 @@ const Stats = (() => {
       orig.call(this, h);
       if (!had) return;
       const i = fresh.indexOf(h); if (i >= 0) { fresh.splice(i, 1); note(h); }
-      const road = placeName(h.e);
+      const road = placeName(h.e), onRoad = inText(h.e);
       if (h.kind === 'close' || h.kind !== 'crash' && h.kind !== 'flat') emit('reopened', { ...at(h.e), text: (h.kind === 'close' ? 'Road reopened: ' : 'Lane cleared: ') + road + '.' });
-      else if (m.t - (clearedAt.get(h.e) ?? -1e9) >= 300) { clearedAt.set(h.e, m.t); emit('cleared', { ...at(h.e), text: (h.kind === 'crash' ? 'Crash cleared on ' : 'Stopped vehicle moved off ') + road + '.' }); }
+      else if (m.t - (clearedAt.get(h.e) ?? -1e9) >= 300) { clearedAt.set(h.e, m.t); emit('cleared', { ...at(h.e), text: (h.kind === 'crash' ? 'Crash cleared on ' : 'Stopped vehicle moved off ') + onRoad + '.' }); }
     });
     function note(h) {
       if (h.kind === 'crash') return;                 // the crash itself is already in the log
       if (h.kind === 'flat') {
         const c = h.car, who = c ? String(plate({ m: c.m >= 0 ? c.m : -1, c })) : 'A vehicle';
-        emit('flat battery', { ...at(h.e), vehicles: c ? [who] : [], text: who + ' stopped with a flat battery on ' + placeName(h.e) + '.' });
+        emit('flat battery', { ...at(h.e), vehicles: c ? [who] : [], text: who + ' stopped with a flat battery on ' + inText(h.e) + '.' });
       } else if (h.kind === 'close') emit('closure', { ...at(h.e), text: 'Road closed: ' + placeName(h.e) + '.' });
-      else emit('lane blocked', { ...at(h.e), text: 'Lane blocked on ' + placeName(h.e) + (h.shut ? ', which has only one lane, so the road is shut.' : '.') });
+      else emit('lane blocked', { ...at(h.e), text: 'Lane blocked on ' + inText(h.e) + (h.shut ? ', which has only one lane, so the road is shut.' : '.') });
     }
     for (const h of sim.haz) note(h);
 
@@ -341,7 +345,7 @@ const Stats = (() => {
       }
       if (d <= 1e-9) return;
       last = t;
-      if (sim.cars.length) watchCars();
+      if (!primed && m.count) { primed = true; for (let e = 0; e < E; e++) lookRoad(e, t, 0); finishCycle(); cursor = 0; }   // attached before the roads were filled
       if (sim.st.unsafe !== unsafe0) {               // blind junction entries and two cars taking one gap
         const c = sim.cars.find(c => c.mine) || sim.cars[0];
         acc[(c ? col[c.e] : BETWEEN) * NF + I.unsafe] += sim.st.unsafe - unsafe0; unsafe0 = sim.st.unsafe;
@@ -357,6 +361,7 @@ const Stats = (() => {
       if (watched.size && t - lastFd >= PERIOD - 1e-6) { sampleWatched(t, detCache); lastFd = t; }
       if (t - lastFlush >= 1 - 1e-6) {
         const s = t - lastFlush; lastFlush = t;
+        if (sim.cars.length) watchCars();
         tallyCars();
         acc[I.secs] += s;
         const jamsIn = new Float64Array(COLS);
@@ -366,6 +371,7 @@ const Stats = (() => {
           const veh = snap[k] + detTally[k];
           acc[b + I.vehSec] += veh * s;
           acc[b + I.vSec] += (snap[k + 1] + detTally[k + 1]) * s;
+          acc[b + I.km] += snap[k + 1] * s / 1000;   // queue engine roads: speed over time. Detailed cars add their own odometers.
           acc[b + I.lost] += (snap[k + 2] + detTally[k + 2]) * s;
           acc[b + I.jamSec] += jamsIn[c] * s;
           acc[b + I.detSec] += detTally[k] * s;
@@ -375,9 +381,13 @@ const Stats = (() => {
           let a = pLost; pLost = wLost; wLost = a.fill(0); a = pVeh; pVeh = wVeh; wVeh = a.fill(0); a = pVel; pVel = wVel; wVel = a.fill(0);
           pStart = wStart; wStart = t;
         }
-        if (t - tA >= FWIN) { fB.set(fA); uB.set(uA); tB = tA; fA.set(count); uA.set(units); tA = t; }
-        // keep the worst road under observation so its diagram has a history when first opened
-        if (!watched.size && t > 60 && t >= nextPick) { nextPick = t + 30; const w = ST.worstRoads(1)[0]; if (w) watch(w.edge); }
+        if (t - tA >= FWIN) { fB.set(fA); uB.set(uA); tB = tA; for (let e = 0; e < E; e++) { fA[e] = flows[2 * e]; uA[e] = flows[2 * e + 1]; } tA = t; }
+        // keep the worst roads under observation so their diagrams have a history when first opened
+        if (t >= nextPick) {
+          const top = ST.worstRoads(6);
+          for (const w of top.reverse()) watch(w.edge);
+          nextPick = t + (top.length ? 300 : 20);   // ranking all roads takes tens of ms on the full map
+        }
       }
     }
     wrap(H, 'step', orig => function (dt) { const r = orig.call(this, dt); after(); return r; });
@@ -385,6 +395,7 @@ const Stats = (() => {
     // a first full look, so there are figures at once
     for (let e = 0; e < E; e++) { since[e] = -1; lookRoad(e, m.t, 0); }
     finishCycle();
+    let primed = m.count > 0;
 
     // ---------------- queries ----------------
     const minutes = () => stores[0].list;
@@ -421,7 +432,7 @@ const Stats = (() => {
       const w = window || 900, end = (Math.floor((m.t - 1e-6) / 60) + 1) * 60;
       return { from: end - Math.max(60, Math.ceil(w / 60) * 60), to: end };
     }
-    const marks = [];
+    const marks = [], ranked = new Map();
     function diff(a, b) {
       const out = {};
       for (const k of ['vehicles', 'speed', 'delay', 'trips', 'km', 'detailedKm', 'crashes', 'crashRate', 'jams', 'unsafe']) {
@@ -499,7 +510,9 @@ const Stats = (() => {
       pastJams: () => ended.slice().reverse(),
       // Named roads ranked by vehicle hours lost to slow driving over the last 7 to 15 minutes.
       worstRoads(n = 10, city = 'all') {
-        const c = colOf(city), groups = new Map();
+        const c = colOf(city), key_ = n + ':' + c, hit = ranked.get(key_);
+        if (hit && m.t - hit.t < 10 && m.t >= hit.t) return hit.rows.slice();   // a dashboard asks every second
+        const groups = new Map();
         for (let e = 0; e < E; e++) {
           const lost = wLost[e] + pLost[e];
           if (lost <= 0 || c !== ALL && col[e] !== c) continue;
@@ -510,9 +523,11 @@ const Stats = (() => {
           g.lost += lost; g.veh += veh; g.vel += wVel[e] + pVel[e]; g.free += veh * ev[e];
           if (lost > g.top && room(e)) { g.top = lost; g.edge = e; }
         }
-        return [...groups.values()].sort((a, b) => b.lost - a.lost).slice(0, n).map(g => ({
+        const rows = [...groups.values()].sort((a, b) => b.lost - a.lost).slice(0, n).map(g => ({
           ...at(g.edge), cityName: cityName(col[g.edge]), lostHours: g.lost / 3600,
           speed: g.veh ? g.vel / g.veh * 3.6 : null, free: g.veh ? g.free / g.veh * 3.6 : ev[g.edge] * 3.6 }));
+        if (rows.length) ranked.set(key_, { t: m.t, rows });
+        return rows.slice();
       },
       // One road section, plus the diagram points of the whole named road. Asking starts collecting points.
       road(edge) {
@@ -522,8 +537,8 @@ const Stats = (() => {
           ...at(edge), cityName: cityName(col[edge]), lanes: lanes[edge], length: len[edge], free: ev[edge] * 3.6,
           vehicles: o[0], speed: o[0] ? o[1] * 3.6 : null,
           density: o[2] / (len[edge] * lanes[edge] / 1000),
-          flow: dt > 5 ? (count[edge] - fB[edge]) * 3600 / dt / lanes[edge] : null,
-          carFlow: dt > 5 ? (units[edge] - uB[edge]) / 10 * 3600 / dt / lanes[edge] : null,
+          flow: dt > 5 ? (flows[2 * edge] - fB[edge]) * 3600 / dt / lanes[edge] : null,
+          carFlow: dt > 5 ? (flows[2 * edge + 1] - uB[edge]) / 10 * 3600 / dt / lanes[edge] : null,
           detailed: !!m.micro[edge], jam: jamOf[edge] || null, closed: !!m.closed[edge],
           sections: w.edges.length, points: w.points.slice(),
           crowdedDensity: JAM_FILL * 1000 / 7.5      // over this, a road is more than 60% full
@@ -536,7 +551,7 @@ const Stats = (() => {
           const e = W.inList[i], o = now(e, detCache);
           ways.push({ ...at(e), lanes: lanes[e], vehicles: o[0], speed: o[0] ? o[1] * 3.6 : null,
             density: o[2] / (len[e] * lanes[e] / 1000),
-            flow: dt > 5 ? (count[e] - fB[e]) * 3600 / dt / lanes[e] : null, jam: jamOf[e] || null });
+            flow: dt > 5 ? (flows[2 * e] - fB[e]) * 3600 / dt / lanes[e] : null, jam: jamOf[e] || null });
         }
         const crashes = log.filter(e => e.type === 'crash' && e.node === node).length;
         return { node, x: W.nx[node], y: W.ny[node], approaches: ways, vehiclesPerHour: ways.reduce((s, a) => s + (a.flow || 0) * a.lanes, 0), crashes };

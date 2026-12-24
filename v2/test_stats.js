@@ -16,12 +16,14 @@ const print=x=>{const{m,H}=x;let s=0;for(let e=0;e<W.E;e++)s=(Math.imul(s,31)+m.
 if(mode==='cost'){
  // alternate short blocks of the two runs so that a busy machine slows both alike
  const A=make(false),B=make(true);console.log('vehicles',A.m.count,'roads',W.E,'detailed cars',A.H.sim.cars.length);
- let ta=0n,tb=0n;const run=(x,n)=>{const t=process.hrtime.bigint();for(let k=0;k<n;k++)x.H.step(.2);return process.hrtime.bigint()-t};
- run(A,100);run(B,100);const rel=[];for(let i=0;i<40;i++){let a,b;if(i&1){b=run(B,25);a=run(A,25)}else{a=run(A,25);b=run(B,25)}ta+=a;tb+=b;rel.push(Number(b)/Number(a))}
+ // processor time, not clock time, so other work on the machine matters less
+ let ta=0,tb=0;const run=(x,n)=>{const t=process.cpuUsage();for(let k=0;k<n;k++)x.H.step(.2);const d=process.cpuUsage(t);return d.user+d.system};
+ run(A,100);run(B,100);const rel=[];for(let i=0;i<40;i++){let a,b;if(i&1){b=run(B,25);a=run(A,25)}else{a=run(A,25);b=run(B,25)}ta+=a;tb+=b;rel.push(b/a)}
  rel.sort((a,b)=>a-b);ok(print(A)===print(B),'runs differ');
- console.log('without',(Number(ta)/1e6/1000).toFixed(2),'ms per step; with',(Number(tb)/1e6/1000).toFixed(2),'; median block ratio',rel[20].toFixed(3),'; total ratio',(Number(tb)/Number(ta)).toFixed(3));
+ console.log('without',(ta/1e3/1000).toFixed(2),'ms of processor time per step; with',(tb/1e3/1000).toFixed(2),'; median block ratio',rel[20].toFixed(3),'; total ratio',(tb/ta).toFixed(3));
 }else{
  const A=make(false),B=make(true);const N=4500;
+ {const x=make(true);x.H.step(.2);ok(x.ST.summary().now.vehicles>x.m.count*.9,'figures at once when attached before fill')}
  for(let k=0;k<N;k++){act(A,k);A.H.step(.2)}for(let k=0;k<N;k++){act(B,k);B.H.step(.2)}
  ok(print(A)===print(B),'a run with Stats differs from one without');
  const ST=B.ST,s=ST.summary('all',900);console.log(JSON.stringify(s,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v));
@@ -32,6 +34,7 @@ if(mode==='cost'){
  let by=0;for(const c of[...ST.cities.map(c=>c.id),-1])by+=ST.summary(c,{from:0,to:1e9}).km;ok(Math.abs(by-all.km)<1e-3,'cities add up');
  const far=ST.summary(3,{from:0,to:1e9});ok(far.crashRate===null&&far.detailedKm===0,'no rate where nothing was simulated in detail');
  ok(ST.series('speed','all',3600,60).length>=15,'series');ok(ST.series('vehicles',0,3600,900).length>=1,'quarter hours');
+{const driven=B.m.stats.metres/1000+all.detailedKm;console.log('vehicle km',Math.round(all.km),'engine count',Math.round(driven));ok(Math.abs(all.km-driven)/driven<.2,'vehicle km')}
  ok(Math.abs(all.vehicles-B.m.count)/B.m.count<.15,'vehicle count '+all.vehicles+' vs '+B.m.count);
  const w=ST.worstRoads(5);console.log('worst',w.map(r=>r.road+' '+r.lostHours.toFixed(1)+'h '+(r.speed|0)+'/'+(r.free|0)));ok(w.length===5,'worst roads');
  const r=ST.road(w[0].edge);ok(r.points!==undefined,'road');for(let k=0;k<900;k++)B.H.step(.2);const r2=ST.road(w[0].edge);console.log('road',r2.road,r2.sections,'sections',r2.points.length,'points, max flow',Math.max(...r2.points.map(p=>p.flow))|0,'max density',Math.max(...r2.points.map(p=>p.density))|0);ok(r2.points.length>0,'diagram points');
