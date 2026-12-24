@@ -22,7 +22,8 @@ const Parking = (() => {
     range: 45,                          // km on a full battery (as the detailed engine)
     low: 5,                             // km: always charge below this
     level: 0.8,                         // charge up to this
-    fastKW: 100, normalKW: 30, kmPerKWh: 1.5,
+    fastKW: 150, normalKW: 50, kmPerKWh: 1.5,
+    chargersPerVehicle: 0.006,          // of each city's full-load vehicle count
   };
 
   function attach(H, opts = {}) {
@@ -93,6 +94,12 @@ const Parking = (() => {
         if (spots.some(f => dist(W.nx[n], W.ny[n], f) < 5000)) continue;
         spots.push(facility('charging', 'Highway charging ' + (++k), n, W.nx[n], W.ny[n], -1, 10, 6, 2));
       }
+    }
+    // big cities need more chargers than the named places give: top each city up by its size
+    for (const c of W.cities) {
+      const at = F.filter(f => f.city === c.id && (f.fast || f.normal));
+      let short = Math.round(c.target * cfg.chargersPerVehicle) - at.reduce((n, f) => n + f.fast + f.normal, 0);
+      for (let i = 0; short > 0 && at.length; i++, short--) if (i % 5 < 2) at[i % at.length].fast++; else at[i % at.length].normal++;
     }
     for (const f of F) { f.fastKW = cfg.fastKW; f.normalKW = cfg.normalKW; f.seenPlugs = f.fast + f.normal; }
     const lists = [W.cities.map((c, i) => F.filter(f => f.bays && (f.city === i))), W.cities.map((c, i) => F.filter(f => (f.fast || f.normal) && (f.city === i || f.city < 0)))];

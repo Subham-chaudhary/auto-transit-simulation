@@ -7,7 +7,7 @@ const fs = require('fs');
 const MODES = Parking.MODES;
 
 function make(scale, load, seed, mode, detailed, opts = {}) {
-  const W = World2.build({ seed: 1, scale }), m = new Meso(W, { seed });
+  const W = World2.build({ seed: 1, scale }), m = new Meso(W, { seed, cap: Math.round(W.cities.reduce((n, c) => n + c.target, 0) * (opts.room || 1.1)) + 1000 });
   W.cities.forEach((c, i) => m.setTarget(i, Math.round(c.target * load)));
   m.fill();
   const H = detailed ? new M.Hybrid(W, m, {}) : { meso: m };
@@ -91,7 +91,7 @@ function checks() {
   process.exitCode = failed ? 1 : 0;
 }
 
-const WARM = 1200, MEASURE = 1200;
+const WARM = 900, MEASURE = 900;
 function experiment(load, seed, out) {
   for (const mode of ['off', ...MODES]) {
     const t = Date.now(), { W, m, H, PK } = make(1, load, seed, mode, false);
@@ -120,7 +120,7 @@ function summary(file) {
   console.log('rows with accounting errors:', rows.filter(r => r.broken).length);
 }
 function cost(mode, load) {
-  const { m, H, PK } = make(1, load, 1, mode, false);
+  const { m, H, PK } = make(1, load, 1, mode, false, { room: 1.35 });
   run(H, 300);
   const t = process.cpuUsage().user, moves = m.stats.moves;
   run(H, 600);
