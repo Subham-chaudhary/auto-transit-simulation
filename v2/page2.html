@@ -23,13 +23,13 @@ button,select{cursor:pointer}
 select,input[type=search]{width:100%}input[type=search]{font-weight:400}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var(--sign)}button:disabled{opacity:.45;cursor:default}
-.go{width:100%;min-height:50px;margin-top:14px;font-size:18px}.wide{width:100%;margin-top:12px}
+.go{width:100%;min-height:50px;margin-top:14px;font-size:18px}#go{position:sticky;bottom:8px;box-shadow:0 0 0 8px var(--panel)}.wide{width:100%;margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto;padding-inline:8px}
 #veh>button{flex:1 1 30%}
 .stop{display:grid;grid-template-columns:24px minmax(0,1fr) repeat(3,44px);gap:4px;align-items:stretch;margin-bottom:6px}
 .stop>b,.badge{display:grid;place-items:center;align-self:center;width:24px;height:24px;border-radius:50%;background:var(--route);color:light-dark(#fff,#0b1220);font-size:13px;font-weight:800}
 .stop button{padding:0;display:grid;place-items:center}
-.stop .nm{display:block;text-align:left;padding:4px 8px;line-height:1.2}
+.stop .nm{display:block;place-items:normal;text-align:left;padding:4px 8px;line-height:1.2}
 .nm span,.pl span{display:block;font-weight:400;font-size:13px;color:var(--mute)}.nm{overflow-wrap:anywhere}
 .mv{display:grid;grid-template-rows:1fr 1fr;gap:2px}.mv button{min-height:22px;font-size:11px;line-height:1;border-radius:6px}
 #picker h2{margin-top:0}#plist{margin-top:8px}
