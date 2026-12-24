@@ -253,9 +253,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  // away (in seconds), there is room ahead, and the ring is not nearly full (so it can always empty). Needs eyes, not radio.
  giveWay(c,n,e){const E=this.W.edges,d=e.L-c.s;
   if(e.ring){ // on the ring: go, but drop behind a car that has already started to come in
-   for(const k of n.in_){if(k.go!==n||E[k.e].b!==n.id){n.in_.delete(k);continue}const dk=E[k.e].L-k.s;if(dk<d){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:Math.max(.3,g),v:k.v}}}
+   for(const k of n.in_){if(k.go!==n||E[k.e].b!==n.id){n.in_.delete(k);continue}const dk=E[k.e].L-k.s;if(dk<d&&(k.v>1||dk<2)){const g=d-dk-k.k.len;if(!c.fol||g<c.fol.gap)c.fol={gap:Math.max(.3,g),v:k.v}}}
    return}
-  if(c.go===n){n.in_.add(c);return}
+  if(c.go===n){if(c.v>.5||d<2){n.in_.add(c);return}c.go=null;n.in_.delete(c)} // standing still: think again
   if(d>c.v*c.v/5+n.sb+10)return;
   if(this.entryClear(c,n,d)){c.go=n;n.in_.add(c);c.wait=0}else{c.halt=true;if(d<n.sb+20)c.wait+=this.dt}}
  entryClear(c,n,d){const E=this.W.edges,cf=n.eff||this.cfg,net=!c.human&&cf.junction==='agree'&&!this.poor(c),G=cf.ringGap[c.human?0:net?2:1],mine=reach(Math.max(0,d),c.v,c.k.a*.75,6);
