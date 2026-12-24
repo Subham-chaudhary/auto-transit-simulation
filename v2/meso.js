@@ -5,9 +5,22 @@
 //   build(ms) -> true when the routing tables are ready (call it from a browser frame); step() finishes it if needed
 //   finish(car)      a car handed to the detailed engine has ended its trip there (nextEdge returned -1)
 //   car ids are reused after a car parks; forEachOnEdge gives (car, position) front car first
+//   setMix([car,auto,bus,truck,bike]) shares for trips that start from now on (also opts.mix)
+//   isFull(e): no room to enter. Use it instead of comparing onEdge with store: onEdge counts vehicles,
+//   store is room in cars, and a bike takes much less than a car's room.
+//   opts.wave: speed (m/s) at which freed room travels back up a road (default 5 = 18 km/h; 0 = instantly)
 //   counters in .stats; .inMicro = cars currently owned by the detailed engine; count includes them
 const Meso = (() => {
-  const VMAX = [33.3, 13.9, 22.2, 19.4];          // car, auto, bus, truck (m/s)
+  const VMAX = [33.3, 13.9, 22.2, 19.4, 22.2];    // car, auto, bus, truck, bike (m/s)
+  // Room and saturation headway per vehicle in tenths of a passenger-car unit (PCU). Chosen near Indian
+  // measurements (bike 0.21-0.23, auto 0.85-1.03, but bus/truck 3.7-5.2) and below the design values of
+  // IRC:106-1990 for two-wheelers and autos (0.5-0.75, 1.2-2.0; bus and truck 2.2-3.7). Both sets are
+  // tabulated in https://komunikacie.uniza.sk/pdfs/csl/2025/02/10.pdf
+  const UNITS = [10, 8, 28, 25, 3];
+  // Shares of MOVING vehicles, car, auto, bus, truck, bike. An ESTIMATE, not a count: RESEARCH.md section 3
+  // guesses about 24,000 two-wheelers, 4,000 autos, 2,500 cars and a few thousand buses and trucks moving
+  // at once in Bhubaneswar; no measured figure was found.
+  const MIX = [0.09, 0.12, 0.02, 0.05, 0.72];
   const NV = 3;                                   // routing table variants
   const WHEEL = 2048, MASK = WHEEL - 1, DIAL = 4096;
   const DETOUR_AFTER = 60, SQUEEZE_AFTER = 120;   // seconds blocked at the head
@@ -49,6 +62,11 @@ const Meso = (() => {
       this.store = new Int32Array(E); this.ff = new Float32Array(E); this.headway = new Float32Array(E);
       this.nextFree = new Float64Array(E); this.obs = new Float32Array(E);
       this.closed = new Uint8Array(E); this.micro = new Uint8Array(E);
+      // room in use, tenths of a PCU: vehicles on the edge, and space freed but not yet felt at its entrance
+      this.used = new Int32Array(E); this.holes = new Int32Array(E); this.room = new Int32Array(E);
+      this.wave = opts.wave ?? 5;
+      this.hq = []; for (let i = 0; i < WHEEL; i++) this.hq.push([]);
+      this.mixCum = new Float64Array(VMAX.length); this.setMix(opts.mix || MIX);
       // waiting for room downstream: FIFO of upstream edges per full edge (this is what makes merging fair)
       this.waitHead = new Int32Array(E).fill(-1); this.waitTail = new Int32Array(E).fill(-1);
       this.waitNext = new Int32Array(E).fill(-1); this.waitOn = new Int32Array(E).fill(-1);
@@ -62,6 +80,7 @@ const Meso = (() => {
       for (let e = 0; e < E; e++) {
         const L = W.eL[e];
         this.store[e] = Math.max(1, Math.floor(L * W.elanes[e] / 7.5));
+        this.room[e] = this.store[e] * 10;
         this.ff[e] = Math.max(0.2, L / W.ev[e]);
         this.obs[e] = this.ff[e];
       }
@@ -146,7 +165,7 @@ const Meso = (() => {
         let t = this.ff[e];
         const q = this.onEdge[e];
         if (q) {
-          const full = q / this.store[e], h = this.head[e];
+          const full = Math.min(1, this.used[e] / this.room[e]), h = this.head[e];
           const stuck = this.blocked[e] >= 0 && h >= 0 ? this.t - this.cEnter[h] : 0;
           t = Math.max(t * (1 + 3 * full * full), this.obs[e], stuck);
         }
@@ -288,7 +307,7 @@ const Meso = (() => {
       for (let i = W.outStart[node]; i < W.outStart[node + 1]; i++) {
         const f = W.outList[i];
         if (f === avoid || this.closed[f] || this.micro[f]) continue;
-        if (needRoom && (this.onEdge[f] + this.reserved[f] >= this.store[f] || this.waitHead[f] >= 0)) continue;
+        if (needRoom && (this.isFull(f) || this.waitHead[f] >= 0)) continue;
         const m = W.eb[f];
         const on = this._lookup(z, v, m);
         if (m !== dn && (on < 0 || on === W.erev[f])) { if (f === back) uturn = f; continue; }
@@ -331,10 +350,14 @@ const Meso = (() => {
       if (this.waitTail[f] === e) this.waitTail[f] = p;
       this.waitOn[e] = -1;
     }
+    // A vehicle may enter while any room is left, so a long one can overhang by less than its own size
+    // (otherwise buses would starve behind a stream of bikes). A promised place counts as one car.
+    isFull(e) { return this.used[e] + this.holes[e] + this.reserved[e] * 10 >= this.room[e]; }
+
     // room appeared on f: let the longest waiting approach in
     _wake(f) {
       const u = this.waitHead[f];
-      if (u < 0 || this.onEdge[f] + this.reserved[f] >= this.store[f]) return;
+      if (u < 0 || this.isFull(f)) return;
       this.waitHead[f] = this.waitNext[u]; this.waitOn[u] = -1;
       if (!this.inWheel[u]) { this.resv[u] = f; this.reserved[f]++; this._schedule(u, this.tick); }
     }
@@ -347,6 +370,7 @@ const Meso = (() => {
       const exit = enter + Math.max(this.ff[e], this.W.eL[e] / VMAX[this.vtype[car]]);
       this.cEdge[car] = e; this.cEnter[car] = enter; this.cExit[car] = exit; this.cLink[car] = -1; this.cTurn[car] = -1;
       this.cState[car] = QUEUED;
+      this.used[e] += UNITS[this.vtype[car]];
       if (this.head[e] < 0) { this.head[e] = car; this.tail[e] = car; this.onEdge[e]++; this._schedule(e, Math.max(exit, this.nextFree[e])); }
       else { this.cLink[this.tail[e]] = car; this.tail[e] = car; this.onEdge[e]++; }
     }
@@ -354,8 +378,23 @@ const Meso = (() => {
       const car = this.head[e], n = this.cLink[car];
       this.head[e] = n; if (n < 0) this.tail[e] = -1;
       this.onEdge[e]--; this.blocked[e] = -1;
-      if (this.waitHead[e] >= 0) this._wake(e);
+      const u = UNITS[this.vtype[car]];
+      this.used[e] -= u;
+      if (this.wave > 0) { // the space is felt at the entrance only after the backward wave gets there
+        const d = Math.min(WHEEL - 1, Math.max(1, Math.round(this.W.eL[e] / this.wave)));
+        this.holes[e] += u;
+        this.hq[(this.tick + d) & MASK].push(e * 32 + u);
+      } else if (this.waitHead[e] >= 0) this._wake(e);
       return car;
+    }
+    _freeHoles(b) {
+      const q = this.hq[b];
+      for (let i = 0; i < q.length; i++) {
+        const u = q[i] % 32, e = (q[i] - u) / 32;
+        this.holes[e] = Math.max(0, this.holes[e] - u); // setMicro may have cleared them
+        if (this.waitHead[e] >= 0) this._wake(e);
+      }
+      q.length = 0;
     }
     _release(car) {
       this.cState[car] = FREE; this.cEdge[car] = -1;
@@ -403,14 +442,17 @@ const Meso = (() => {
               this.inMicro--; this.cState[car] = QUEUED; this.cEdge[car] = e; this.cExit[car] = exit; this.cEnter[car] = ent;
               this.cLink[car] = this.head[e]; this.head[e] = car; if (this.tail[e] < 0) this.tail[e] = car;
               this.onEdge[e]++;
+              this.used[e] += UNITS[this.vtype[car]];
+              if (this.wave > 0) { const q = this.hq[(T + Math.min(WHEEL - 1, Math.max(1, Math.round(W.eL[e] / this.wave)))) & MASK];
+                const i = q.lastIndexOf(e * 32 + UNITS[this.vtype[car]]); if (i >= 0) { q.splice(i, 1); this.holes[e] -= UNITS[this.vtype[car]]; } }
               this._schedule(e, T + 1); break;
             }
             this.stats.handovers++; this.stats.moves++;
-            this.nextFree[e] = enter + this.headway[e];
+            this.nextFree[e] = enter + this.headway[e] * UNITS[this.vtype[car]] / 10;
             continue;
           }
         }
-        const room = this.onEdge[f] + this.reserved[f] < this.store[f] && (this.waitHead[f] < 0 || granted === f);
+        const room = !this.isFull(f) && (this.waitHead[f] < 0 || granted === f);
         if (!room) {
           if (this.blocked[e] < 0) { this.blocked[e] = T; this._deadline(e, T + DETOUR_AFTER); this._wait(e, f); break; }
           if (stuck >= DETOUR_AFTER) {
@@ -422,18 +464,20 @@ const Meso = (() => {
         }
         if (granted === f) granted = -1;
         this._pop(e);
-        this.nextFree[e] = enter + this.headway[e];
+        this.nextFree[e] = enter + this.headway[e] * UNITS[this.vtype[car]] / 10;
         this.obs[e] += 0.3 * (enter - this.cEnter[car] - this.obs[e]);
         this.stats.moves++; this.stats.metres += W.eL[e];
         if (++this.cHops[car] > 3000) { this.stats.gaveUp++; this._release(car); continue; }
         this._push(car, f, enter);
+        // one departure can leave room for several small vehicles: call the next approach too
+        if (this.waitHead[f] >= 0) this._wake(f);
       }
       if (granted >= 0) this._wake(granted); // did not use the space we were given
     }
 
     _leave(e, at, why) {
       const car = this._pop(e), T = this.tick, enter = at > T - 1 ? at : T - 1;
-      this.nextFree[e] = enter + this.headway[e];
+      this.nextFree[e] = enter + this.headway[e] * UNITS[this.vtype[car]] / 10;
       this.obs[e] += 0.3 * (enter - this.cEnter[car] - this.obs[e]);
       this.stats[why]++; this.stats.metres += this.W.eL[e];
       this._release(car);
@@ -450,7 +494,7 @@ const Meso = (() => {
         const a = W.outStart[node], k = W.outStart[node + 1] - a;
         if (!k) continue;
         const f = W.outList[a + ((this.rand() * k) | 0)];
-        if (!this.closed[f] && !this.micro[f] && this.waitHead[f] < 0 && this.onEdge[f] + this.reserved[f] < this.store[f] * 0.8) e = f;
+        if (!this.closed[f] && !this.micro[f] && this.waitHead[f] < 0 && this.used[f] + this.holes[f] + this.reserved[f] * 10 < this.room[f] * 0.8) e = f;
       }
       if (e < 0) return false;
       const car = this.freeCars[--this.nFree], oz = W.zoneOf[node], u = this.rand();
@@ -470,7 +514,8 @@ const Meso = (() => {
         if (dz === oz) dz = this.near[oz * 6];
       }
       const v = this.rand();
-      this.vtype[car] = v < 0.68 ? 0 : v < 0.86 ? 1 : v < 0.93 ? 2 : 3;
+      let t = 0; while (t < this.mixCum.length - 1 && v >= this.mixCum[t]) t++;
+      this.vtype[car] = t;
       this.cDest[car] = dz; this.cHome[car] = city; this.cVar[car] = (this.rand() * NV) | 0; this.cHops[car] = 0;
       this.live[city]++; this.count++; this.stats.spawned++;
       // cars already under way at fill() are part of the way along their first road
@@ -480,6 +525,15 @@ const Meso = (() => {
     }
 
     setTarget(city, n) { this.target[city] = n; }
+
+    // Vehicles already under way keep their type, so the traffic changes over as trips end.
+    setMix(mix) {
+      let sum = 0;
+      for (let t = 0; t < this.mixCum.length; t++) sum += Math.max(0, +mix[t] || 0);
+      if (!(sum > 0)) return false;
+      for (let t = 0, a = 0; t < this.mixCum.length; t++) this.mixCum[t] = (a += Math.max(0, +mix[t] || 0) / sum);
+      return true;
+    }
 
     fill() {
       this.build();
@@ -511,8 +565,9 @@ const Meso = (() => {
     _tick() {
       const T = ++this.tick;
       this.t = T;
-      this._refresh();
       const b = T & MASK;
+      this._freeHoles(b);
+      this._refresh();
       // stuck heads first: take them out of the waiting line and let them try something else
       let e = this.dH[b];
       this.dH[b] = -1;
@@ -556,9 +611,11 @@ const Meso = (() => {
 
     forEachOnEdge(e, fn) {
       const L = this.W.eL[e], lanes = this.W.elanes[e];
-      for (let car = this.head[e], i = 0; car >= 0; car = this.cLink[car], i++) {
+      for (let car = this.head[e], ahead = 0; car >= 0; car = this.cLink[car]) {
         const p = (this.t - this.cEnter[car]) / (this.cExit[car] - this.cEnter[car]) * L;
-        fn(car, Math.max(0, Math.min(p, L - Math.floor(i / lanes) * 7.5)));
+        const u = UNITS[this.vtype[car]];
+        fn(car, Math.max(0, Math.min(p, L - Math.floor(ahead / (lanes * u)) * u * 0.75))); // 7.5 m per PCU
+        ahead += u;
       }
     }
 
@@ -587,13 +644,14 @@ const Meso = (() => {
 
     setMicro(e, on = true) {
       this.micro[e] = on ? 1 : 0;
+      if (this.head[e] < 0) this.used[e] = this.holes[e] = 0; // the detailed engine empties the queue itself
       this._wakeAll(e);
     }
 
     // The detailed engine gives a car back at the start of an edge.
     inject(car, edge) {
       if (this.cState[car] !== MICRO || this.closed[edge]) return false;
-      if (this.onEdge[edge] + this.reserved[edge] >= this.store[edge] || this.waitHead[edge] >= 0) return false;
+      if (this.isFull(edge) || this.waitHead[edge] >= 0) return false;
       this.inMicro--; this.stats.injected++;
       this._push(car, edge, this.t);
       return true;
@@ -605,6 +663,7 @@ const Meso = (() => {
       return true;
     }
   }
+  Meso.UNITS = UNITS; Meso.MIX = MIX;
   return Meso;
 })();
 if (typeof module !== 'undefined') module.exports = Meso;

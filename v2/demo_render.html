@@ -129,8 +129,8 @@ function makeTraffic(W,max){
  const gap=Math.max(30,laneLen[W.E]/max);
  let k=0;
  for(let e=0;e<W.E&&n<max;e++)for(let l=0;l<W.elanes[e];l++)for(let s=rnd(++k)*gap*1.6;s<W.eL[e]&&n<max;s+=gap*(.4+rnd(++k)*1.2)){
-  const r=rnd(++k),kind=r<.66?0:r<.82?1:r<.9?2:3;
-  E.push(e);S.push(s);L.push(l);K.push(kind);C.push(Math.floor(rnd(++k)*8));LEN.push(kind===0?4.2:kind===1?2.7:kind===2?10.5:8.5);n++;
+  const r=rnd(++k),kind=r<.09?0:r<.21?1:r<.23?2:r<.28?3:4;
+  E.push(e);S.push(s);L.push(l);K.push(kind);C.push(Math.floor(rnd(++k)*8));LEN.push([4.2,2.7,10.5,8.5,2][kind]);n++;
  }
  const data=new Float32Array(n*8);
  function step(dt){

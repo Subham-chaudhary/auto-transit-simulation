@@ -6,7 +6,7 @@ const TIER={
  urban:{v:40,lanes:1,label:'Urban road'}, local:{v:25,lanes:1,label:'Local road'}};
 const VEH={
  car:{name:'Car',vmax:120,a:2.2,len:4.4,w:1.9}, auto:{name:'Auto-rickshaw',vmax:50,a:1.3,len:2.8,w:1.4},
- bus:{name:'Bus',vmax:80,a:1.1,len:11,w:2.5}, truck:{name:'Truck',vmax:70,a:.9,len:9,w:2.5}};
+ bus:{name:'Bus',vmax:80,a:1.1,len:11,w:2.5}, truck:{name:'Truck',vmax:70,a:.9,len:9,w:2.5}, bike:{name:'Motorcycle / scooter',vmax:80,a:2.8,len:2,w:.75}};
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const hash=(a,b)=>{let h=Math.imul(a+1,73856093)^Math.imul(b+1,19349663);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 
@@ -264,7 +264,7 @@ function microView(W){
  V.stations=V.places.filter(p=>p.kind==='charge');for(const s of V.stations)s.bays=6;V.food=V.places.filter(p=>p.kind==='food');return V}
 
 // Joins the two engines. Every car keeps its identity when it moves between them.
-const VK=['car','auto','bus','truck'];
+const VK=['car','auto','bus','truck','bike'];
 class Hybrid{
  constructor(W,meso,cfg){this.W=W;this.V=microView(W);this.meso=meso;const s=this.sim=new Sim(this.V,5,cfg);s.meso=meso;this.pending=[];this.zoneKey='';this.acc=0;
   this.stat={toMicro:0,toMeso:0,squeezed:0};
