@@ -209,7 +209,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    while(c.s>=E[c.e].L){const len=E[c.e].L;
     if(this.atStop(c)&&c.stops.length===1&&!c.mine){gone.push(c);break}
     if(c.r[c.i+1]===undefined){if(c.fin){gone.push(c);break}c.s=len-.1;c.v=0;break}
-    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];const go=c.v>.2&&E[c.e].b>=0&&W.nodes[E[c.e].b].claims.has(c); // it was promised room and is already rolling in
+    if(c.m>=0&&!this.active.has(c.r[c.i+1])){const k=c.r[c.i+1];const nn=W.nodes[E[c.e].b],go=c.v>.2&&(nn.claims.has(c)||nn.deg<3); // it was promised room and is already rolling in
      if(this.meso.inject(c.m,k)||((c.edgeWait=(c.edgeWait||0)+dt)>4||go)&&this.takeTurn(c.m,k)||(c.edgeWait>25||go)&&this.squeeze(c.m,k)){c.m=-1;c.out=true;gone.push(c);break}c.s=len-.1;c.v=0;break}
     c.s-=len;c.i++;c.e=c.r[c.i];c.lane=Math.min(c.lane,E[c.e].lanes-1);c.lat=Math.min(c.lat,E[c.e].lanes-1);
     if(E[c.e].bay&&!E[c.r[c.i-1]].bay)this.pickLane(c,E[c.e]); // INFRA
