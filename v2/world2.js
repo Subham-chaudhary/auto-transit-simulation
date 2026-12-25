@@ -330,7 +330,7 @@ function largestSCC(n,roads,adj){
 function zones(W,scale){
  const zoneOf=new Int16Array(W.N).fill(-1),zoneNode=[],zoneCity=[],base=[90,75,85,65,60,40];
  const per=W.cities.map(()=>[]);for(let i=0;i<W.N;i++)if(W.ncity[i]>=0)per[W.ncity[i]].push(i);
- for(const c of W.cities){const ids=per[c.id],K=Math.min(ids.length,Math.max(8,Math.round(base[c.id]*Math.min(1,scale))));
+ for(const c of W.cities){const ids=per[c.id],K=Math.min(ids.length,c.zones||Math.max(8,Math.round(base[c.id]*Math.min(1,scale))));
   const d=new Float64Array(ids.length).fill(1e18),cx=[],cy=[];let far=0;
   for(let k=0;k<K;k++){const x=W.nx[ids[far]],y=W.ny[ids[far]];cx.push(x);cy.push(y);let m=-1;
    for(let i=0;i<ids.length;i++){const dx=W.nx[ids[i]]-x,dy=W.ny[ids[i]]-y,q=dx*dx+dy*dy;if(q<d[i])d[i]=q;if(d[i]>m){m=d[i];far=i}}}
@@ -360,7 +360,7 @@ function amenities(W,R){
   const c=Math.cos(rot),s=Math.sin(rot),rad=Math.hypot(w,h)/2;
   for(const l of lots)if(Math.hypot(l.x-x,l.y-y)<rad+Math.hypot(l.w,l.h)/2)return false;
   for(let i=Math.floor((x-rad-20)/CELL);i<=Math.floor((x+rad+20)/CELL);i++)for(let j=Math.floor((y-rad-20)/CELL);j<=Math.floor((y+rad+20)/CELL);j++)
-   for(const e of grid.get(ck(i,j))||[]){const a=ea[e],b=eb[e],half=etier[e]===6?3:elanes[e]*(W.erev[e]<0?1.75:3.5)+1;
+   for(const e of grid.get(ck(i,j))||[]){const a=ea[e],b=eb[e],half=(etier[e]===6?3:elanes[e]*(W.erev[e]<0?1.75:3.5)+1)+(W.eoff0?Math.max(Math.abs(W.eoff0[e]),Math.abs(W.eoff1[e])):0);
     // segment in the lot's frame against the lot grown by half the road width
     const ax=(nx[a]-x)*c+(ny[a]-y)*s,ay=-(nx[a]-x)*s+(ny[a]-y)*c,bx=(nx[b]-x)*c+(ny[b]-y)*s,by=-(nx[b]-x)*s+(ny[b]-y)*c;
     let t0=0,t1=1,hit=true;
@@ -376,13 +376,15 @@ function amenities(W,R){
  const B={semi:['Nagar','Vihar','Colony','Enclave','Puram','Bagh'],organic:['Ganj','Mohalla','Tola','Chowk','Galli','Sahi','Pura']};
  const places=[];
  for(const c of W.cities){
+  if(c.outside)continue;
   const nodes=[],edges=[];
   for(let n=0;n<W.N;n++)if(W.ncity[n]===c.id&&nz[n]===0){let ok=true;for(let q=W.outStart[n];q<W.outStart[n+1];q++)if(etier[W.outList[q]]>2)ok=false;
    for(let q=W.inStart[n];q<W.inStart[n+1];q++)if(etier[W.inList[q]]>2)ok=false;if(ok)nodes.push(n)}
   for(let e=0;e<W.E;e++)if(W.ecity[e]===c.id&&etier[e]<=1&&e<W.erev[e]&&eL[e]>70&&W.ez0[e]===0&&W.ez1[e]===0)edges.push(e);
   // named areas
   const areas=[];
-  const na=Math.max(5,Math.min(30,Math.round(c.r*c.r/1.1e6)));
+  if(c.areas)for(const a of c.areas)areas.push(a);
+  const na=c.areas?0:Math.max(5,Math.min(30,Math.round(c.r*c.r/1.1e6)));
   const used=new Set();
   for(let tries=0;areas.length<na&&tries<4000;tries++){const n=pick(nodes);if(areas.every(a=>Math.hypot(a.x-nx[n],a.y-ny[n])>c.r*1.2/Math.sqrt(na))||tries>2500){
     let nm;if(c.kind==='planned')nm='Sector '+(areas.length+1);else{do nm=pick(A)+' '+pick(B[c.kind]);while(used.has(nm));used.add(nm)}areas.push({x:nx[n],y:ny[n],name:nm})}}
@@ -394,7 +396,7 @@ function amenities(W,R){
    do{const w=pick(PLACES[kind]);short=area+' '+w+(k>6?' '+(k-5):'');full=c.name+' '+short;k++}while(names.has(full));
    if(kind==='station'&&!names.has(c.name+' Junction station')){short='Junction station';full=c.name+' '+short}
    names.add(full);places.push({node,name:full,short,city:c.id,kind})};
-  for(const kind in COUNT){const want=Math.max(1,Math.round(COUNT[kind]*mult));let got=0;
+  for(const kind in COUNT){if(c.only&&!c.only[kind])continue;const want=c.only?c.only[kind]:Math.max(1,Math.round(COUNT[kind]*mult));let got=0;
    const needLot=kind==='parking'||kind==='mall'||(kind==='charge');
    for(let tries=0;got<want&&tries<800;tries++){
     if(needLot){const e=pick(edges);if(e===undefined)break;const a=ea[e],b=eb[e],dx=(nx[b]-nx[a])/eL[e],dy=(ny[b]-ny[a])/eL[e];
@@ -414,7 +416,7 @@ function amenities(W,R){
   for(let s=14+R()*20;s<eL[e]-14;s+=28+R()*36){de.push(e);ds.push(s);dd.push(R()<.5?1:-1);dl.push(4+R()*7)}
  W.drives={n:de.length,edge:Int32Array.from(de),s:Float32Array.from(ds),side:Int8Array.from(dd),len:Float32Array.from(dl)}}
 
-const World2={build};
+const World2={build,zones,amenities,rng};
 if(typeof module!=='undefined')module.exports=World2;
 if(typeof window!=='undefined')window.World2=World2;else if(typeof self!=='undefined')self.World2=World2;
 })();

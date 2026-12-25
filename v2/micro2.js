@@ -64,7 +64,7 @@ const reach=(x,v,a,vt)=>{if(x<=0)return 0;v=Math.max(v,.1);if(v>=vt)return x/v;c
 class Sim{
  constructor(W,seed=5,cfg={}){this.W=W;this.cfg={...CFG,...cfg};this.active=new Set();this.meso=null;this.R=rng(seed);this.t=0;this.cars=[];this.haz=[];this.target=0;this.nid=1;this.me=null;this.log=()=>{};
   this.st={gaps:0,ties:0,unsafe:0,slots:0,reroutes:0,removed:0,done:0,crash:0,msgs:0,charged:0,flat:0,yields:0,detours:0};this.risks=[];this.crashes=[]}
- pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5:(e.lanes-1-c.lat+.5)*3.5+(c.half>=0?c.half*1.7-.85:0);return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
+ pos(c){const e=this.W.edges[c.e],lat=e.rev<0?((e.lanes-1)/2-c.lat)*3.5+e.o0+(e.o1-e.o0)*c.s/e.L:(e.lanes-1-c.lat+.5)*3.5+(c.half>=0?c.half*1.7-.85:0);return{h:e.z0+(e.z1-e.z0)*c.s/e.L,x:this.W.nodes[e.a].x+e.dx*c.s+e.dy*lat,y:this.W.nodes[e.a].y+e.dy*c.s-e.dx*lat,dx:e.dx,dy:e.dy}}
  link(a,b){ // can a hear b right now?
   if(a.human||b.human||b.haz)return false;const p=a.eff||this.cfg,q=b.eff||this.cfg,far=Math.min(p.hear,q.hear);
   return(a.x-b.x)**2+(a.y-b.y)**2<far*far&&this.fresh(a,b,p,q,p.memory?3:1)}
@@ -296,7 +296,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  // Where movement p runs within 3.5 m of movement q, in metres along p (0 = the junction node, negative = before it). Null: never.
  // It comes from the map and lane positions alone, so every car works out the same answer.
  zone(n,p,q){const key=p.i+','+p.l+','+p.o+','+p.ol+','+q.i+','+q.l+','+q.o+','+q.ol;let z=n.zones.get(key);if(z!==undefined)return z;
-  const E=this.W.edges,line=m=>{const out=[],h=n.sb+2,side=(k,lane,u)=>{const e=E[k],lat=e.rev<0?((e.lanes-1)/2-lane)*3.5:(e.lanes-1-lane+.5)*3.5;return[e.dx*u+e.dy*lat,e.dy*u-e.dx*lat]};
+  const E=this.W.edges,line=m=>{const out=[],h=n.sb+2,side=(k,lane,u)=>{const e=E[k],lat=e.rev<0?((e.lanes-1)/2-lane)*3.5+((u<0?e.o1:e.o0)||0):(e.lanes-1-lane+.5)*3.5;return[e.dx*u+e.dy*lat,e.dy*u-e.dx*lat]};
     for(let u=-h;u<0;u+=.5)out.push([u,...side(m.i,m.l,u)]);const a=side(m.i,m.l,0),b=side(m.o,m.ol,0);for(let f=0;f<=1;f+=.1)out.push([0,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);for(let u=.5;u<=h;u+=.5)out.push([u,...side(m.o,m.ol,u)]);return out};
   const other=line(q);z=null;for(const[u,x,y]of line(p))if(other.some(o=>(o[1]-x)**2+(o[2]-y)**2<12.25)){if(!z)z=[u,u];else{z[0]=Math.min(z[0],u);z[1]=Math.max(z[1],u)}}
   n.zones.set(key,z);return z}
@@ -398,7 +398,7 @@ function microView(W){
  const T=['local','urban','city','bypass','state','national','ramp'];TIER.ramp={v:40,lanes:1,label:'Ramp'};
  const nodes=new Array(W.N),edges=new Array(W.E);
  for(let i=0;i<W.N;i++)nodes[i]={id:i,x:W.nx[i],y:W.ny[i],c:W.ncity[i],out:Array.from(W.outList.subarray(W.outStart[i],W.outStart[i+1])),inn:Array.from(W.inList.subarray(W.inStart[i],W.inStart[i+1])),claims:new Map(),zones:new Map()};
- for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0,ring:W.ringEdge?W.ringEdge[k]:0,bay:W.bay?W.bay[k]:0}} // INFRA
+ for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0,ring:W.ringEdge?W.ringEdge[k]:0,bay:W.bay?W.bay[k]:0,o0:W.eoff0?W.eoff0[k]:0,o1:W.eoff1?W.eoff1[k]:0}} // INFRA
  for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;if(new Set([...n.out.map(k=>edges[k].b),...n.inn.map(k=>edges[k].a)]).size>2)n.deg=Math.max(3,n.deg); // ramps: two roads in and two out can still be a real junction
   n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
   n.kind=W.nodeKind?W.nodeKind[n.id]:0;n.in_=new Set();if(n.kind)n.sig=false} // INFRA

@@ -16,7 +16,8 @@ const KMH=1/3.6,SMALL=20*KMH,BIG=30*KMH,VC=30*KMH,VS=(VC*.93)**2,CELL=128; // VS
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const isRoad=(W,e)=>W.etier[e]<=2&&W.ez0[e]===0&&W.ez1[e]===0&&W.ecity[e]>=0;
-const halfWidth=(W,e)=>W.erev[e]<0?W.elanes[e]*1.75:W.elanes[e]*3.5;
+const offs=(W,e)=>W.eoff0?Math.max(Math.abs(W.eoff0[e]),Math.abs(W.eoff1[e])):0;
+const halfWidth=(W,e)=>(W.erev[e]<0?W.elanes[e]*1.75:W.elanes[e]*3.5)+offs(W,e);
 
 // every road once (not per direction), binned by the cells its bounding box touches
 function grid(W){
@@ -53,7 +54,7 @@ function findSchools(W,G,R){
  const{nx,ny,ea,eb,eL,etier,erev,E}=W,out=[],taken=W.lots.map(l=>({x:l.x,y:l.y,r:Math.hypot(l.w,l.h)/2}));
  const byCity=W.cities.map(()=>[]);
  for(let e=0;e<E;e++)if((erev[e]<0||erev[e]>e)&&isRoad(W,e))byCity[W.ecity[e]].push(e);
- for(const c of W.cities){
+ for(const c of W.cities){if(c.outside)continue;
   // built-up area: 200 m cells that hold an ordinary street
   const built=new Set(),small=[],big=[],all=[];
   for(const e of byCity[c.id]){

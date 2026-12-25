@@ -489,6 +489,7 @@ const Meso = (() => {
     _spawn(city, initial) {
       if (!this.nFree) return false;
       const W = this.W, nodes = this.cityNodes[city];
+      if (W.cities[city].outside) return this._spawnOutside(city, initial);
       if (!nodes.length) return false;
       let e = -1, node = 0;
       for (let tries = 0; tries < 6 && e < 0; tries++) {
@@ -523,6 +524,29 @@ const Meso = (() => {
       // cars already under way at fill() are part of the way along their first road
       const back = initial ? this.rand() * this.ff[e] : this.rand();
       this._push(car, e, this.t - back);
+      return true;
+    }
+
+    // Traffic from another city enters over its highway at the rate that road brings (W.cities[].flow, vehicles an hour at full load).
+    // Most of it is bound for the real city, the rest drives through to the other exits.
+    _spawnOutside(city, initial) {
+      if (!initial && this.interTokens[city] < 1) return false;
+      const W = this.W, C = this.C, nodes = this.cityNodes[city];
+      let c = 0;
+      if (this.rand() < W.cities[city].through) {
+        let sum = 0; for (let i = 0; i < C; i++) if (W.cities[i].outside && i !== city) sum += W.cities[i].flow;
+        let x = this.rand() * sum;
+        for (let i = 0; i < C; i++) if (W.cities[i].outside && i !== city) { c = i; if ((x -= W.cities[i].flow) <= 0) break; }
+      }
+      const zs = this.cityZones[c], dz = zs[(this.rand() * zs.length) | 0], cv = (this.rand() * NV) | 0;
+      const e = this._lookup(dz, cv, nodes[nodes.length - 1 - ((this.rand() * Math.min(3, nodes.length)) | 0)]);
+      if (e < 0 || this.closed[e] || this.micro[e] || this.waitHead[e] >= 0 || this.used[e] + this.holes[e] + this.reserved[e] * 10 >= this.room[e] * 0.8) return false;
+      if (!initial) this.interTokens[city]--;
+      const car = this.freeCars[--this.nFree], v = this.rand();
+      let t = 0; while (t < this.mixCum.length - 1 && v >= this.mixCum[t]) t++;
+      this.vtype[car] = t; this.cDest[car] = dz; this.cHome[car] = city; this.cVar[car] = cv; this.cHops[car] = 0;
+      this.live[city]++; this.count++; this.stats.spawned++; this.stats.interTrips++;
+      this._push(car, e, this.t - (initial ? this.rand() * this.ff[e] : this.rand()));
       return true;
     }
 
@@ -589,7 +613,7 @@ const Meso = (() => {
       }
       // replace parked cars
       for (let c = 0; c < this.C; c++) {
-        this.interTokens[c] = Math.min(20, this.interTokens[c] + this.interRate[c]);
+        this.interTokens[c] = Math.min(20, this.interTokens[c] + (this.W.cities[c].outside ? this.W.cities[c].flow / 3600 * this.target[c] / this.W.cities[c].target : this.interRate[c]));
         let want = this.target[c] - this.live[c], misses = 0;
         while (want > 0 && this.nFree && misses < 20) if (this._spawn(c, false)) want--; else misses++;
       }
