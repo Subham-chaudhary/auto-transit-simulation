@@ -417,7 +417,7 @@ class Hybrid{
   const rear=new Array(e.lanes).fill(e.L+1),vr=new Array(e.lanes).fill(e.v);
   list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy){this.pending.push([c,k]);return}
    const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?e.L-x:g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
- off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);
+ off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);if(m.crossT[k]>0)m.obs[k]=Math.max(m.obs[k],m.crossT[k]);m.crossT[k]=0;
   for(const c of s.cars.filter(c=>c.e===k&&!c.mine).sort((a,b)=>b.s-a.s)){if(c.dead){s.leave(c);continue}m.inMicro--;m._push(c.m,k,m.t-Math.min(.98,c.s/e.L)*m.ff[k]);c.m=-1;s.drop(c);this.stat.toMeso++}
   this.pending=this.pending.filter(([c,q])=>{if(q!==k)return true;m.inMicro--;m._push(c,k,m.t);return false})}
  setZone(set){const a=this.sim.active;for(const k of[...a])if(!set.has(k))this.off(k);for(const k of set)if(!a.has(k))this.on(k)}
@@ -427,6 +427,9 @@ class Hybrid{
   if(c.e!==this.lastE){this.trail=(this.trail||[]).concat(e.a).slice(-3);this.lastE=c.e}this.setZone(Z)}
  close(h){for(const k of[h.e,h.both?h.rev:-1])if(k>=0&&h.shut)this.meso.closeEdge(k,true)}
  open(h){for(const k of[h.e,h.rev])if(k>=0&&!this.sim.haz.some(x=>x!==h&&this.sim.blocks(x,this.V.edges[k])))this.meso.closeEdge(k,false)}
- step(dt){if(dt>STEP+1e-9){const n=Math.ceil(dt/STEP-1e-9);for(let i=0;i<n;i++)this.step(dt/n);return}this.meso.step(dt);if(this.sim.active.size){this.sim.step(dt);this.acc+=dt;if(this.acc>=1){this.acc=0;this.pending=this.pending.filter(([c,k])=>!this.enter(c,k))}}}
+ // Tell the rest of the map how long the detailed roads take right now, so that route choice everywhere can avoid a jam here.
+ report(){const m=this.meso;for(const k of this.sim.active){const e=this.V.edges[k];let n=0,v=0,wait=0;for(const q of e.q)for(const c of q)if(!c.haz){n++;v+=c.v;if(c.still>wait)wait=c.still}
+   const t=n?Math.max(e.L/Math.max(.5,v/n),Math.min(wait,240)):m.ff[k];m.crossT[k]=m.crossT[k]>0?m.crossT[k]*.6+t*.4:t}}
+ step(dt){if(dt>STEP+1e-9){const n=Math.ceil(dt/STEP-1e-9);for(let i=0;i<n;i++)this.step(dt/n);return}this.meso.step(dt);if(this.meso.t>=(this.nextReport||0)){this.nextReport=this.meso.t+5;this.report()}if(this.sim.active.size){this.sim.step(dt);this.acc+=dt;if(this.acc>=1){this.acc=0;this.pending=this.pending.filter(([c,k])=>!this.enter(c,k))}}}
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{microView,Hybrid});

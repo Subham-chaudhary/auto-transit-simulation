@@ -59,7 +59,8 @@ const Meso = (() => {
       // edges
       this.onEdge = new Int32Array(E);
       this.head = new Int32Array(E).fill(-1); this.tail = new Int32Array(E).fill(-1);
-      this.store = new Int32Array(E); this.ff = new Float32Array(E); this.headway = new Float32Array(E);
+      this.store = new Int32Array(E); this.ff = new Float32Array(E); this.crossT = new Float32Array(E); // crossT: crossing time reported by the detailed engine, 0 = none
+      this.headway = new Float32Array(E);
       this.nextFree = new Float64Array(E); this.obs = new Float32Array(E);
       this.closed = new Uint8Array(E); this.micro = new Uint8Array(E);
       // room in use, tenths of a PCU: vehicles on the edge, and space freed but not yet felt at its entrance
@@ -169,6 +170,7 @@ const Meso = (() => {
           const stuck = this.blocked[e] >= 0 && h >= 0 ? this.t - this.cEnter[h] : 0;
           t = Math.max(t * (1 + 3 * full * full), this.obs[e], stuck);
         }
+        else if (this.micro[e] && this.crossT[e] > t) t = this.crossT[e]; // jams inside the detailed area count too
         if (this.W.eb[e] >= 0) t += 1.5; // a small cost per link keeps routes off endless side streets
         this.wt[0][e] = Math.min(DIAL - 1, Math.max(1, Math.round(t * 4)));
         for (let v = 1; v < NV; v++) this.wt[v][e] = Math.min(DIAL - 1, Math.max(1, Math.round(t * 4 * (1 + 0.45 * hash(e >> 1, v)))));
@@ -604,6 +606,7 @@ const Meso = (() => {
     edgeSpeedRatio(e) {
       const h = this.head[e];
       if (h < 0) return 1;
+      if (this.micro[e]) return this.crossT[e] > 0 ? Math.min(1, this.ff[e] / this.crossT[e]) : 1;
       let t = this.obs[e];
       if (this.blocked[e] >= 0) t = Math.max(t, this.t - this.cEnter[h]);
       return Math.max(0, Math.min(1, this.ff[e] / t));
