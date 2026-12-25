@@ -164,7 +164,8 @@ for(const lv of['car','road','city']){
  const el=$('say-'+lv);
  el.innerHTML=`<label class="sr" for="in-${lv}">${ASK[lv]}</label><form><input type="text" id="in-${lv}" maxlength="240" autocomplete="off" placeholder="${ASK[lv]}"><button type="submit" class="ib" data-ic="send" aria-label="Send" title="Send"></button></form><div class="ex">${EXAMPLES[lv].map(x=>`<button type="button">${x}</button>`).join('')}</div><output aria-live="polite"></output><button type="button" class="un" hidden>Undo</button>`;
  const b=boxes[lv]={input:el.querySelector('input'),out:el.querySelector('output'),undo:el.querySelector('.un'),send:el.querySelector('form button'),undos:[],busy:false};
- el.querySelector('.ex').onmousedown=e=>e.preventDefault(); // the box keeps the focus, so the examples stay up
+ // examples come up with the box and stay until the view changes, so nothing moves under a finger
+ el.addEventListener('focusin',()=>el.classList.add('open'));
  el.querySelector('.ex').onclick=e=>{const t=e.target.closest('button');if(t){b.input.value=t.textContent;b.input.focus({preventScroll:true})}};
  el.querySelector('form').onsubmit=e=>{e.preventDefault();send(lv)};
  b.undo.onclick=()=>{for(const u of b.undos.splice(0).reverse())u();b.undo.hidden=true;reply(lv,'Undone.');updatePanels();dirty=true}}
@@ -428,7 +429,7 @@ Object.assign(PANELS,{car:carPanel,
  road:()=>{roadPanel();if(part==='set'&&roadSel)settingsPanel('road')},
  city:()=>{cityPanel();if(part==='set')settingsPanel('city')},
  ride:ridesPanel,replay:replayPanel});
-function levelShown(){placeDash();if(tab==='bubble')bubbleScan();crumbs();}
+function levelShown(){for(const e of document.querySelectorAll('.say.open'))e.classList.remove('open');placeDash();if(tab==='bubble')bubbleScan();crumbs();}
 function levelAlways(){if((sim.me||done)&&tab!=='replay')info();bubbleScan();crumbs();
  $('card').hidden=!focus||isOwn(focus)||LEVELS.includes(tab)}
 function startLevels(){specShow();crumbs();placeDash()}

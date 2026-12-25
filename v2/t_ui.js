@@ -1,7 +1,7 @@
 // Browser test: every level at desktop and phone widths, plain-word commands, settings and Claude (with a stand-in).
 // node t_ui.js [folder for screenshots]   (run sh build2.sh first)
 const{chromium}=require('playwright'),path=require('path');const OUT=process.argv[2]||'/tmp/shots';require('fs').mkdirSync(OUT,{recursive:true});
-(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const er=[],bad=[];
+const er=[];(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const bad=[];
  const check=(name,v)=>{console.log((v?'ok   ':'FAIL ')+name);if(!v)bad.push(name)};
  const url='file://'+path.join(__dirname,'index.html');
  const open=async o=>{const p=await b.newPage(o);p.on('pageerror',e=>er.push(e.stack.slice(0,500)));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))er.push('C '+m.text().slice(0,300))});
@@ -44,7 +44,7 @@ const{chromium}=require('playwright'),path=require('path');const OUT=process.arg
   const n=await p.$$eval('#bmem .mem',l=>l.length);check(tag+' bubble members '+n,n>0);
   if(n){const was=await txt(p,'#bhead');await p.evaluate(()=>document.querySelector('#bmem .mem').click());await p.waitForTimeout(1200);check(tag+' follow a member',was!==await txt(p,'#bhead'))}
   await followOne(p);await p.waitForTimeout(1500);await p.click('#crumbs [data-k=road]');await p.waitForTimeout(1500);console.log(' ',await txt(p,'#v-road'));await shot(p,tag+'5road');await audit(p,tag+' road now');
-  r=await talk(p,'road','close this road');check(tag+' close road',/Closing/.test(r));await p.waitForTimeout(500);check(tag+' closure listed',/Road closed/.test(await txt(p,'#rnowbox')));
+  r=await talk(p,'road','close this road');check(tag+' close road',/Closing/.test(r));await p.waitForTimeout(500);check(tag+' closure listed',/Road closed/.test(await txt(p,'#rhaz')));
   r=await talk(p,'road','open it');check(tag+' open road',/Opened/.test(r));
   // closing a one-way road must not stop the clock
   await p.evaluate(()=>{const V=__lab.H.V;__lab.selectRoad((i=>i>=0?i:V.edges.findIndex(e=>e.rev<0))(V.edges.findIndex(e=>e.rev<0&&__lab.H.sim.active.has(e.id))),undefined,true)});await p.waitForTimeout(500);await talk(p,'road','close this road');const f0=await p.evaluate(()=>[__lab.perf.frames,__lab.meso.t]);await p.waitForTimeout(2500);check(tag+' clock runs with a one-way road closed',await p.evaluate(f=>__lab.perf.frames>f[0]&&__lab.meso.t>f[1],f0));await talk(p,'road','open it');
@@ -82,4 +82,4 @@ const{chromium}=require('playwright'),path=require('path');const OUT=process.arg
    for(const x of parts){await p.evaluate(a=>document.querySelector(`#v-${a[0]} .parts [data-part=${a[1]}]`).click(),[t,x]);await p.waitForTimeout(500);await openAll(p);await wide(p,width+' '+t+' '+x)}if(!parts.length)await wide(p,width+' '+t)}
   await p.close()}
  const q=await open({viewport:{width:720,height:800}});await followOne(q);await q.waitForTimeout(2000);await part(q,'car','set');await shot(q,'s1');await audit(q,'720');await tab(q,'city');await part(q,'city','set');await shot(q,'s2');
- console.log('ERRORS',er.length,[...new Set(er)].slice(0,6));console.log('FAILED',bad.length,bad);await b.close()})().catch(e=>{console.log('TEST STOP',e.message.slice(0,800));process.exit(1)});
+ console.log('ERRORS',er.length,[...new Set(er)].slice(0,6));console.log('FAILED',bad.length,bad);await b.close()})().catch(e=>{console.log('TEST STOP',e.message.slice(0,800),[...new Set(er)].slice(0,5));process.exit(1)});
