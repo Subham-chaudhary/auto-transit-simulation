@@ -1,5 +1,5 @@
 # Status, 25 December 2026
-Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 10). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
+Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 11: real city mode). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
 Modules and interfaces: v2/CONTRACT.md, CONTRACT2.md, CONTRACT3.md. Browser tests: v2/t_ui.js, v2/t_layout.js.
 
 ## Verdict against the four marks set in advance (three rounds done)
@@ -16,6 +16,14 @@ New: peds.js (people crossing, bubble warning), drive.js (driving by hand, held 
 Tests: test_people.js, t_street.js, syntax.js. People exist only on streets in detail; far traffic does not slow for them.
 Jams on the full map came mostly from far traffic not knowing about jams in the detailed area (fixed, meso.crossT). Clean test on a frozen copy: network 18% faster over four city trips at 30 to 60%, no lock-ups.
 Bad radio: 30% of links silent for 10 s still gives about 1 crash per 9,000 km; every other fault 0.
+
+## Real city mode (Bhubaneswar), 25 December, night
+tools/osm2city.py (OpenStreetMap to roads), tools/makecity_bhubaneswar.py (exits, places, stops, bus timetable) -> cities/bhubaneswar.json; realcity.js builds W; world switch in the page header.
+44,167 points, 2,955 km of road. W.eoff0/eoff1 = real sideways distance of each side of a divided road. Other cities are road stubs (city.outside).
+62 Ama Bus routes, 2,772 departures a day from the official timetable of 19 Aug 2025. Main points of each route were chosen by hand from the route descriptions; Cuttack/Puri-only routes left out.
+Cars now book several short crossings ahead (sim.book). Six trips across the city at 35 and 70% traffic: all arrived, 1.0 to 1.7 times the estimate, 3 crashes, all glancing ones at busy crossings.
+Estimates: traffic amounts, car parks, chargers, food, schools, houses. Tests: t_city.js, t_real.js, t_bus.js; CITY=bhubaneswar node test_full.js.
+Newer official bus files exist (11 Dec 2026 times, 5 Aug 2026 stops) but could not be downloaded here.
 
 ## Next
 - Trace those crashes (node -r ./hook.js test_full.js .4 '[[10,60]]' '{}').
