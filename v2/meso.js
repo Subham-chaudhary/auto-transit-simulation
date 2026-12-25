@@ -80,7 +80,7 @@ const Meso = (() => {
 
       for (let e = 0; e < E; e++) {
         const L = W.eL[e];
-        this.store[e] = Math.max(1, Math.floor(L * W.elanes[e] / 7.5));
+        this.store[e] = Math.max(2 * W.elanes[e], Math.floor(L * W.elanes[e] / 7.5)); // the shortest pieces of real roads still hold a vehicle on its way in and one on its way out
         this.room[e] = this.store[e] * 10;
         this.ff[e] = Math.max(0.2, L / W.ev[e]);
         this.obs[e] = this.ff[e];
@@ -114,6 +114,15 @@ const Meso = (() => {
         const k = i1 - i0;
         if (k < 2) continue;
         if (k === 2 && o === 2 && W.erev[W.inList[i0]] >= 0 && W.erev[W.inList[i0 + 1]] >= 0) continue; // bend in a road
+        // Joining a divided highway is a merge: nobody crosses anybody, so nobody waits for a turn. All that is shared is the road after it.
+        let hin = -1, hout = -1, two = false;
+        for (let i = i0; i < i1; i++) { const e = W.inList[i]; if (W.etier[e] === 5 && W.erev[e] < 0) { if (hin >= 0) two = true; hin = e; } }
+        for (let i = W.outStart[n]; i < W.outStart[n + 1]; i++) { const e = W.outList[i]; if (W.etier[e] === 5 && W.erev[e] < 0) { if (hout >= 0) two = true; hout = e; } }
+        if (hin >= 0 && hout >= 0 && !two) {
+          let ln = 0; for (let i = i0; i < i1; i++) ln += W.elanes[W.inList[i]];
+          for (let i = i0; i < i1; i++) { const e = W.inList[i]; if (e !== hin) this.headway[e] = 2 / Math.min(W.elanes[e], W.elanes[hout] * W.elanes[e] / ln * 1.2); }
+          continue;
+        }
         let sum = 0; for (let i = i0; i < i1; i++) sum += weight(W.inList[i]);
         for (let i = i0; i < i1; i++) {
           const e = W.inList[i];

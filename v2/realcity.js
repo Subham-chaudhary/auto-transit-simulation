@@ -21,7 +21,14 @@ function build(d,World2){
   const cx=X[a]-cities[0].x,cy=Y[a]-cities[0].y,cl=Math.hypot(cx,cy);ux=ux*2+cx/cl;uy=uy*2+cy/cl;{const m=Math.hypot(ux,uy);ux/=m;uy/=m}
   let nm=names.indexOf(g.road);if(nm<0)nm=names.push(g.road)-1;
   const lanes=g.tier===5?3:g.tier===2&&g.target>1000?2:1;let p=a;
-  for(let k=1;k<=8;k++){const n=X.length;X.push(X[a]+ux*300*k);Y.push(Y[a]+uy*300*k);Z.push(0);C.push(c);roads.push([p,n,g.tier,0,lanes,g.tier===5?100:60,nm,0,0]);p=n}
+ const push=(x,y,cc)=>{X.push(x);Y.push(y);Z.push(0);C.push(cc);return X.length-1},v=g.tier===5?100:60;
+  if(g.tier===5){ // a highway stays divided outside the map too: its two sides only meet at the far end, so nobody turns round at the edge
+   const a2=push(X[a]-uy*7,Y[a]+ux*7,0),s=a2;for(const r of roads)if(r[0]===a&&r[2]===5&&r[3])r[0]=a2;X[a]+=uy*7;Y[a]-=ux*7;
+   // drive on the left: going out (ux,uy) with y down, the left side is (uy,-ux)
+   const o=[a],back=[s];for(let k=1;k<8;k++){o.push(push(X[a]+ux*300*k,Y[a]+uy*300*k,c));back.push(push(X[s]+ux*300*k,Y[s]+uy*300*k,c))}
+   p=push((X[a]+X[s])/2+ux*2400,(Y[a]+Y[s])/2+uy*2400,c);o.push(p);back.push(p);
+   for(let k=0;k<8;k++){roads.push([o[k],o[k+1],5,1,lanes,v,nm,0,0]);roads.push([back[k+1],back[k],5,1,lanes,v,nm,0,0])}
+  }else for(let k=1;k<=8;k++){const n=push(X[a]+ux*300*k,Y[a]+uy*300*k,c);roads.push([p,n,g.tier,0,lanes,v,nm,0,0]);p=n}
   exitNode[g.id]=p;const flow=g.target;
   cities.push({id:c,name:g.name,kind:'outside',outside:true,x:X[p],y:Y[p],r:300,target:Math.round(flow*.6),flow,through:g.tier===5?.45:.15,zones:1});
   places.push({node:p,name:g.name,short:g.name,city:c,kind:'station'})}
