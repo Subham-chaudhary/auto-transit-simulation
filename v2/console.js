@@ -439,4 +439,4 @@ function levelDraw(g){
   else{const q=R.toScreen(roadSel.x,roadSel.y);g.strokeStyle='#e8710a';g.lineWidth=6;g.globalAlpha=.9;g.beginPath();g.arc(q.x,q.y,Math.max(18,16*cam.z),0,7);g.stroke()}
   g.globalAlpha=1}
  if(tab==='city'&&citySel!=='all'){const c=W.cities[citySel],q=R.toScreen(c.x,c.y);g.strokeStyle='#e8710a';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.arc(q.x,q.y,c.r*cam.z,0,7);g.stroke();g.setLineDash([])}
- if(tab==='bubble'&&cam.z>.25)for(const m of bub.members){const p=sim.pos(m.o),q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);g.lineWidth=2.5;g.strokeStyle=m.heard?'#0ca30c':'#d03b3b';g.setLineDash(m.heard?[]:[3,3]);g.beginPath();g.arc(q.x,q.y,Math.max(7,cam.z*3),0,7);g.stroke();g.setLineDash([])}}
+ if(tab==='bubble'&&cam.z>.25)for(const m of bub.members){const p=SM.pose(m.o),q=R.toScreen(p.x,p.y,p.h);g.lineWidth=2.5;g.strokeStyle=m.heard?'#0ca30c':'#d03b3b';g.setLineDash(m.heard?[]:[3,3]);g.beginPath();g.arc(q.x,q.y,Math.max(7,cam.z*3),0,7);g.stroke();g.setLineDash([])}}

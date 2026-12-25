@@ -249,6 +249,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <script id="sl">/*streetlife*/</script>
 <script>/*meso*/</script>
 <script>/*micro2*/</script>
+<script>/*smooth*/</script>
 <script>/*render2*/</script>
 <script>/*parking*/</script>
 <script>/*taxi*/</script>
@@ -605,20 +606,22 @@ function watch(t){
 
 /* ---------- vehicles to draw ---------- */
 const cars={n:0,data:new Float32Array(8*4096)},refs=[],faded=[];
+const SM=Smooth.attach(H); // where to draw detailed vehicles (smooth.js)
 function push(x,y,z,dx,dy,k,col,len,m,c){let i=cars.n*8;if(i+8>cars.data.length){const t=new Float32Array(cars.data.length*2);t.set(cars.data);cars.data=t}const d=cars.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=dx;d[i+4]=dy;d[i+5]=k;d[i+6]=col;d[i+7]=len;const r=refs[cars.n]||(refs[cars.n]={});r.m=m;r.c=c;cars.n++}
 let gEdge=0,gCar=0,gLen=1,gLanes=1,keys=Object.keys(VEH);
 const gather=(car,p)=>{const lane=gCar++%gLanes,shown=!filtering()||chosen.has(classOfM(car))||isFocus(car);if(!shown&&!fade)return;
- const e=gEdge,a=W.ea[e],vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5:(gLanes-1-lane+.5)*3.5;
+ const e=gEdge,a=W.ea[e],vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5+(W.eoff0?W.eoff0[e]+(W.eoff1[e]-W.eoff0[e])*clamp(t,0,1):0):(gLanes-1-lane+.5)*3.5;
  const x=W.nx[a]+dx*s+dy*o,y=W.ny[a]+dy*s-dx*o,z=W.ez0[e]+(W.ez1[e]-W.ez0[e])*clamp(t,0,1);
  if(shown)push(x,y,z,dx,dy,vt,car&7,len,car,null);else faded.push(x,y,z)};
 function collect(){
  cars.n=0;faded.length=0;keys=Object.keys(VEH);
  if(cam.z<=.25)return;
  for(const e of visible(30)){if(!meso.onEdge[e])continue;gEdge=e;gCar=0;gLen=W.eL[e]||1;gLanes=W.elanes[e];meso.forEachOnEdge(e,gather)}
- for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const own=c.mine||isFocus(c.m,c),p=sim.pos(c),L=c.k.len,x=p.x-p.dx*L/2,y=p.y-p.dy*L/2;
+ for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const own=c.mine||isFocus(c.m,c),p=SM.pose(c),L=c.k.len,x=p.x,y=p.y;
   if(!own&&filtering()&&!chosen.has(classOfCar(c))){if(fade)faded.push(x,y,p.h);continue}
   push(x,y,p.h,p.dx,p.dy,Math.max(0,keys.indexOf(c.kind)),c.mine?1:c.dead?2:c.id&7,L,c.m>=0?c.m:-1,c)}
 }
+function drawnFocus(){const p=focusPos();return p&&focus.c&&!focus.c.parked?SM.pose(focus.c):p}
 function vehicleAt(sx,sy,r){let best=null,bd=r*r;const d=cars.data;
  if(cam.z>.25)for(let i=0;i<cars.n;i++){const q=R.toScreen(d[i*8],d[i*8+1],d[i*8+2]),m=(q.x-sx)**2+(q.y-sy)**2;if(m<bd){bd=m;best={m:refs[i].m,c:refs[i].c}}}
  return best}
@@ -685,7 +688,7 @@ function drawState(t){
  const s=planning?stops:me?[stops[0],...me.stops]:stops;
  const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:i===0?'from':i===s.length-1?'to':'stop'}));
  let bubble;const f=focus&&focus.c;
- if(f&&!f.parked&&!focus.gone&&cam.z>.12&&sim.cfg.hear){const p=sim.pos(f),links=[],d2=o=>(o.x-f.x)**2+(o.y-f.y)**2;for(const o of sim.bubble(f).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=sim.pos(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}
+ if(f&&!f.parked&&!focus.gone&&cam.z>.12&&sim.cfg.hear){const p=SM.pose(f),links=[],d2=o=>(o.x-f.x)**2+(o.y-f.y)**2;for(const o of sim.bubble(f).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=SM.pose(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}
  return{cam,cars,clusters,markers,bubble,
   route:f&&f!==me?f.r.slice(f.i):me?me.r.slice(me.i):planning&&routes[sel]?routes[sel].r:[],
   alts:planning?routes.filter((r,i)=>i!==sel).map(r=>r.r):[],
@@ -709,11 +712,11 @@ function draw(t){
  if(sim.cfg.junction!=='agree'&&cam.z>.3){g.fillStyle=sim.cfg.junction==='box'?(dark?'#5c94ff':'#1558e0'):'#b3261e';
   const seen=new Set();for(const e of visible(10,1500)){const i=W.eb[e],n=V.nodes[i];if(seen.has(i))continue;seen.add(i);if(sim.cfg.junction==='box'?n.deg>2:n.sig){const q=R.toScreen(n.x,n.y,V.edges[e].z1),r=cam.z<1?2.5:4;g.fillRect(q.x-r,q.y-r,r*2,r*2)}}}
  const ring=(x,y,len,col)=>{const r=Math.max(16,len*cam.z*.65);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(x,y,r+2.5,0,7);g.stroke()};
- const mine=me&&sim.pos(me);
- if(me){const q=R.toScreen(mine.x-mine.dx*me.k.len/2,mine.y-mine.dy*me.k.len/2,mine.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
+ const mine=me&&SM.pose(me);
+ if(me){const q=R.toScreen(mine.x,mine.y,mine.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
   if(cam.z<1.6){g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(mine.dy,mine.dx));g.fillStyle='#fff';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,11.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-4,-5);g.lineTo(-2,0);g.lineTo(-4,5);g.fill();g.restore()}
   else ring(q.x,q.y,me.k.len,col)}
- if(!RP&&focus&&!isOwn(focus)&&!focus.gone){const p=focusPos();if(p){const q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);ring(q.x,q.y,5,'#e8710a')}}
+ if(!RP&&focus&&!isOwn(focus)&&!focus.gone){const p=drawnFocus();if(p){const q=focus.c?R.toScreen(p.x,p.y,p.h):R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);ring(q.x,q.y,5,'#e8710a')}}
  drawMs=drawMs*.9+(now()-t1)*.1;
 }
 
@@ -732,17 +735,19 @@ function frame(){
   acc+=ms/1000*speed;
   // about 8 ms of simulation per 60 fps frame; slower machines get a matching share of each longer frame
   bank=Math.min(bank+8*clamp(ms,16.7,50)/16.7,30);
-  while(acc>=st-1e-9&&bank>0){const t0=now();H.step(st);
+  while(acc>=st-1e-9&&bank>0){const t0=now();SM.before();H.step(st);
    for(const c of sim.cars)if(!c.parked){dist+=c.v*st;secs+=st}
    if((sim.me||K.spectated)&&sim.t-lastFollow>=1)follower();
    const d=now()-t0;bank-=d;used+=d;acc-=st;rs+=st;dirty=true}
-  if(acc>=st)acc=0; // cannot keep up: run slower instead of falling behind
+  let part=acc/st;if(acc>=st){acc=0;part=1} // cannot keep up: run slower instead of falling behind
+  SM.frame(part,st);if(cam.z>.8&&sim.cars.length)dirty=true; // vehicles move on every frame, not only on every step
   rw+=ms/1000;
   if(rw>=2){real=rs/rw;rw=rs=0;const slow=real<speed*.9;$('rate').hidden=!slow;if(slow)$('rate').firstChild.textContent=speed+'× asked, '+(real<10?real.toFixed(1):Math.round(real))+'× real'}
  }
+ else SM.frame(SM.alpha);
  simMs=simMs*.95+used*.05;
  watch(t);
- streetTick(t);const fp=!RP&&follow&&(personPos()||focusPos());if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y+viewShift()/cam.z-cam.y)*k;if(!paused)dirty=true}
+ streetTick(t);const fp=!RP&&follow&&(personPos()||drawnFocus());if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y+viewShift()/cam.z-cam.y)*k;if(!paused)dirty=true}
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
  if(t-hudAt>300){hudAt=t;updatePanels();chips();levelAlways()}
  requestAnimationFrame(frame)}

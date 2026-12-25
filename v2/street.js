@@ -59,7 +59,7 @@ function drawPeople(g){
  PE.each((x,y,h_,st,dx,dy,id)=>{if(!inView(x,y,5))return;const q=R.toScreen(x,y,h_);figure(g,q.x,q.y,s,id,st==='wait'?0:t+id,false)});
  // people at bus stops, and the vehicles that hold back for someone crossing
  for(const p of T.stops){if(!(p.wait>=1)||!inView(p.x,p.y,20)||T.lines[p.line].mode==='metro')continue;const n=Math.min(8,Math.round(p.wait));for(let i=0;i<n;i++){const q=R.toScreen(p.x+(i%4-1.5)*1.1,p.y+(i>3?1.2:0));figure(g,q.x,q.y,s,p.id+i*3,0,false)}}
- if(cam.z>1.8)for(const c of sim.cars){if(!c.pg||c.parked||c.v>7)continue;const p=sim.pos(c);if(!inView(p.x,p.y,5))continue;const q=R.toScreen(p.x-p.dx*c.k.len/2,p.y-p.dy*c.k.len/2,p.h),r=clamp(cam.z*1.5,7,11);
+ if(cam.z>1.8)for(const c of sim.cars){if(!c.pg||c.parked||c.v>7)continue;const p=SM.pose(c);if(!inView(p.x,p.y,5))continue;const q=R.toScreen(p.x,p.y,p.h),r=clamp(cam.z*1.5,7,11);
   g.fillStyle=c.pt0?'#0b5a3a':'#1558e0';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(q.x,q.y-r*1.2,r,0,7);g.fill();g.stroke();
   if(c.pt0){g.beginPath();g.arc(q.x,q.y-r*.95,r*.3,-2.4,-.7);g.moveTo(q.x-r*.52,q.y-r*1.5);g.arc(q.x,q.y-r*.95,r*.72,-2.4,-.75);g.stroke()}else figure(g,q.x,q.y-r*.62,r*1.15,2,1.4,false)}}
 LAYERS.push({id:'people',name:'People on foot',on:true,draw:drawPeople});buildLayers();
@@ -73,7 +73,7 @@ const plansClick=$('rplans').onclick;$('rplans').onclick=e=>{const had=journey;p
 $('rwatch').onclick=()=>{if(journeyLive())showMe();else{const r=rideRef();if(r)setFocus(r)}};$('footme').onclick=showMe;
 // the piece of a line between two of its stops
 function rideLine(l){const L_=T.lines[l.line],geo=T.geometry(L_),pts=geo[l.mode==='metro'?0:l.from.dir]||geo[0],at=s=>{let b=0,m=1e18;pts.forEach((p,i)=>{const d=(p[0]-s.x)**2+(p[1]-s.y)**2;if(d<m){m=d;b=i}});return b},a=at(l.from),b=at(l.to);const cut=a<=b?pts.slice(a,b+1):pts.slice(b,a+1).reverse();return[[l.from.x,l.from.y],...cut,[l.to.x,l.to.y]]}
-function buildLegs(){const c=journey.choice;if(legKey===c)return;legKey=c;let at={x:V.nodes[c.fromNode].x,y:V.nodes[c.fromNode].y};legLines=c.legs.map(l=>{if(l.mode==='walk'){const to=l.to?{x:l.to.x,y:l.to.y}:{x:V.nodes[l.toNode].x,y:V.nodes[l.toNode].y},p=T.footpath(at,to).pts.map(p=>[p.x,p.y]);at=to;return{walk:true,p}}at={x:l.to.x,y:l.to.y};return{color:l.color,p:rideLine(l)}});
+function buildLegs(){const c=journey.choice;if(legKey===c)return;legKey=c;let at={x:V.nodes[c.fromNode].x,y:V.nodes[c.fromNode].y};legLines=c.legs.map(l=>{if(l.mode==='walk'){const to=l.to?{x:l.to.x,y:l.to.y}:{x:V.nodes[l.toNode].x,y:V.nodes[l.toNode].y},p=T.footpath(at,to).pts.map(p=>[p.x,p.y]);at=to;return{walk:true,p:Smooth.round(p,6)}}at={x:l.to.x,y:l.to.y};return{color:l.color,p:Smooth.round(rideLine(l),10)}});
  $('footsteps').innerHTML=c.legs.map(l=>`<i style="flex:${Math.max(.6,Math.sqrt((l.time+(l.wait||0))/60)).toFixed(2)};--c:${l.mode==='walk'?'#e8710a':l.color}"></i>`).join('')}
 function endSkip(){if(!skip)return;const p=skip.speed;skip=null;sp(p);$('footskip').textContent='Skip ahead'}
 $('footskip').onclick=()=>{if(skip)return endSkip();if(!journeyLive())return;skip={key:journey.state+journey.index,speed};sp(20);if(paused)$('pause').click();$('footskip').textContent='Stop skipping'};
@@ -99,6 +99,8 @@ const viewShift=()=>!$('hud').hidden?($('hud').offsetHeight)*.45:!$('foot').hidd
 let streetAt=0;
 function streetTick(t){if(DR.active)wheel();if(t-streetAt<250)return;streetAt=t;contPanel();footPanel();if(tab==='city')pedPanel();PE.watch=focus&&focus.c}
 function streetDraw(g){if(!DR.active)return;const c=sim.me,k=c&&c.r[c.i+1];if(k===undefined)return; // the way you are about to take
- const f=V.edges[k],e=V.edges[c.e],a=V.nodes[f.a],x0=a.x-e.dx*18,y0=a.y-e.dy*18,L_=Math.min(26,f.L*.6),lat=x=>x.rev<0?0:x.lanes*1.75,p=R.toScreen(x0+e.dy*lat(e),y0-e.dx*lat(e),f.z0),m=R.toScreen(a.x+f.dy*lat(f),a.y-f.dx*lat(f),f.z0),q=R.toScreen(a.x+f.dx*L_+f.dy*lat(f),a.y+f.dy*L_-f.dx*lat(f),f.z0),s=DR.status();
- g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(p.x,p.y);g.quadraticCurveTo(m.x,m.y,q.x,q.y);g.stroke();const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke();g.globalAlpha=1}
+ const seg=(id,lat)=>{const x=V.edges[id],a=V.nodes[x.a],l=Math.min(lat,x.lanes-1);const o=x.rev<0?((x.lanes-1)/2-l)*3.5:(x.lanes-1-l+.5)*3.5;return Smooth.setSeg(Smooth.seg(),a.x,a.y,x.dx,x.dy,x.L,x.z0,x.z1,o+(x.o0||0),o+(x.o1||0))};
+ const e=V.edges[c.e],f=V.edges[k],pts=Smooth.chain([seg(c.e,c.lat),seg(k,c.lat)],5,Math.max(0,e.L-22),Math.min(30,f.L*.7)),n=pts.length,s=DR.status();
+ g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();let q,m;for(let i=0;i<n;i+=3){m=q;q=R.toScreen(pts[i],pts[i+1],pts[i+2]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke();
+ if(m){const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke()}g.globalAlpha=1}
 wheelText();
