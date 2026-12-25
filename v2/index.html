@@ -2056,11 +2056,196 @@ class Hybrid{
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{microView,Hybrid});
 </script>
+<script>/* Smooth curves for drawing only. Nothing here changes the engine: it reads car and road state and never writes it.
+   The engine moves a car along straight lane pieces, in steps of 0.1 or 0.2 s. This file says where to DRAW it:
+   - a cubic curve from its lane on one road, through the node, onto its lane on the next;
+   - two points on that path (near the front and rear axles) give centre and heading, so long vehicles follow their rear;
+   - between two steps the position is interpolated along the same path (one step behind at most);
+   - a jump the engine really makes (turning round mid-road, a lane snap, a new route) is eased out over 1.2 s.
+   Also used for route ribbons, the driving arrow and walking lines.
+   S = Smooth.attach(H); S.before() before every H.step; S.frame(alpha, step) once per drawn frame; S.pose(car) -> {x,y,h,dx,dy}
+   Smooth.chain(segments, gap) -> [x,y,h,...];  Smooth.round(points, r) -> points */
+const Smooth = (() => {
+  const LW = 3.5, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+  // A segment is one straight lane: start (x,y), unit direction, length, heights at both ends.
+  const seg = () => ({ x: 0, y: 0, dx: 1, dy: 0, L: 1, z0: 0, z1: 0, off: 0 });
+  // road from node (ax,ay) going (dx,dy), shifted off metres to the left of travel (the screen's y points down)
+  function setSeg(g, ax, ay, dx, dy, L, z0, z1, off) {
+    g.x = ax + dy * off; g.y = ay - dx * off; g.dx = dx; g.dy = dy; g.L = L; g.z0 = z0; g.z1 = z1; g.off = off; return g;
+  }
+
+  // The curve joining the end of A to the start of B: it leaves A at A.L-Da and meets B at Db.
+  const K = { x0: 0, y0: 0, x1: 0, y1: 0, x2: 0, y2: 0, x3: 0, y3: 0, Da: 0, Db: 0 };
+  function corner(A, B, gap) {
+    const dot = A.dx * B.dx + A.dy * B.dy;
+    if (dot > .99995 && Math.abs(A.off - B.off) < .02) return false; // straight on
+    const D = clamp(Math.max(Math.abs(A.off), Math.abs(B.off)) + (gap || 5), 6, 16);
+    const Da = K.Da = Math.min(D, A.L * .48), Db = K.Db = Math.min(D, B.L * .48);
+    const x0 = A.x + A.dx * (A.L - Da), y0 = A.y + A.dy * (A.L - Da), x3 = B.x + B.dx * Db, y3 = B.y + B.dy * Db;
+    const px = x3 - x0, py = y3 - y0, dist = Math.hypot(px, py), cr = A.dx * B.dy - A.dy * B.dx;
+    let k1 = -1, k2 = -1;
+    if (Math.abs(cr) > .2) { // aim both handles at where the two lanes would meet
+      const t = (px * B.dy - py * B.dx) / cr, u = (A.dx * py - A.dy * px) / cr;
+      if (t > 1 && u > 1 && t < 3 * D && u < 3 * D) { k1 = t * .6; k2 = u * .6; }
+    }
+    if (k1 < 0) k1 = k2 = dot < -.5 ? Math.max(dist * .9, 4) : dist * .39;
+    K.x0 = x0; K.y0 = y0; K.x1 = x0 + A.dx * k1; K.y1 = y0 + A.dy * k1;
+    K.x2 = x3 - B.dx * k2; K.y2 = y3 - B.dy * k2; K.x3 = x3; K.y3 = y3;
+    return true;
+  }
+  const P = { x: 0, y: 0, h: 0 };
+  function bez(u) {
+    const v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+    P.x = a * K.x0 + b * K.x1 + c * K.x2 + d * K.x3; P.y = a * K.y0 + b * K.y1 + c * K.y2 + d * K.y3;
+  }
+  const straight = (g, s) => { P.x = g.x + g.dx * s; P.y = g.y + g.dy * s; };
+  const height = (g, s) => g.z0 + (g.z1 - g.z0) * clamp(s / g.L, 0, 1);
+
+  // Whole path along a list of segments as [x,y,h,...], corners rounded. For ribbons and arrows.
+  function chain(segs, gap, from, to) {
+    const out = [], n = segs.length; if (!n) return out;
+    let s = from || 0;
+    for (let i = 0; i < n; i++) {
+      const A = segs[i], end = i === n - 1 && to !== undefined ? to : A.L, curve = i + 1 < n && corner(A, segs[i + 1], gap);
+      const stop = curve ? A.L - K.Da : end;
+      straight(A, s); out.push(P.x, P.y, height(A, s));
+      if (stop > s + .05) { straight(A, stop); out.push(P.x, P.y, height(A, stop)); }
+      s = 0;
+      if (curve) {
+        const B = segs[i + 1], Da = K.Da, Db = K.Db, m = 12;
+        for (let j = 1; j < m; j++) { const u = j / m, d = u * (Da + Db); bez(u); out.push(P.x, P.y, d < Da ? height(A, A.L - Da + d) : height(B, d - Da)); }
+        s = Db;
+      }
+    }
+    return out;
+  }
+  // a polyline [[x,y],...] with its corners rounded off (quadratic, at most r metres either side)
+  function round(pts, r) {
+    if (pts.length < 3) return pts;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      if (la < .01 || lc < .01) continue;
+      const ka = Math.min(r, la * .48) / la, kc = Math.min(r, lc * .48) / lc, px = b[0] + (a[0] - b[0]) * ka, py = b[1] + (a[1] - b[1]) * ka, qx = b[0] + (c[0] - b[0]) * kc, qy = b[1] + (c[1] - b[1]) * kc;
+      for (let j = 0; j <= 6; j++) { const u = j / 6, v = 1 - u; out.push([v * v * px + 2 * v * u * b[0] + u * u * qx, v * v * py + 2 * v * u * b[1] + u * u * qy]); }
+    }
+    out.push(pts[pts.length - 1]); return out;
+  }
+
+  function attach(H) {
+    const sim = H.sim, V = H.V, E = V.edges, N = V.nodes, state = new WeakMap(), A = seg(), B = seg();
+    const TRAIL = 3, BLEND = 1.2;
+    let steps = 0, frame = 0, alpha = 1, stepLen = .1, drawT = 0;
+
+    const lane = (g, k, lat, half) => { // the same offset as Sim.pos
+      const e = E[k], n = N[e.a], l = Math.min(lat, e.lanes - 1);
+      return setSeg(g, n.x, n.y, e.dx, e.dy, e.L, e.z0, e.z1, e.rev < 0 ? ((e.lanes - 1) / 2 - l) * LW : (e.lanes - 1 - l + .5) * LW + (half >= 0 ? half * 1.7 - .85 : 0));
+    };
+    function get(c) {
+      let o = state.get(c);
+      if (!o) state.set(c, o = { te: c.e, tl: c.lat, trail: [-1, -1, -1], tlat: [0, 0, 0], step: -1, pe: 0, ps: 0, pd: 0, plat: 0, frame: -9, t: 0, lean: 0, rx: 0, ry: 0, ra: 0, odo: 0, ox: 0, oy: 0, oa: 0, bt: -1e9, x: 0, y: 0, h: 0, dx: 1, dy: 0 });
+      return o;
+    }
+    // remember the roads just left, so that the rear of a vehicle can stay on them
+    function track(o, c) {
+      if (o.te === c.e) { o.tl = c.lat; return; }
+      const a = E[o.te], b = E[c.e];
+      const push = (k, l) => { for (let i = TRAIL - 1; i > 0; i--) { o.trail[i] = o.trail[i - 1]; o.tlat[i] = o.tlat[i - 1]; } o.trail[0] = k; o.tlat[0] = l; };
+      if (a.rev === c.e && c.s > 4 + c.v * .3) o.trail.fill(-1); // turned round in the middle of the road
+      else if (a.b === b.a) push(o.te, o.tl);
+      else {
+        const p = c.r[c.i - 1];
+        if (p !== undefined && E[p].b === b.a && a.b === E[p].a) { push(o.te, o.tl); push(p, c.lat); } // a short road passed within one step
+        else o.trail.fill(-1);
+      }
+      o.te = c.e; o.tl = c.lat;
+    }
+    function before() {
+      steps++;
+      for (const c of sim.cars) {
+        if (c.parked) continue;
+        const o = get(c); track(o, c);
+        o.step = steps; o.pe = c.e; o.ps = c.s; o.pd = c.dist; o.plat = c.lat;
+      }
+    }
+    // a = how far the screen is between the step before and the latest one, 0..1
+    function newFrame(a, step) { frame++; alpha = clamp(a, 0, 1); if (step) stepLen = step; drawT = sim.t - (1 - alpha) * stepLen; }
+
+    // the point d metres along the car's path, counted from the start of the road it is on
+    function point(o, c, d, lat, ahead) {
+      let j = 0, k = c.e, l = lat;
+      while (d < 0 && j < TRAIL && o.trail[j] >= 0) { k = o.trail[j]; l = o.tlat[j]; d += E[k].L; j++; }
+      // join with the road before
+      if (j < TRAIL && o.trail[j] >= 0 && d < 16) {
+        lane(A, o.trail[j], o.tlat[j], c.half); lane(B, k, l, c.half);
+        if (corner(A, B) && d < K.Db) { const u = (d + K.Da) / (K.Da + K.Db); if (u >= 0) { bez(u); P.h = d >= 0 ? height(B, d) : height(A, A.L + d); return; } }
+      }
+      lane(A, k, l, c.half);
+      const next = j === 0 ? ahead : j === 1 ? c.e : o.trail[j - 2];
+      if (next >= 0 && A.L - d < 16) {
+        lane(B, next, j === 1 ? lat : j === 0 ? lat : o.tlat[j - 2], c.half);
+        if (corner(A, B) && d > A.L - K.Da) { const Da = K.Da, Db = K.Db, u = (d - A.L + Da) / (Da + Db); bez(u); P.h = height(A, d); return; }
+      }
+      straight(A, d); P.h = height(A, d);
+    }
+
+    function pose(c) {
+      const o = get(c); if (o.frame === frame) return o;
+      track(o, c);
+      let back = 0, lat = c.lat;
+      if (o.step === steps && !c.parked) {
+        let ds = c.e === o.pe ? c.s - o.ps : c.dist - o.pd;
+        if (Math.abs(ds) > c.v * stepLen * 1.5 + 3) ds = 0;
+        back = (1 - alpha) * ds;
+        if (c.e === o.pe && Math.abs(c.lat - o.plat) < .5) lat = o.plat + (c.lat - o.plat) * alpha;
+      }
+      const s = c.s - back, len = c.k.len, axle = Math.min(len * .18, 2);
+      let ahead = c.r[c.i + 1];
+      if (ahead === undefined || E[ahead].a !== E[c.e].b || sim.atStop(c) && (c.mine || c.stops.length > 1)) ahead = -1;
+      point(o, c, s - axle, lat, ahead); const fx = P.x, fy = P.y, fh = P.h;
+      point(o, c, s - len + axle, lat, ahead);
+      const x = (fx + P.x) / 2, y = (fy + P.y) / 2, h = (fh + P.h) / 2;
+      let ang = Math.atan2(fy - P.y, fx - P.x);
+      // lean a little into a lane change
+      const gap = c.lane - c.lat, want = Math.sign(gap) * Math.min(1, Math.abs(gap) * 3) * Math.min(1, c.v / 4) * Math.atan(2.2 / Math.max(c.v, 9)) * .7;
+      const dt = o.frame === frame - 1 ? clamp(drawT - o.t, 0, 1) : 0;
+      o.lean = dt || o.frame === frame - 1 ? o.lean + clamp(want - o.lean, -dt * .5, dt * .5) : want;
+      ang -= o.lean; // a higher lane number is to the right of travel, which is a smaller offset
+      // ease out a jump that the engine really made
+      const odo = c.dist - back;
+      if (o.frame === frame - 1) {
+        const jx = o.rx - x, jy = o.ry - y, travel = Math.abs(odo - o.odo);
+        let ja = o.ra - ang; ja = Math.atan2(Math.sin(ja), Math.cos(ja));
+        if (Math.hypot(jx, jy) > travel * 1.8 + .6 && Math.hypot(jx, jy) < 30) {
+          const w = 1 - ease((drawT - o.bt) / BLEND);
+          o.ox = o.ox * w + jx; o.oy = o.oy * w + jy; o.oa = o.oa * w + ja; o.bt = drawT;
+        }
+      } else o.bt = -1e9;
+      o.rx = x; o.ry = y; o.ra = ang; o.odo = odo; o.t = drawT; o.frame = frame;
+      const u = (drawT - o.bt) / BLEND;
+      let px = x, py = y;
+      if (u < 1) {
+        const w = 1 - ease(u); px += o.ox * w; py += o.oy * w; ang += o.oa * w;
+        if (Math.abs(o.oa) > 2.5) { const bulge = Math.sin(Math.PI * clamp(u, 0, 1)) * 2.5; px += Math.cos(ang) * bulge; py += Math.sin(ang) * bulge; } // a U-turn goes round, not sideways
+      }
+      o.x = px; o.y = py; o.h = h; o.dx = Math.cos(ang); o.dy = Math.sin(ang);
+      return o;
+    }
+    return { before, frame: newFrame, pose, get alpha() { return alpha; } };
+  }
+  return { attach, chain, round, seg, setSeg };
+})();
+if (typeof window !== 'undefined') window.Smooth = Smooth;
+if (typeof module !== 'undefined') module.exports = Smooth;
+</script>
 <script>/* Render2: WebGL2 road map with a 2.5D oblique look for roads, plus a 2D canvas overlay for text.
    Car data per car: [x,y,h,dirx,diry,kind(0 car,1 auto,2 bus,3 truck,4 motorcycle),colorIndex,length], x,y = centre of the car.
    speedTint[e] is congestion: 0 free .. 1 jammed. */
 (function(){
 'use strict';
+const SM=typeof module!=='undefined'?require('./smooth.js'):window.Smooth;
 const LW=3.5;                       // lane width, m
 const LX=-0.45,LY=-1.35;              // screen shift (in metres) per metre of height
 const CH=384;                       // chunk size, m
@@ -2376,7 +2561,7 @@ class Render2{
   for(let i=0;i<nr;i++){const e=road[i],a=W.ea[e],b=W.eb[e],dx=W.nx[b]-W.nx[a],dy=W.ny[b]-W.ny[a],L=Math.hypot(dx,dy)||1;ux[i]=dx/L;uy[i]=dy/L;len[i]=L;
    for(const k of[0,1]){mit[i*4+k*2]=dy/L;mit[i*4+k*2+1]=-dx/L}}
   this.ux=ux;this.uy=uy;this.len=len;
-  const junctions=[],discs=[];
+  const junctions=[],discs=[],bends=[],cut=this.cut=new Float32Array(nr*2); // cut: length of a road end replaced by a rounded bend
   const out=arm=>{const i=arm>>1,s=arm&1?-1:1;return[ux[i]*s,uy[i]*s]};
   const endH=arm=>{const e=road[arm>>1];return arm&1?W.ez1[e]:W.ez0[e]};
   for(let v=0;v<N;v++){
@@ -2386,13 +2571,17 @@ class Render2{
     const p=arms[s],q=arms[s+1],[ax,ay]=out(p),[bx,by]=out(q);
     // direction of travel through the node: in along p (-a), out along q (b)
     const tx=bx-ax,ty=by-ay,tl=Math.hypot(tx,ty),cosHalf=tl/2;
+    const turn=Math.acos(clamp(-(ax*bx+ay*by),-1,1)),wp=hwR[p>>1],wq=hwR[q>>1];let bent=false;
+    if((turn>.03||Math.abs(wp-wq)>.1)&&turn<2.9){ // round it off
+     let T=(Math.max(wp,wq)+6)*Math.tan(turn/2);if(Math.abs(wp-wq)>.1)T=Math.max(T,8);
+     T=Math.min(T,len[p>>1]*.48,len[q>>1]*.48);cut[p]=cut[q]=T;bends.push(v,p,q);bent=true}
     if(cosHalf>.82){
      const mx=ty/tl/cosHalf,my=-tx/tl/cosHalf;
      // left normal of the travel direction; flip per road orientation
      const sp=(p&1)?1:-1,sq=(q&1)?-1:1;
      mit[(p>>1)*4+(p&1)*2]=mx*sp;mit[(p>>1)*4+(p&1)*2+1]=my*sp;
      mit[(q>>1)*4+(q&1)*2]=mx*sq;mit[(q>>1)*4+(q&1)*2+1]=my*sq;
-    }else discs.push(p,v);
+    }else if(!bent)discs.push(p,v);
     continue;
    }
    if(n>=3){
@@ -2447,6 +2636,10 @@ class Render2{
    jitem(v,h,g,0);
   }
   for(let k=0;k<discs.length;k+=2){const arm=discs[k],v=discs[k+1];jitem(v,endH(arm),GROUP[W.etier[road[arm>>1]]],1,arm)}
+  this.bendBin=new Map();
+  for(let k=0;k<bends.length;k+=3){const v=bends[k],p=bends[k+1],q=bends[k+2],h=endH(p),c=this._chunk(W.nx[v],W.ny[v]);
+   jch[layerOf(h)*4+Math.max(GROUP[W.etier[road[p>>1]]],GROUP[W.etier[road[q>>1]]])].push({c,v,h,kind:2,p,q});
+   let a=this.bendBin.get(c);if(!a)this.bendBin.set(c,a=[]);a.push({v,p,q,h,layer:layerOf(h)})}
   const pk=Array.from({length:NK},()=>[]);
   for(let c=0;c<nc;c++)for(let j=cnt[c];j<cnt[c+1];j++){const k=order[j];pk[plyr[k]*4+GROUP[W.etier[road[pr[k]]]]].push(k)}
   const main=new Buf(np*6+junctions.length*30+discs.length*16);
@@ -2458,7 +2651,7 @@ class Render2{
    for(let c=0;c<nc;c++){
     start[c]=main.n;
     while(ip<ps.length&&pch[ps[ip]]===c)this._ribbon(main,ps[ip++]);
-    while(ij<js.length&&js[ij].c===c){const it=js[ij++];it.kind===0?this._junction(main,it):this._disc(main,it)}
+    while(ij<js.length&&js[ij].c===c){const it=js[ij++];it.kind===0?this._junction(main,it):it.kind===1?this._disc(main,it):this._bend(main,it)}
    }
    start[nc]=main.n;
    this.ranges.push(start);
@@ -2490,22 +2683,96 @@ class Render2{
  _ribbon(B,k,col,hwExtra){
   const W=this.W,P=this._piece(k,this._tmp),e=P.e,r=W.erev[e],tier=col===undefined?W.etier[e]:col,hw=P.hw+(hwExtra||0);
   const L=tier*4+2,R=tier*4,r2=r<0?e:r;
-  const{x0,y0,x1,y1,h0,h1,m0x,m0y,m1x,m1y}=P;
+  let{x0,y0,x1,y1,h0,h1,m0x,m0y,m1x,m1y}=P;
+  // leave out the ends that a rounded bend draws
+  const i=P.i,lo=this.cut[i*2]/P.len,hi=1-this.cut[i*2+1]/P.len,a=Math.max(P.t0,lo),b=Math.min(P.t1,hi);
+  if(b<=a)return;
+  if(a>P.t0||b<P.t1){const f=(a-P.t0)/(P.t1-P.t0),g=(b-P.t0)/(P.t1-P.t0),X=x1-x0,Y=y1-y0,Z=h1-h0;
+   x1=x0+X*g;y1=y0+Y*g;h1=h0+Z*g;x0+=X*f;y0+=Y*f;h0+=Z*f;
+   if(lo>0&&a===lo){m0x=P.uy;m0y=-P.ux}if(hi<1&&b===hi){m1x=P.uy;m1y=-P.ux}}
   B.v(x0,y0,h0,m0x,m0y,hw,L,e,r2);B.v(x0,y0,h0,-m0x,-m0y,hw,R,e,r2);B.v(x1,y1,h1,m1x,m1y,hw,L,e,r2);
   B.v(x1,y1,h1,m1x,m1y,hw,L,e,r2);B.v(x0,y0,h0,-m0x,-m0y,hw,R,e,r2);B.v(x1,y1,h1,-m1x,-m1y,hw,R,e,r2);
  }
+ // asphalt of a junction: the arm ends, joined by rounded kerb corners
  _junction(B,it){
-  const W=this.W,v=it.v,x=W.nx[v],y=W.ny[v],pts=[];let tier=0,best=-1,wide=0;
+  const W=this.W,v=it.v,x=W.nx[v],y=W.ny[v],h=it.h,A=[];let tier=0,best=-1,wide=0;
   for(let k=this.armStart[v];k<this.armStart[v+1];k++)wide=Math.max(wide,this.hwR[this.arms[k]>>1]);
   for(let k=this.armStart[v];k<this.armStart[v+1];k++){
-   const arm=this.arms[k],i=arm>>1,s=arm&1?-1:1,e=this.road_[i],t=Math.min(this.len[i]*.5,Math.max(2,Math.min(this.trim[arm],wide*1.15+1))),hw=this.hwR[i];
+   const arm=this.arms[k],i=arm>>1,s=arm&1?-1:1,e=this.road_[i],ux=this.ux[i]*s,uy=this.uy[i]*s;
+   const t=Math.min(this.len[i]*.5,Math.max(2,Math.min(this.trim[arm],wide*1.15+1)));
    const rank=W.etier[e]===6?1.5:W.etier[e];if(rank>best){best=rank;tier=W.etier[e]}
-   const ux=this.ux[i]*s,uy=this.uy[i]*s,px=x+ux*t,py=y+uy*t,h=it.h;
-   for(const q of[1,-1]){const nx=uy*q,ny=-ux*q;pts.push([px+nx*hw,py+ny*hw,px,py,nx,ny,hw,h,e])}
+   A.push({ux,uy,t,max:this.len[i]*.49,hw:this.hwR[i],e,ang:Math.atan2(uy,ux),c:null});
   }
-  const H=hull(pts),m=tier*4+1;
-  for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],ea=a[8],eb=b[8];
-   B.v(x,y,it.h,0,0,0,m,ea,ea);B.v(a[2],a[3],a[7],a[4],a[5],a[6],m,ea,ea);B.v(b[2],b[3],b[7],b[4],b[5],b[6],m,eb,eb)}
+  A.sort((a,b)=>a.ang-b.ang);
+  const n=A.length;
+  for(let q=0;q<n;q++){ // the corner between arm a's left kerb and the next arm's right kerb
+   const a=A[q],b=A[(q+1)%n],gap=(b.ang-a.ang+6.28319)%6.28319;if(gap<.3||gap>2.85)continue;
+   const Dx=b.uy*b.hw+a.uy*a.hw,Dy=-b.ux*b.hw-a.ux*a.hw,cr=a.ux*b.uy-a.uy*b.ux; // where the two kerb lines meet
+   const s=(Dx*b.uy-Dy*b.ux)/cr,r=(Dx*a.uy-Dy*a.ux)/cr;
+   const R=Math.min(a.hw,b.hw)>5?8:6,k=Math.min(R/Math.tan(gap/2),14,a.max-s,b.max-r);if(!(k>.5))continue;
+   a.t=Math.max(a.t,s+k);b.t=Math.max(b.t,r+k);
+   a.c={s,r,k,X:x-a.uy*a.hw+a.ux*s,Y:y+a.ux*a.hw+a.uy*s};
+  }
+  const pts=[],m=tier*4+1;
+  const add=(px,py,nx,ny,hw,e)=>pts.push(px,py,nx,ny,hw,e);
+  for(let q=0;q<n;q++){
+   const a=A[q],b=A[(q+1)%n],lx=-a.uy,ly=a.ux;
+   add(x+a.ux*a.t-lx*a.hw,y+a.uy*a.t-ly*a.hw,-lx,-ly,a.hw,a.e);
+   add(x+a.ux*a.t+lx*a.hw,y+a.uy*a.t+ly*a.hw,lx,ly,a.hw,a.e);
+   const c=a.c;if(!c)continue;
+   const x0=c.X+a.ux*c.k,y0=c.Y+a.uy*c.k,x2=c.X+b.ux*c.k,y2=c.Y+b.uy*c.k;
+   for(let j=0;j<=8;j++){const u=j/8,w=1-u,hw=u<.5?a.hw:b.hw;
+    let tx=w*(c.X-x0)+u*(x2-c.X),ty=w*(c.Y-y0)+u*(y2-c.Y);const l=Math.hypot(tx,ty)||1;
+    add(w*w*x0+2*w*u*c.X+u*u*x2,w*w*y0+2*w*u*c.Y+u*u*y2,-ty/l,tx/l,hw,u<.5?a.e:b.e)}
+  }
+  // the outward normal of the corner curve is on the side of the kerb it starts from
+  for(let i=0,N=pts.length;i<N;i+=6){const j=(i+6)%N;
+   const P=o=>[pts[o]-pts[o+2]*pts[o+4],pts[o+1]-pts[o+3]*pts[o+4]],p=P(i),q=P(j),e=pts[i+5],f=pts[j+5];
+   B.v(x,y,h,0,0,0,m,e,e);B.v(p[0],p[1],h,pts[i+2],pts[i+3],pts[i+4],m,e,e);B.v(q[0],q[1],h,pts[j+2],pts[j+3],pts[j+4],m,f,f)}
+ }
+ // the curve of a bend: calls f(x,y,h,leftx,lefty,halfwidth,radius(+ turning left),distance,u) along it
+ _bendWalk(v,p,q,h,f){
+  const W=this.W,cut=this.cut[p],x=W.nx[v],y=W.ny[v],i=p>>1,j=q>>1,sp=p&1?-1:1,sq=q&1?-1:1;
+  const ax=this.ux[i]*sp,ay=this.uy[i]*sp,bx=this.ux[j]*sq,by=this.uy[j]*sq,wp=this.hwR[i],wq=this.hwR[j];
+  const end=(arm,T)=>{const e=this.road_[arm>>1],t=T/this.len[arm>>1];return arm&1?W.ez1[e]+(W.ez0[e]-W.ez1[e])*t:W.ez0[e]+(W.ez1[e]-W.ez0[e])*t};
+  const x0=x+ax*cut,y0=y+ay*cut,x2=x+bx*cut,y2=y+by*cut,h0=end(p,cut),h2=end(q,cut),n=Math.max(4,Math.min(14,Math.round(Math.acos(clamp(-(ax*bx+ay*by),-1,1))*9)+2));
+  let px=x0,py=y0,d=0;
+  for(let k=0;k<=n;k++){const u=k/n,w=1-u,X=w*w*x0+2*w*u*x+u*u*x2,Y=w*w*y0+2*w*u*y+u*u*y2;
+   const tx=2*w*(x-x0)+2*u*(x2-x),ty=2*w*(y-y0)+2*u*(y2-y),l=Math.hypot(tx,ty)||1,cr=tx*2*(y2-2*y+y0)-ty*2*(x2-2*x+x0);
+   d+=Math.hypot(X-px,Y-py);px=X;py=Y;
+   // left of travel on screen is (ty,-tx); the bend turns that way when cr is negative
+   f(X,Y,w*w*h0+2*w*u*h+u*u*h2,ty/l,-tx/l,wp+(wq-wp)*u,Math.abs(cr)>1e-6?-(l*l*l)/cr:1e9,d,u,k)}
+ }
+ _bend(B,it){
+  const W=this.W,p=it.p,q=it.q,ep=this.road_[p>>1],eq=this.road_[q>>1],rp=W.erev[ep]<0?ep:W.erev[ep],rq=W.erev[eq]<0?eq:W.erev[eq];
+  // along the curve, road p is travelled towards the node and road q away from it
+  const sides=[[p&1?ep:rp,p&1?rp:ep,W.etier[ep]],[q&1?rq:eq,q&1?eq:rq,W.etier[eq]]];
+  const prev=[0,0,0,0,0,0,0];
+  this._bendWalk(it.v,p,q,it.h,(x,y,h,lx,ly,hw,R,d,u,k)=>{
+   const L=R>0?Math.min(hw,Math.max(.2,R-.2)):hw,Rt=R<0?Math.min(hw,Math.max(.2,-R-.2)):hw;
+   if(k){const[a,b,t]=sides[u<=.5+1e-9?0:1],cl=t*4+2,cr=t*4,[X,Y,Z,mx,my,l0,r0]=prev;
+    B.v(X,Y,Z,mx,my,l0,cl,a,b);B.v(X,Y,Z,-mx,-my,r0,cr,a,b);B.v(x,y,h,lx,ly,L,cl,a,b);
+    B.v(x,y,h,lx,ly,L,cl,a,b);B.v(X,Y,Z,-mx,-my,r0,cr,a,b);B.v(x,y,h,-lx,-ly,Rt,cr,a,b)}
+   prev[0]=x;prev[1]=y;prev[2]=h;prev[3]=lx;prev[4]=ly;prev[5]=L;prev[6]=Rt});
+ }
+ _bendMarks(B,b){
+  const W=this.W,i=b.p>>1,j=b.q>>1,ep=this.road_[i],eq=this.road_[j],two=W.erev[ep]>=0,tier=Math.min(W.etier[ep],W.etier[eq]);
+  const wp=this.hwR[i],same=two===(W.erev[eq]>=0)&&Math.abs(wp-this.hwR[j])<.1,lines=[];
+  // [offset as a share of the half width, offset in metres, half width of the line, colour, dash]
+  if(same){
+   if(two){const n=Math.round(wp/LW);
+    if(n>=2)lines.push([0,0,.5,C_.median,0],[0,.62,.09,C_.centre,0],[0,-.62,.09,C_.centre,0]);else if(tier>0)lines.push([0,0,.09,C_.centre,7]);
+    for(let k=1;k<n;k++)lines.push([0,k*LW,.09,C_.mark,9],[0,-k*LW,.09,C_.mark,9])}
+   else{const n=Math.round(wp*2/LW);for(let k=1;k<n;k++)lines.push([0,-wp+k*LW,.09,C_.mark,9])}
+  }
+  if(tier>0)lines.push([1,-.35,.09,C_.mark,0],[-1,.35,.09,C_.mark,0]);
+  if(!lines.length)return;
+  const s0=b.p&1?this.len[i]-this.cut[b.p]:this.cut[b.p],dir=b.p&1?1:-1,pts=[];
+  this._bendWalk(b.v,b.p,b.q,b.h,(x,y,h,lx,ly,hw,R,d)=>pts.push([x,y,h,lx,ly,hw,R,s0+dir*d]));
+  for(const[share,m,w,col,dash]of lines){
+   const at=a=>{let o=share*a[5]+m;const R=a[6];if(R>0)o=Math.min(o,Math.max(0,R-.3));else o=Math.max(o,Math.min(0,R+.3));return[a[0]+a[3]*o,a[1]+a[4]*o]};
+   for(let k=1;k<pts.length;k++){const a=pts[k-1],c=pts[k],p=at(a),q=at(c);B.line(p[0],p[1],a[2],a[3],a[4],q[0],q[1],c[2],c[3],c[4],0,w,col,a[7],c[7],dash)}
+  }
  }
  _disc(B,it){
   const W=this.W,e=this.road_[it.arm>>1],x=W.nx[it.v],y=W.ny[it.v],hw=this.hwR[it.arm>>1],m=W.etier[e]*4+1,S=12;
@@ -2617,6 +2884,7 @@ class Render2{
   for(let q=this.binStart[c];q<this.binStart[c+1];q++){
    const k=this.bin[q];this._piece(k,P);this._marks(marks[this.plyr[k]],P);
   }
+  for(const b of this.bendBin.get(c)||[])this._bendMarks(marks[b.layer],b);
   this._ground(ground,c);
   const d={ground:this._mesh(ground),marks:marks.map(b=>b.n?this._mesh(b):null),verts:ground.n+marks.reduce((s,b)=>s+b.n,0)};
   this.chunks.set(c,d);this.chunkVerts+=d.verts;this.stats.chunksBuilt++;
@@ -2625,7 +2893,7 @@ class Render2{
  _marks(B,P){
   const W=this.W,i=P.i,e=P.e,L=P.len,two=W.erev[e]>=0,tier=W.etier[e];
   let a=P.t0*L,b=P.t1*L;
-  const ta=this.trim[i*2],tb=L-this.trim[i*2+1];
+  const ta=Math.max(this.trim[i*2],this.cut[i*2]),tb=L-Math.max(this.trim[i*2+1],this.cut[i*2+1]);
   const s0=Math.max(a,ta),s1=Math.min(b,tb);
   const at=s=>{const f=(s-a)/(b-a);return[P.x0+(P.x1-P.x0)*f,P.y0+(P.y1-P.y0)*f,P.h0+(P.h1-P.h0)*f]};
   if(s1-s0>.3){
@@ -2759,22 +3027,37 @@ class Render2{
   const W=this.W,out=[[],[],[],[]];
   const groups=[alts.flatMap(a=>Array.from(a)),Array.from(sel),Array.from(route)],cols=[8,30,7];
   const bufs=[0,1,2,3].map(()=>groups.map(()=>new Buf()));
-  groups.forEach((ids,g)=>{
-   for(const e of ids){
-    if(e<0||e>=W.E)continue;
-    const a=W.ea[e],b=W.eb[e],ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
-    const off=two?W.elanes[e]*LW/2:0,hw=two?Math.min(W.elanes[e]*LW*.5-.5,1.5):Math.min(W.elanes[e]*LW*.5-.6,1.5);
-    const lx=dy/L,ly=-dx/L,h0=W.ez0[e],h1=W.ez1[e],ts=[0,1];
-    if(h0!==h1)for(const c of CUTS){const t=(c-h0)/(h1-h0);if(t>0&&t<1)ts.push(t)}
-    ts.sort((a,b)=>a-b);
-    for(let k=1;k<ts.length;k++){
-     const t0=ts[k-1],t1=ts[k],B=bufs[layerOf(h0+(h1-h0)*(t0+t1)/2)][g],m=cols[g]*4;
-     const x0=ax+dx*t0+lx*off,y0=ay+dy*t0+ly*off,x1=ax+dx*t1+lx*off,y1=ay+dy*t1+ly*off,z0=h0+(h1-h0)*t0,z1=h0+(h1-h0)*t1;
-     B.v(x0,y0,z0,lx,ly,hw,m+2,-1,-1);B.v(x0,y0,z0,-lx,-ly,hw,m,-1,-1);B.v(x1,y1,z1,lx,ly,hw,m+2,-1,-1);
-     B.v(x1,y1,z1,lx,ly,hw,m+2,-1,-1);B.v(x0,y0,z0,-lx,-ly,hw,m,-1,-1);B.v(x1,y1,z1,-lx,-ly,hw,m,-1,-1);
-     for(const[t,x,y,z]of[[t0,x0,y0,z0],[t1,x1,y1,z1]])if(t===0||t===1)for(let i=0;i<10;i++){const p=i/10*6.28318,q=(i+1)/10*6.28318;
-      B.v(x,y,z,0,0,0,m+1,-1,-1);B.v(x,y,z,Math.cos(p),Math.sin(p),hw,m+1,-1,-1);B.v(x,y,z,Math.cos(q),Math.sin(q),hw,m+1,-1,-1)}
+  const lists=[alts,[Array.from(sel)],[Array.from(route)]];
+  const disc=(B,x,y,z,hw,m)=>{for(let i=0;i<12;i++){const p=i/12*6.28318,q=(i+1)/12*6.28318;B.v(x,y,z,0,0,0,m,-1,-1);B.v(x,y,z,Math.cos(p),Math.sin(p),hw,m,-1,-1);B.v(x,y,z,Math.cos(q),Math.sin(q),hw,m,-1,-1)}};
+  const ribbon=(g,segs,hw)=>{
+   const P=SM.chain(segs,6),m=cols[g]*4,Q=[];
+   // drop repeats, and split where the height crosses into another layer
+   for(let k=0;k<P.length;k+=3){const x=P[k],y=P[k+1],z=P[k+2],n=Q.length;
+    if(n){const X=Q[n-3],Y=Q[n-2],Z=Q[n-1];if(Math.hypot(x-X,y-Y)<.05)continue;
+     if(z!==Z){const ts=CUTS.map(c=>(c-Z)/(z-Z)).filter(t=>t>.001&&t<.999).sort((a,b)=>a-b);for(const t of ts)Q.push(X+(x-X)*t,Y+(y-Y)*t,Z+(z-Z)*t)}}
+    Q.push(x,y,z)}
+   const n=Q.length/3;if(n<2)return;
+   const nx=new Float32Array(n-1),ny=new Float32Array(n-1);
+   for(let k=0;k<n-1;k++){const dx=Q[k*3+3]-Q[k*3],dy=Q[k*3+4]-Q[k*3+1],l=Math.hypot(dx,dy)||1;nx[k]=dy/l;ny[k]=-dx/l}
+   const mitre=(k,j)=>{const o=j<0||j>n-2?k:j,x=nx[k]+nx[o],y=ny[k]+ny[o],d=(x*nx[k]+y*ny[k])||1;return d<.9?[nx[k],ny[k]]:[x/d,y/d]};
+   for(let k=0;k<n-1;k++){
+    const i=k*3,x0=Q[i],y0=Q[i+1],z0=Q[i+2],x1=Q[i+3],y1=Q[i+4],z1=Q[i+5],B=bufs[layerOf((z0+z1)/2)][g],[ax,ay]=mitre(k,k-1),[bx,by]=mitre(k,k+1);
+    B.v(x0,y0,z0,ax,ay,hw,m+2,-1,-1);B.v(x0,y0,z0,-ax,-ay,hw,m,-1,-1);B.v(x1,y1,z1,bx,by,hw,m+2,-1,-1);
+    B.v(x1,y1,z1,bx,by,hw,m+2,-1,-1);B.v(x0,y0,z0,-ax,-ay,hw,m,-1,-1);B.v(x1,y1,z1,-bx,-by,hw,m,-1,-1);
+   }
+   for(const k of[0,n-1])disc(bufs[layerOf(Q[k*3+2])][g],Q[k*3],Q[k*3+1],Q[k*3+2],hw,m+1);
+  };
+  lists.forEach((list,g)=>{
+   for(const ids of list){
+    let segs=[],hw=1.5,last=-1;
+    for(const e of ids){
+     if(e<0||e>=W.E)continue;
+     const a=W.ea[e],b=W.eb[e],ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
+     const off=two?W.elanes[e]*LW/2:0,w=two?Math.min(W.elanes[e]*LW*.5-.5,1.5):Math.min(W.elanes[e]*LW*.5-.6,1.5);
+     if(segs.length&&last!==a){ribbon(g,segs,hw);segs=[];hw=1.5}
+     segs.push(SM.setSeg(SM.seg(),ax,ay,dx/L,dy/L,L,W.ez0[e],W.ez1[e],off));hw=Math.min(hw,w);last=b;
     }
+    if(segs.length)ribbon(g,segs,hw);
    }
   });
   for(let l=0;l<4;l++)out[l]=bufs[l].map(b=>b.n?this._mesh(b,this.gl.DYNAMIC_DRAW):null);
@@ -8704,6 +8987,7 @@ function watch(t){
 
 /* ---------- vehicles to draw ---------- */
 const cars={n:0,data:new Float32Array(8*4096)},refs=[],faded=[];
+const SM=Smooth.attach(H); // where to draw detailed vehicles (smooth.js)
 function push(x,y,z,dx,dy,k,col,len,m,c){let i=cars.n*8;if(i+8>cars.data.length){const t=new Float32Array(cars.data.length*2);t.set(cars.data);cars.data=t}const d=cars.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=dx;d[i+4]=dy;d[i+5]=k;d[i+6]=col;d[i+7]=len;const r=refs[cars.n]||(refs[cars.n]={});r.m=m;r.c=c;cars.n++}
 let gEdge=0,gCar=0,gLen=1,gLanes=1,keys=Object.keys(VEH);
 const gather=(car,p)=>{const lane=gCar++%gLanes,shown=!filtering()||chosen.has(classOfM(car))||isFocus(car);if(!shown&&!fade)return;
@@ -8714,10 +8998,11 @@ function collect(){
  cars.n=0;faded.length=0;keys=Object.keys(VEH);
  if(cam.z<=.25)return;
  for(const e of visible(30)){if(!meso.onEdge[e])continue;gEdge=e;gCar=0;gLen=W.eL[e]||1;gLanes=W.elanes[e];meso.forEachOnEdge(e,gather)}
- for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const own=c.mine||isFocus(c.m,c),p=sim.pos(c),L=c.k.len,x=p.x-p.dx*L/2,y=p.y-p.dy*L/2;
+ for(const c of sim.cars){if(c.parked||c.mine&&cam.z<1.6)continue;const own=c.mine||isFocus(c.m,c),p=SM.pose(c),L=c.k.len,x=p.x,y=p.y;
   if(!own&&filtering()&&!chosen.has(classOfCar(c))){if(fade)faded.push(x,y,p.h);continue}
   push(x,y,p.h,p.dx,p.dy,Math.max(0,keys.indexOf(c.kind)),c.mine?1:c.dead?2:c.id&7,L,c.m>=0?c.m:-1,c)}
 }
+function drawnFocus(){const p=focusPos();return p&&focus.c&&!focus.c.parked?SM.pose(focus.c):p}
 function vehicleAt(sx,sy,r){let best=null,bd=r*r;const d=cars.data;
  if(cam.z>.25)for(let i=0;i<cars.n;i++){const q=R.toScreen(d[i*8],d[i*8+1],d[i*8+2]),m=(q.x-sx)**2+(q.y-sy)**2;if(m<bd){bd=m;best={m:refs[i].m,c:refs[i].c}}}
  return best}
@@ -8784,7 +9069,7 @@ function drawState(t){
  const s=planning?stops:me?[stops[0],...me.stops]:stops;
  const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:i===0?'from':i===s.length-1?'to':'stop'}));
  let bubble;const f=focus&&focus.c;
- if(f&&!f.parked&&!focus.gone&&cam.z>.12&&sim.cfg.hear){const p=sim.pos(f),links=[],d2=o=>(o.x-f.x)**2+(o.y-f.y)**2;for(const o of sim.bubble(f).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=sim.pos(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}
+ if(f&&!f.parked&&!focus.gone&&cam.z>.12&&sim.cfg.hear){const p=SM.pose(f),links=[],d2=o=>(o.x-f.x)**2+(o.y-f.y)**2;for(const o of sim.bubble(f).sort((a,b)=>d2(a)-d2(b)).slice(0,16)){const q=SM.pose(o);links.push(q.x,q.y,q.h)}bubble={x:p.x,y:p.y,h:p.h,r:sim.cfg.hear,links}}
  return{cam,cars,clusters,markers,bubble,
   route:f&&f!==me?f.r.slice(f.i):me?me.r.slice(me.i):planning&&routes[sel]?routes[sel].r:[],
   alts:planning?routes.filter((r,i)=>i!==sel).map(r=>r.r):[],
@@ -8808,11 +9093,11 @@ function draw(t){
  if(sim.cfg.junction!=='agree'&&cam.z>.3){g.fillStyle=sim.cfg.junction==='box'?(dark?'#5c94ff':'#1558e0'):'#b3261e';
   const seen=new Set();for(const e of visible(10,1500)){const i=W.eb[e],n=V.nodes[i];if(seen.has(i))continue;seen.add(i);if(sim.cfg.junction==='box'?n.deg>2:n.sig){const q=R.toScreen(n.x,n.y,V.edges[e].z1),r=cam.z<1?2.5:4;g.fillRect(q.x-r,q.y-r,r*2,r*2)}}}
  const ring=(x,y,len,col)=>{const r=Math.max(16,len*cam.z*.65);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(x,y,r+2.5,0,7);g.stroke()};
- const mine=me&&sim.pos(me);
- if(me){const q=R.toScreen(mine.x-mine.dx*me.k.len/2,mine.y-mine.dy*me.k.len/2,mine.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
+ const mine=me&&SM.pose(me);
+ if(me){const q=R.toScreen(mine.x,mine.y,mine.h),col=me.dead?'#b3261e':dark?'#5c94ff':'#1558e0';
   if(cam.z<1.6){g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(mine.dy,mine.dx));g.fillStyle='#fff';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,11.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-4,-5);g.lineTo(-2,0);g.lineTo(-4,5);g.fill();g.restore()}
   else ring(q.x,q.y,me.k.len,col)}
- if(!RP&&focus&&!isOwn(focus)&&!focus.gone){const p=focusPos();if(p){const q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);ring(q.x,q.y,5,'#e8710a')}}
+ if(!RP&&focus&&!isOwn(focus)&&!focus.gone){const p=drawnFocus();if(p){const q=focus.c?R.toScreen(p.x,p.y,p.h):R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);ring(q.x,q.y,5,'#e8710a')}}
  drawMs=drawMs*.9+(now()-t1)*.1;
 }
 
@@ -9382,7 +9667,7 @@ function levelDraw(g){
   else{const q=R.toScreen(roadSel.x,roadSel.y);g.strokeStyle='#e8710a';g.lineWidth=6;g.globalAlpha=.9;g.beginPath();g.arc(q.x,q.y,Math.max(18,16*cam.z),0,7);g.stroke()}
   g.globalAlpha=1}
  if(tab==='city'&&citySel!=='all'){const c=W.cities[citySel],q=R.toScreen(c.x,c.y);g.strokeStyle='#e8710a';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.arc(q.x,q.y,c.r*cam.z,0,7);g.stroke();g.setLineDash([])}
- if(tab==='bubble'&&cam.z>.25)for(const m of bub.members){const p=sim.pos(m.o),q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);g.lineWidth=2.5;g.strokeStyle=m.heard?'#0ca30c':'#d03b3b';g.setLineDash(m.heard?[]:[3,3]);g.beginPath();g.arc(q.x,q.y,Math.max(7,cam.z*3),0,7);g.stroke();g.setLineDash([])}}
+ if(tab==='bubble'&&cam.z>.25)for(const m of bub.members){const p=SM.pose(m.o),q=R.toScreen(p.x,p.y,p.h);g.lineWidth=2.5;g.strokeStyle=m.heard?'#0ca30c':'#d03b3b';g.setLineDash(m.heard?[]:[3,3]);g.beginPath();g.arc(q.x,q.y,Math.max(7,cam.z*3),0,7);g.stroke();g.setLineDash([])}}
 
 /* ---------- driving by hand, people crossing, and being a pedestrian yourself. Runs inside the page script, after console.js. ---------- */
 // driving
@@ -9445,7 +9730,7 @@ function drawPeople(g){
  PE.each((x,y,h_,st,dx,dy,id)=>{if(!inView(x,y,5))return;const q=R.toScreen(x,y,h_);figure(g,q.x,q.y,s,id,st==='wait'?0:t+id,false)});
  // people at bus stops, and the vehicles that hold back for someone crossing
  for(const p of T.stops){if(!(p.wait>=1)||!inView(p.x,p.y,20)||T.lines[p.line].mode==='metro')continue;const n=Math.min(8,Math.round(p.wait));for(let i=0;i<n;i++){const q=R.toScreen(p.x+(i%4-1.5)*1.1,p.y+(i>3?1.2:0));figure(g,q.x,q.y,s,p.id+i*3,0,false)}}
- if(cam.z>1.8)for(const c of sim.cars){if(!c.pg||c.parked||c.v>7)continue;const p=sim.pos(c);if(!inView(p.x,p.y,5))continue;const q=R.toScreen(p.x-p.dx*c.k.len/2,p.y-p.dy*c.k.len/2,p.h),r=clamp(cam.z*1.5,7,11);
+ if(cam.z>1.8)for(const c of sim.cars){if(!c.pg||c.parked||c.v>7)continue;const p=SM.pose(c);if(!inView(p.x,p.y,5))continue;const q=R.toScreen(p.x,p.y,p.h),r=clamp(cam.z*1.5,7,11);
   g.fillStyle=c.pt0?'#0b5a3a':'#1558e0';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(q.x,q.y-r*1.2,r,0,7);g.fill();g.stroke();
   if(c.pt0){g.beginPath();g.arc(q.x,q.y-r*.95,r*.3,-2.4,-.7);g.moveTo(q.x-r*.52,q.y-r*1.5);g.arc(q.x,q.y-r*.95,r*.72,-2.4,-.75);g.stroke()}else figure(g,q.x,q.y-r*.62,r*1.15,2,1.4,false)}}
 LAYERS.push({id:'people',name:'People on foot',on:true,draw:drawPeople});buildLayers();
@@ -9459,7 +9744,7 @@ const plansClick=$('rplans').onclick;$('rplans').onclick=e=>{const had=journey;p
 $('rwatch').onclick=()=>{if(journeyLive())showMe();else{const r=rideRef();if(r)setFocus(r)}};$('footme').onclick=showMe;
 // the piece of a line between two of its stops
 function rideLine(l){const L_=T.lines[l.line],geo=T.geometry(L_),pts=geo[l.mode==='metro'?0:l.from.dir]||geo[0],at=s=>{let b=0,m=1e18;pts.forEach((p,i)=>{const d=(p[0]-s.x)**2+(p[1]-s.y)**2;if(d<m){m=d;b=i}});return b},a=at(l.from),b=at(l.to);const cut=a<=b?pts.slice(a,b+1):pts.slice(b,a+1).reverse();return[[l.from.x,l.from.y],...cut,[l.to.x,l.to.y]]}
-function buildLegs(){const c=journey.choice;if(legKey===c)return;legKey=c;let at={x:V.nodes[c.fromNode].x,y:V.nodes[c.fromNode].y};legLines=c.legs.map(l=>{if(l.mode==='walk'){const to=l.to?{x:l.to.x,y:l.to.y}:{x:V.nodes[l.toNode].x,y:V.nodes[l.toNode].y},p=T.footpath(at,to).pts.map(p=>[p.x,p.y]);at=to;return{walk:true,p}}at={x:l.to.x,y:l.to.y};return{color:l.color,p:rideLine(l)}});
+function buildLegs(){const c=journey.choice;if(legKey===c)return;legKey=c;let at={x:V.nodes[c.fromNode].x,y:V.nodes[c.fromNode].y};legLines=c.legs.map(l=>{if(l.mode==='walk'){const to=l.to?{x:l.to.x,y:l.to.y}:{x:V.nodes[l.toNode].x,y:V.nodes[l.toNode].y},p=T.footpath(at,to).pts.map(p=>[p.x,p.y]);at=to;return{walk:true,p:Smooth.round(p,6)}}at={x:l.to.x,y:l.to.y};return{color:l.color,p:Smooth.round(rideLine(l),10)}});
  $('footsteps').innerHTML=c.legs.map(l=>`<i style="flex:${Math.max(.6,Math.sqrt((l.time+(l.wait||0))/60)).toFixed(2)};--c:${l.mode==='walk'?'#e8710a':l.color}"></i>`).join('')}
 function endSkip(){if(!skip)return;const p=skip.speed;skip=null;sp(p);$('footskip').textContent='Skip ahead'}
 $('footskip').onclick=()=>{if(skip)return endSkip();if(!journeyLive())return;skip={key:journey.state+journey.index,speed};sp(20);if(paused)$('pause').click();$('footskip').textContent='Stop skipping'};
@@ -9485,8 +9770,10 @@ const viewShift=()=>!$('hud').hidden?($('hud').offsetHeight)*.45:!$('foot').hidd
 let streetAt=0;
 function streetTick(t){if(DR.active)wheel();if(t-streetAt<250)return;streetAt=t;contPanel();footPanel();if(tab==='city')pedPanel();PE.watch=focus&&focus.c}
 function streetDraw(g){if(!DR.active)return;const c=sim.me,k=c&&c.r[c.i+1];if(k===undefined)return; // the way you are about to take
- const f=V.edges[k],e=V.edges[c.e],a=V.nodes[f.a],x0=a.x-e.dx*18,y0=a.y-e.dy*18,L_=Math.min(26,f.L*.6),lat=x=>x.rev<0?0:x.lanes*1.75,p=R.toScreen(x0+e.dy*lat(e),y0-e.dx*lat(e),f.z0),m=R.toScreen(a.x+f.dy*lat(f),a.y-f.dx*lat(f),f.z0),q=R.toScreen(a.x+f.dx*L_+f.dy*lat(f),a.y+f.dy*L_-f.dx*lat(f),f.z0),s=DR.status();
- g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(p.x,p.y);g.quadraticCurveTo(m.x,m.y,q.x,q.y);g.stroke();const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke();g.globalAlpha=1}
+ const seg=(id,lat)=>{const x=V.edges[id],a=V.nodes[x.a],l=Math.min(lat,x.lanes-1);return Smooth.setSeg(Smooth.seg(),a.x,a.y,x.dx,x.dy,x.L,x.z0,x.z1,x.rev<0?((x.lanes-1)/2-l)*3.5:(x.lanes-1-l+.5)*3.5)};
+ const e=V.edges[c.e],f=V.edges[k],pts=Smooth.chain([seg(c.e,c.lat),seg(k,c.lat)],5,Math.max(0,e.L-22),Math.min(30,f.L*.7)),n=pts.length,s=DR.status();
+ g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();let q,m;for(let i=0;i<n;i+=3){m=q;q=R.toScreen(pts[i],pts[i+1],pts[i+2]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke();
+ if(m){const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke()}g.globalAlpha=1}
 wheelText();
 
 /* ---------- the clock ---------- */
@@ -9501,17 +9788,19 @@ function frame(){
   acc+=ms/1000*speed;
   // about 8 ms of simulation per 60 fps frame; slower machines get a matching share of each longer frame
   bank=Math.min(bank+8*clamp(ms,16.7,50)/16.7,30);
-  while(acc>=st-1e-9&&bank>0){const t0=now();H.step(st);
+  while(acc>=st-1e-9&&bank>0){const t0=now();SM.before();H.step(st);
    for(const c of sim.cars)if(!c.parked){dist+=c.v*st;secs+=st}
    if((sim.me||K.spectated)&&sim.t-lastFollow>=1)follower();
    const d=now()-t0;bank-=d;used+=d;acc-=st;rs+=st;dirty=true}
-  if(acc>=st)acc=0; // cannot keep up: run slower instead of falling behind
+  let part=acc/st;if(acc>=st){acc=0;part=1} // cannot keep up: run slower instead of falling behind
+  SM.frame(part,st);if(cam.z>.8&&sim.cars.length)dirty=true; // vehicles move on every frame, not only on every step
   rw+=ms/1000;
   if(rw>=2){real=rs/rw;rw=rs=0;const slow=real<speed*.9;$('rate').hidden=!slow;if(slow)$('rate').firstChild.textContent=speed+'× asked, '+(real<10?real.toFixed(1):Math.round(real))+'× real'}
  }
+ else SM.frame(SM.alpha);
  simMs=simMs*.95+used*.05;
  watch(t);
- streetTick(t);const fp=!RP&&follow&&(personPos()||focusPos());if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y+viewShift()/cam.z-cam.y)*k;if(!paused)dirty=true}
+ streetTick(t);const fp=!RP&&follow&&(personPos()||drawnFocus());if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y+viewShift()/cam.z-cam.y)*k;if(!paused)dirty=true}
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
  if(t-hudAt>300){hudAt=t;updatePanels();chips();levelAlways()}
  requestAnimationFrame(frame)}

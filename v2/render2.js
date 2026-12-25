@@ -3,6 +3,7 @@
    speedTint[e] is congestion: 0 free .. 1 jammed. */
 (function(){
 'use strict';
+const SM=typeof module!=='undefined'?require('./smooth.js'):window.Smooth;
 const LW=3.5;                       // lane width, m
 const LX=-0.45,LY=-1.35;              // screen shift (in metres) per metre of height
 const CH=384;                       // chunk size, m
@@ -318,7 +319,7 @@ class Render2{
   for(let i=0;i<nr;i++){const e=road[i],a=W.ea[e],b=W.eb[e],dx=W.nx[b]-W.nx[a],dy=W.ny[b]-W.ny[a],L=Math.hypot(dx,dy)||1;ux[i]=dx/L;uy[i]=dy/L;len[i]=L;
    for(const k of[0,1]){mit[i*4+k*2]=dy/L;mit[i*4+k*2+1]=-dx/L}}
   this.ux=ux;this.uy=uy;this.len=len;
-  const junctions=[],discs=[];
+  const junctions=[],discs=[],bends=[],cut=this.cut=new Float32Array(nr*2); // cut: length of a road end replaced by a rounded bend
   const out=arm=>{const i=arm>>1,s=arm&1?-1:1;return[ux[i]*s,uy[i]*s]};
   const endH=arm=>{const e=road[arm>>1];return arm&1?W.ez1[e]:W.ez0[e]};
   for(let v=0;v<N;v++){
@@ -328,13 +329,17 @@ class Render2{
     const p=arms[s],q=arms[s+1],[ax,ay]=out(p),[bx,by]=out(q);
     // direction of travel through the node: in along p (-a), out along q (b)
     const tx=bx-ax,ty=by-ay,tl=Math.hypot(tx,ty),cosHalf=tl/2;
+    const turn=Math.acos(clamp(-(ax*bx+ay*by),-1,1)),wp=hwR[p>>1],wq=hwR[q>>1];let bent=false;
+    if((turn>.03||Math.abs(wp-wq)>.1)&&turn<2.9){ // round it off
+     let T=(Math.max(wp,wq)+6)*Math.tan(turn/2);if(Math.abs(wp-wq)>.1)T=Math.max(T,8);
+     T=Math.min(T,len[p>>1]*.48,len[q>>1]*.48);cut[p]=cut[q]=T;bends.push(v,p,q);bent=true}
     if(cosHalf>.82){
      const mx=ty/tl/cosHalf,my=-tx/tl/cosHalf;
      // left normal of the travel direction; flip per road orientation
      const sp=(p&1)?1:-1,sq=(q&1)?-1:1;
      mit[(p>>1)*4+(p&1)*2]=mx*sp;mit[(p>>1)*4+(p&1)*2+1]=my*sp;
      mit[(q>>1)*4+(q&1)*2]=mx*sq;mit[(q>>1)*4+(q&1)*2+1]=my*sq;
-    }else discs.push(p,v);
+    }else if(!bent)discs.push(p,v);
     continue;
    }
    if(n>=3){
@@ -389,6 +394,10 @@ class Render2{
    jitem(v,h,g,0);
   }
   for(let k=0;k<discs.length;k+=2){const arm=discs[k],v=discs[k+1];jitem(v,endH(arm),GROUP[W.etier[road[arm>>1]]],1,arm)}
+  this.bendBin=new Map();
+  for(let k=0;k<bends.length;k+=3){const v=bends[k],p=bends[k+1],q=bends[k+2],h=endH(p),c=this._chunk(W.nx[v],W.ny[v]);
+   jch[layerOf(h)*4+Math.max(GROUP[W.etier[road[p>>1]]],GROUP[W.etier[road[q>>1]]])].push({c,v,h,kind:2,p,q});
+   let a=this.bendBin.get(c);if(!a)this.bendBin.set(c,a=[]);a.push({v,p,q,h,layer:layerOf(h)})}
   const pk=Array.from({length:NK},()=>[]);
   for(let c=0;c<nc;c++)for(let j=cnt[c];j<cnt[c+1];j++){const k=order[j];pk[plyr[k]*4+GROUP[W.etier[road[pr[k]]]]].push(k)}
   const main=new Buf(np*6+junctions.length*30+discs.length*16);
@@ -400,7 +409,7 @@ class Render2{
    for(let c=0;c<nc;c++){
     start[c]=main.n;
     while(ip<ps.length&&pch[ps[ip]]===c)this._ribbon(main,ps[ip++]);
-    while(ij<js.length&&js[ij].c===c){const it=js[ij++];it.kind===0?this._junction(main,it):this._disc(main,it)}
+    while(ij<js.length&&js[ij].c===c){const it=js[ij++];it.kind===0?this._junction(main,it):it.kind===1?this._disc(main,it):this._bend(main,it)}
    }
    start[nc]=main.n;
    this.ranges.push(start);
@@ -432,22 +441,96 @@ class Render2{
  _ribbon(B,k,col,hwExtra){
   const W=this.W,P=this._piece(k,this._tmp),e=P.e,r=W.erev[e],tier=col===undefined?W.etier[e]:col,hw=P.hw+(hwExtra||0);
   const L=tier*4+2,R=tier*4,r2=r<0?e:r;
-  const{x0,y0,x1,y1,h0,h1,m0x,m0y,m1x,m1y}=P;
+  let{x0,y0,x1,y1,h0,h1,m0x,m0y,m1x,m1y}=P;
+  // leave out the ends that a rounded bend draws
+  const i=P.i,lo=this.cut[i*2]/P.len,hi=1-this.cut[i*2+1]/P.len,a=Math.max(P.t0,lo),b=Math.min(P.t1,hi);
+  if(b<=a)return;
+  if(a>P.t0||b<P.t1){const f=(a-P.t0)/(P.t1-P.t0),g=(b-P.t0)/(P.t1-P.t0),X=x1-x0,Y=y1-y0,Z=h1-h0;
+   x1=x0+X*g;y1=y0+Y*g;h1=h0+Z*g;x0+=X*f;y0+=Y*f;h0+=Z*f;
+   if(lo>0&&a===lo){m0x=P.uy;m0y=-P.ux}if(hi<1&&b===hi){m1x=P.uy;m1y=-P.ux}}
   B.v(x0,y0,h0,m0x,m0y,hw,L,e,r2);B.v(x0,y0,h0,-m0x,-m0y,hw,R,e,r2);B.v(x1,y1,h1,m1x,m1y,hw,L,e,r2);
   B.v(x1,y1,h1,m1x,m1y,hw,L,e,r2);B.v(x0,y0,h0,-m0x,-m0y,hw,R,e,r2);B.v(x1,y1,h1,-m1x,-m1y,hw,R,e,r2);
  }
+ // asphalt of a junction: the arm ends, joined by rounded kerb corners
  _junction(B,it){
-  const W=this.W,v=it.v,x=W.nx[v],y=W.ny[v],pts=[];let tier=0,best=-1,wide=0;
+  const W=this.W,v=it.v,x=W.nx[v],y=W.ny[v],h=it.h,A=[];let tier=0,best=-1,wide=0;
   for(let k=this.armStart[v];k<this.armStart[v+1];k++)wide=Math.max(wide,this.hwR[this.arms[k]>>1]);
   for(let k=this.armStart[v];k<this.armStart[v+1];k++){
-   const arm=this.arms[k],i=arm>>1,s=arm&1?-1:1,e=this.road_[i],t=Math.min(this.len[i]*.5,Math.max(2,Math.min(this.trim[arm],wide*1.15+1))),hw=this.hwR[i];
+   const arm=this.arms[k],i=arm>>1,s=arm&1?-1:1,e=this.road_[i],ux=this.ux[i]*s,uy=this.uy[i]*s;
+   const t=Math.min(this.len[i]*.5,Math.max(2,Math.min(this.trim[arm],wide*1.15+1)));
    const rank=W.etier[e]===6?1.5:W.etier[e];if(rank>best){best=rank;tier=W.etier[e]}
-   const ux=this.ux[i]*s,uy=this.uy[i]*s,px=x+ux*t,py=y+uy*t,h=it.h;
-   for(const q of[1,-1]){const nx=uy*q,ny=-ux*q;pts.push([px+nx*hw,py+ny*hw,px,py,nx,ny,hw,h,e])}
+   A.push({ux,uy,t,max:this.len[i]*.49,hw:this.hwR[i],e,ang:Math.atan2(uy,ux),c:null});
   }
-  const H=hull(pts),m=tier*4+1;
-  for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],ea=a[8],eb=b[8];
-   B.v(x,y,it.h,0,0,0,m,ea,ea);B.v(a[2],a[3],a[7],a[4],a[5],a[6],m,ea,ea);B.v(b[2],b[3],b[7],b[4],b[5],b[6],m,eb,eb)}
+  A.sort((a,b)=>a.ang-b.ang);
+  const n=A.length;
+  for(let q=0;q<n;q++){ // the corner between arm a's left kerb and the next arm's right kerb
+   const a=A[q],b=A[(q+1)%n],gap=(b.ang-a.ang+6.28319)%6.28319;if(gap<.3||gap>2.85)continue;
+   const Dx=b.uy*b.hw+a.uy*a.hw,Dy=-b.ux*b.hw-a.ux*a.hw,cr=a.ux*b.uy-a.uy*b.ux; // where the two kerb lines meet
+   const s=(Dx*b.uy-Dy*b.ux)/cr,r=(Dx*a.uy-Dy*a.ux)/cr;
+   const R=Math.min(a.hw,b.hw)>5?8:6,k=Math.min(R/Math.tan(gap/2),14,a.max-s,b.max-r);if(!(k>.5))continue;
+   a.t=Math.max(a.t,s+k);b.t=Math.max(b.t,r+k);
+   a.c={s,r,k,X:x-a.uy*a.hw+a.ux*s,Y:y+a.ux*a.hw+a.uy*s};
+  }
+  const pts=[],m=tier*4+1;
+  const add=(px,py,nx,ny,hw,e)=>pts.push(px,py,nx,ny,hw,e);
+  for(let q=0;q<n;q++){
+   const a=A[q],b=A[(q+1)%n],lx=-a.uy,ly=a.ux;
+   add(x+a.ux*a.t-lx*a.hw,y+a.uy*a.t-ly*a.hw,-lx,-ly,a.hw,a.e);
+   add(x+a.ux*a.t+lx*a.hw,y+a.uy*a.t+ly*a.hw,lx,ly,a.hw,a.e);
+   const c=a.c;if(!c)continue;
+   const x0=c.X+a.ux*c.k,y0=c.Y+a.uy*c.k,x2=c.X+b.ux*c.k,y2=c.Y+b.uy*c.k;
+   for(let j=0;j<=8;j++){const u=j/8,w=1-u,hw=u<.5?a.hw:b.hw;
+    let tx=w*(c.X-x0)+u*(x2-c.X),ty=w*(c.Y-y0)+u*(y2-c.Y);const l=Math.hypot(tx,ty)||1;
+    add(w*w*x0+2*w*u*c.X+u*u*x2,w*w*y0+2*w*u*c.Y+u*u*y2,-ty/l,tx/l,hw,u<.5?a.e:b.e)}
+  }
+  // the outward normal of the corner curve is on the side of the kerb it starts from
+  for(let i=0,N=pts.length;i<N;i+=6){const j=(i+6)%N;
+   const P=o=>[pts[o]-pts[o+2]*pts[o+4],pts[o+1]-pts[o+3]*pts[o+4]],p=P(i),q=P(j),e=pts[i+5],f=pts[j+5];
+   B.v(x,y,h,0,0,0,m,e,e);B.v(p[0],p[1],h,pts[i+2],pts[i+3],pts[i+4],m,e,e);B.v(q[0],q[1],h,pts[j+2],pts[j+3],pts[j+4],m,f,f)}
+ }
+ // the curve of a bend: calls f(x,y,h,leftx,lefty,halfwidth,radius(+ turning left),distance,u) along it
+ _bendWalk(v,p,q,h,f){
+  const W=this.W,cut=this.cut[p],x=W.nx[v],y=W.ny[v],i=p>>1,j=q>>1,sp=p&1?-1:1,sq=q&1?-1:1;
+  const ax=this.ux[i]*sp,ay=this.uy[i]*sp,bx=this.ux[j]*sq,by=this.uy[j]*sq,wp=this.hwR[i],wq=this.hwR[j];
+  const end=(arm,T)=>{const e=this.road_[arm>>1],t=T/this.len[arm>>1];return arm&1?W.ez1[e]+(W.ez0[e]-W.ez1[e])*t:W.ez0[e]+(W.ez1[e]-W.ez0[e])*t};
+  const x0=x+ax*cut,y0=y+ay*cut,x2=x+bx*cut,y2=y+by*cut,h0=end(p,cut),h2=end(q,cut),n=Math.max(4,Math.min(14,Math.round(Math.acos(clamp(-(ax*bx+ay*by),-1,1))*9)+2));
+  let px=x0,py=y0,d=0;
+  for(let k=0;k<=n;k++){const u=k/n,w=1-u,X=w*w*x0+2*w*u*x+u*u*x2,Y=w*w*y0+2*w*u*y+u*u*y2;
+   const tx=2*w*(x-x0)+2*u*(x2-x),ty=2*w*(y-y0)+2*u*(y2-y),l=Math.hypot(tx,ty)||1,cr=tx*2*(y2-2*y+y0)-ty*2*(x2-2*x+x0);
+   d+=Math.hypot(X-px,Y-py);px=X;py=Y;
+   // left of travel on screen is (ty,-tx); the bend turns that way when cr is negative
+   f(X,Y,w*w*h0+2*w*u*h+u*u*h2,ty/l,-tx/l,wp+(wq-wp)*u,Math.abs(cr)>1e-6?-(l*l*l)/cr:1e9,d,u,k)}
+ }
+ _bend(B,it){
+  const W=this.W,p=it.p,q=it.q,ep=this.road_[p>>1],eq=this.road_[q>>1],rp=W.erev[ep]<0?ep:W.erev[ep],rq=W.erev[eq]<0?eq:W.erev[eq];
+  // along the curve, road p is travelled towards the node and road q away from it
+  const sides=[[p&1?ep:rp,p&1?rp:ep,W.etier[ep]],[q&1?rq:eq,q&1?eq:rq,W.etier[eq]]];
+  const prev=[0,0,0,0,0,0,0];
+  this._bendWalk(it.v,p,q,it.h,(x,y,h,lx,ly,hw,R,d,u,k)=>{
+   const L=R>0?Math.min(hw,Math.max(.2,R-.2)):hw,Rt=R<0?Math.min(hw,Math.max(.2,-R-.2)):hw;
+   if(k){const[a,b,t]=sides[u<=.5+1e-9?0:1],cl=t*4+2,cr=t*4,[X,Y,Z,mx,my,l0,r0]=prev;
+    B.v(X,Y,Z,mx,my,l0,cl,a,b);B.v(X,Y,Z,-mx,-my,r0,cr,a,b);B.v(x,y,h,lx,ly,L,cl,a,b);
+    B.v(x,y,h,lx,ly,L,cl,a,b);B.v(X,Y,Z,-mx,-my,r0,cr,a,b);B.v(x,y,h,-lx,-ly,Rt,cr,a,b)}
+   prev[0]=x;prev[1]=y;prev[2]=h;prev[3]=lx;prev[4]=ly;prev[5]=L;prev[6]=Rt});
+ }
+ _bendMarks(B,b){
+  const W=this.W,i=b.p>>1,j=b.q>>1,ep=this.road_[i],eq=this.road_[j],two=W.erev[ep]>=0,tier=Math.min(W.etier[ep],W.etier[eq]);
+  const wp=this.hwR[i],same=two===(W.erev[eq]>=0)&&Math.abs(wp-this.hwR[j])<.1,lines=[];
+  // [offset as a share of the half width, offset in metres, half width of the line, colour, dash]
+  if(same){
+   if(two){const n=Math.round(wp/LW);
+    if(n>=2)lines.push([0,0,.5,C_.median,0],[0,.62,.09,C_.centre,0],[0,-.62,.09,C_.centre,0]);else if(tier>0)lines.push([0,0,.09,C_.centre,7]);
+    for(let k=1;k<n;k++)lines.push([0,k*LW,.09,C_.mark,9],[0,-k*LW,.09,C_.mark,9])}
+   else{const n=Math.round(wp*2/LW);for(let k=1;k<n;k++)lines.push([0,-wp+k*LW,.09,C_.mark,9])}
+  }
+  if(tier>0)lines.push([1,-.35,.09,C_.mark,0],[-1,.35,.09,C_.mark,0]);
+  if(!lines.length)return;
+  const s0=b.p&1?this.len[i]-this.cut[b.p]:this.cut[b.p],dir=b.p&1?1:-1,pts=[];
+  this._bendWalk(b.v,b.p,b.q,b.h,(x,y,h,lx,ly,hw,R,d)=>pts.push([x,y,h,lx,ly,hw,R,s0+dir*d]));
+  for(const[share,m,w,col,dash]of lines){
+   const at=a=>{let o=share*a[5]+m;const R=a[6];if(R>0)o=Math.min(o,Math.max(0,R-.3));else o=Math.max(o,Math.min(0,R+.3));return[a[0]+a[3]*o,a[1]+a[4]*o]};
+   for(let k=1;k<pts.length;k++){const a=pts[k-1],c=pts[k],p=at(a),q=at(c);B.line(p[0],p[1],a[2],a[3],a[4],q[0],q[1],c[2],c[3],c[4],0,w,col,a[7],c[7],dash)}
+  }
  }
  _disc(B,it){
   const W=this.W,e=this.road_[it.arm>>1],x=W.nx[it.v],y=W.ny[it.v],hw=this.hwR[it.arm>>1],m=W.etier[e]*4+1,S=12;
@@ -559,6 +642,7 @@ class Render2{
   for(let q=this.binStart[c];q<this.binStart[c+1];q++){
    const k=this.bin[q];this._piece(k,P);this._marks(marks[this.plyr[k]],P);
   }
+  for(const b of this.bendBin.get(c)||[])this._bendMarks(marks[b.layer],b);
   this._ground(ground,c);
   const d={ground:this._mesh(ground),marks:marks.map(b=>b.n?this._mesh(b):null),verts:ground.n+marks.reduce((s,b)=>s+b.n,0)};
   this.chunks.set(c,d);this.chunkVerts+=d.verts;this.stats.chunksBuilt++;
@@ -567,7 +651,7 @@ class Render2{
  _marks(B,P){
   const W=this.W,i=P.i,e=P.e,L=P.len,two=W.erev[e]>=0,tier=W.etier[e];
   let a=P.t0*L,b=P.t1*L;
-  const ta=this.trim[i*2],tb=L-this.trim[i*2+1];
+  const ta=Math.max(this.trim[i*2],this.cut[i*2]),tb=L-Math.max(this.trim[i*2+1],this.cut[i*2+1]);
   const s0=Math.max(a,ta),s1=Math.min(b,tb);
   const at=s=>{const f=(s-a)/(b-a);return[P.x0+(P.x1-P.x0)*f,P.y0+(P.y1-P.y0)*f,P.h0+(P.h1-P.h0)*f]};
   if(s1-s0>.3){
@@ -701,22 +785,37 @@ class Render2{
   const W=this.W,out=[[],[],[],[]];
   const groups=[alts.flatMap(a=>Array.from(a)),Array.from(sel),Array.from(route)],cols=[8,30,7];
   const bufs=[0,1,2,3].map(()=>groups.map(()=>new Buf()));
-  groups.forEach((ids,g)=>{
-   for(const e of ids){
-    if(e<0||e>=W.E)continue;
-    const a=W.ea[e],b=W.eb[e],ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
-    const off=two?W.elanes[e]*LW/2:0,hw=two?Math.min(W.elanes[e]*LW*.5-.5,1.5):Math.min(W.elanes[e]*LW*.5-.6,1.5);
-    const lx=dy/L,ly=-dx/L,h0=W.ez0[e],h1=W.ez1[e],ts=[0,1];
-    if(h0!==h1)for(const c of CUTS){const t=(c-h0)/(h1-h0);if(t>0&&t<1)ts.push(t)}
-    ts.sort((a,b)=>a-b);
-    for(let k=1;k<ts.length;k++){
-     const t0=ts[k-1],t1=ts[k],B=bufs[layerOf(h0+(h1-h0)*(t0+t1)/2)][g],m=cols[g]*4;
-     const x0=ax+dx*t0+lx*off,y0=ay+dy*t0+ly*off,x1=ax+dx*t1+lx*off,y1=ay+dy*t1+ly*off,z0=h0+(h1-h0)*t0,z1=h0+(h1-h0)*t1;
-     B.v(x0,y0,z0,lx,ly,hw,m+2,-1,-1);B.v(x0,y0,z0,-lx,-ly,hw,m,-1,-1);B.v(x1,y1,z1,lx,ly,hw,m+2,-1,-1);
-     B.v(x1,y1,z1,lx,ly,hw,m+2,-1,-1);B.v(x0,y0,z0,-lx,-ly,hw,m,-1,-1);B.v(x1,y1,z1,-lx,-ly,hw,m,-1,-1);
-     for(const[t,x,y,z]of[[t0,x0,y0,z0],[t1,x1,y1,z1]])if(t===0||t===1)for(let i=0;i<10;i++){const p=i/10*6.28318,q=(i+1)/10*6.28318;
-      B.v(x,y,z,0,0,0,m+1,-1,-1);B.v(x,y,z,Math.cos(p),Math.sin(p),hw,m+1,-1,-1);B.v(x,y,z,Math.cos(q),Math.sin(q),hw,m+1,-1,-1)}
+  const lists=[alts,[Array.from(sel)],[Array.from(route)]];
+  const disc=(B,x,y,z,hw,m)=>{for(let i=0;i<12;i++){const p=i/12*6.28318,q=(i+1)/12*6.28318;B.v(x,y,z,0,0,0,m,-1,-1);B.v(x,y,z,Math.cos(p),Math.sin(p),hw,m,-1,-1);B.v(x,y,z,Math.cos(q),Math.sin(q),hw,m,-1,-1)}};
+  const ribbon=(g,segs,hw)=>{
+   const P=SM.chain(segs,6),m=cols[g]*4,Q=[];
+   // drop repeats, and split where the height crosses into another layer
+   for(let k=0;k<P.length;k+=3){const x=P[k],y=P[k+1],z=P[k+2],n=Q.length;
+    if(n){const X=Q[n-3],Y=Q[n-2],Z=Q[n-1];if(Math.hypot(x-X,y-Y)<.05)continue;
+     if(z!==Z){const ts=CUTS.map(c=>(c-Z)/(z-Z)).filter(t=>t>.001&&t<.999).sort((a,b)=>a-b);for(const t of ts)Q.push(X+(x-X)*t,Y+(y-Y)*t,Z+(z-Z)*t)}}
+    Q.push(x,y,z)}
+   const n=Q.length/3;if(n<2)return;
+   const nx=new Float32Array(n-1),ny=new Float32Array(n-1);
+   for(let k=0;k<n-1;k++){const dx=Q[k*3+3]-Q[k*3],dy=Q[k*3+4]-Q[k*3+1],l=Math.hypot(dx,dy)||1;nx[k]=dy/l;ny[k]=-dx/l}
+   const mitre=(k,j)=>{const o=j<0||j>n-2?k:j,x=nx[k]+nx[o],y=ny[k]+ny[o],d=(x*nx[k]+y*ny[k])||1;return d<.9?[nx[k],ny[k]]:[x/d,y/d]};
+   for(let k=0;k<n-1;k++){
+    const i=k*3,x0=Q[i],y0=Q[i+1],z0=Q[i+2],x1=Q[i+3],y1=Q[i+4],z1=Q[i+5],B=bufs[layerOf((z0+z1)/2)][g],[ax,ay]=mitre(k,k-1),[bx,by]=mitre(k,k+1);
+    B.v(x0,y0,z0,ax,ay,hw,m+2,-1,-1);B.v(x0,y0,z0,-ax,-ay,hw,m,-1,-1);B.v(x1,y1,z1,bx,by,hw,m+2,-1,-1);
+    B.v(x1,y1,z1,bx,by,hw,m+2,-1,-1);B.v(x0,y0,z0,-ax,-ay,hw,m,-1,-1);B.v(x1,y1,z1,-bx,-by,hw,m,-1,-1);
+   }
+   for(const k of[0,n-1])disc(bufs[layerOf(Q[k*3+2])][g],Q[k*3],Q[k*3+1],Q[k*3+2],hw,m+1);
+  };
+  lists.forEach((list,g)=>{
+   for(const ids of list){
+    let segs=[],hw=1.5,last=-1;
+    for(const e of ids){
+     if(e<0||e>=W.E)continue;
+     const a=W.ea[e],b=W.eb[e],ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
+     const off=two?W.elanes[e]*LW/2:0,w=two?Math.min(W.elanes[e]*LW*.5-.5,1.5):Math.min(W.elanes[e]*LW*.5-.6,1.5);
+     if(segs.length&&last!==a){ribbon(g,segs,hw);segs=[];hw=1.5}
+     segs.push(SM.setSeg(SM.seg(),ax,ay,dx/L,dy/L,L,W.ez0[e],W.ez1[e],off));hw=Math.min(hw,w);last=b;
     }
+    if(segs.length)ribbon(g,segs,hw);
    }
   });
   for(let l=0;l<4;l++)out[l]=bufs[l].map(b=>b.n?this._mesh(b,this.gl.DYNAMIC_DRAW):null);
