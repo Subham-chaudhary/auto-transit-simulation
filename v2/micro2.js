@@ -87,14 +87,17 @@ class Sim{
  left(c){let L=this.W.edges[c.e].L-c.s;for(let i=c.i+1;i<c.r.length;i++)L+=this.W.edges[c.r[i]].L;return L} // metres to go
  // cheapest place to fit in before the next stop: detour time, plus expected wait at a full charger
  bestStop(c,list,charge){const{W}=this,o={vmax:c.k.vmax*KMH,bad:e=>this.haz.some(h=>c.know.has(h.id)&&this.blocks(h,e))},from=W.edges[c.e].b;let b=null,m=1e18;const p=this.pos(c),tw=this.inTower(p.x,p.y);
-  for(const s of list){const n=W.nodes[s.node];if(Math.hypot(n.x-p.x,n.y-p.y)>(charge?5500:1e9))continue;const x=path(W,from,s.node,o);if(!x)continue;const a=measure(W,x,o.vmax);
+  if(charge){ // the few chargers that are closest to the way
+   const z=W.nodes[c.stops[0]],D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),far=Math.min(15000,c.bat*this.cfg.range*800);
+   list=list.map(s=>({s,a:D(W.nodes[s.node],p),t:D(W.nodes[s.node],p)+D(W.nodes[s.node],z)})).filter(x=>x.a<far).sort((x,y)=>x.t-y.t).slice(0,10).map(x=>x.s)}
+  for(const s of list){const x=path(W,from,s.node,o);if(!x)continue;const a=measure(W,x,o.vmax);
    if(charge&&a.L>c.bat*this.cfg.range*900)continue;const y=path(W,s.node,c.stops[0],o);if(!y)continue;
    const t=a.t+measure(W,y,o.vmax).t+(charge&&tw?Math.max(0,this.busy(s)-s.bays+1)*50:0);if(t<m)m=t,b=s}return b}
  busy(s){return this.cars.filter(c=>c.stops[0]===s.node&&c.charge).length}
  addStop(c,node,opt={}){const old=c.stops.slice();c.stops=[node,...c.stops];if(opt.charge)c.charge=true;c.hold=false;if(this.reroute(c))return true;c.stops=old;if(opt.charge)c.charge=false;return false}
  battery(c){ // checked once a second
-  if(c.dead||c.parked)return;const need=this.left(c)*1.25+1200,have=c.bat*this.cfg.range*1000;
-  if(this.cfg.autoCharge&&!c.charge&&have<need&&this.t>(c.tryAt||0)&&!c.human){c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
+  if(c.dead||c.parked)return;const need=this.left(c)*1.1+1000,have=c.bat*this.cfg.range*1000;
+  if(this.cfg.autoCharge&&!c.charge&&have<need&&c.bat<.5&&this.t>(c.tryAt||0)&&!c.human){c.need2=need/(this.cfg.range*1000)+.08;c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
    if(s&&this.addStop(c,s.node,{charge:true})&&c.mine)this.log('Battery will not last the trip. Added a stop at '+s.name+(this.busy(s)>s.bays?', which has a queue.':', which has a free bay.'),'route')}
   if(c.bat<=0){c.dead=true;this.st.flat++;if(c.mine)this.log('Battery is flat. Your car stopped and warned every car behind it.','bad')}}
  crash(a,b,where){this.st.crash++;const mine=a.mine||b.mine;for(const c of[a,b]){if(c.dead)continue;c.dead=true;c.v=0;c.hit=true;c.towAt=c.mine?0:this.t+120}
@@ -171,7 +174,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   for(const c of this.cars){const e=E[c.e];
    if(c.parked){ // off the road at a stop
     c.dwell+=dt;let ok=c.dwell>(c.stay||15);
-    if(c.charge){const s=this.W.stations.find(s=>s.node===c.stops[0]),inBay=this.cars.filter(o=>o.parked&&o.charge&&o.stops[0]===s.node&&o.pt<c.pt).length<s.bays;if(inBay)c.bat=Math.min(1,c.bat+dt/100);ok=c.bat>=.8;c.queue=!inBay}
+    if(c.charge){const s=this.W.stations.find(s=>s.node===c.stops[0]),inBay=this.cars.filter(o=>o.parked&&o.charge&&o.stops[0]===s.node&&o.pt<c.pt).length<s.bays;if(inBay)c.bat=Math.min(1,c.bat+dt/100);ok=c.bat>=Math.min(1,Math.max(.8,c.need2||0));c.queue=!inBay}
     if(ok&&e.q.every(q=>q.every(o=>o.s<e.L-45||o.haz))){c.parked=false;if(c.charge){this.st.charged++;c.charge=false}c.dwell=0;c.stay=0;c.stops.shift();c.s=e.L-.5;c.v=0;this.reroute(c);if(c.mine)this.log('Back on the road.','route');e.q[c.lane].push(c)}
     continue}
    c.bat-=c.v*dt*(.6+.4*(c.v/22)**2)/(this.cfg.range*1000);
