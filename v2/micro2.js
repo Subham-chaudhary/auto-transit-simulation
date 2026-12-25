@@ -348,7 +348,10 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.half>=0?1.8:k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
-    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len);if(cfg.hold&&agree&&!c.human)space-=cfg.hold*Math.max(0,f.L-40)}
+    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;
+      // a short piece that ends in a mere bend: count the road after it too
+      for(let g=f,j=0;j<6&&space<60&&N[g.b].deg<3;j++){const x=N[g.b].out.find(k=>k!==g.rev);if(x===undefined)break;const h=E[x];if(!this.active.has(x)){if(!this.full(x))space+=N[g.b].sb+30;break}space+=N[g.b].sb+h.L-N[h.b].sb;for(const o of h.q[Math.min(m.ol,h.lanes-1)])space-=o.half>=0?1.8:o.k.len+3;g=h}}
+    if(z){if(z.v<1)space=Math.min(space,z.s-z.k.len);if(cfg.hold&&agree&&!c.human)space-=cfg.hold*Math.max(0,f.L-40)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
     m.open=m.in_?space>need:(!this.full(m.o)&&!(cfg.hold&&agree&&!c.human&&this.meso.used[m.o]+this.meso.holes[m.o]>=this.meso.room[m.o]*(1-cfg.hold))||(c.edgeWait||0)>25);m.room=m.open&&(m.in_?space-ahead>need:ahead===0||this.meso.used[m.o]+this.meso.holes[m.o]+ahead*1.35<this.meso.room[m.o]); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
@@ -400,7 +403,8 @@ function microView(W){
  for(let i=0;i<W.N;i++)nodes[i]={id:i,x:W.nx[i],y:W.ny[i],c:W.ncity[i],out:Array.from(W.outList.subarray(W.outStart[i],W.outStart[i+1])),inn:Array.from(W.inList.subarray(W.inStart[i],W.inStart[i+1])),claims:new Map(),zones:new Map()};
  for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0,ring:W.ringEdge?W.ringEdge[k]:0,bay:W.bay?W.bay[k]:0,o0:W.eoff0?W.eoff0[k]:0,o1:W.eoff1?W.eoff1[k]:0}} // INFRA
  for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;if(new Set([...n.out.map(k=>edges[k].b),...n.inn.map(k=>edges[k].a)]).size>2)n.deg=Math.max(3,n.deg); // ramps: two roads in and two out can still be a real junction
-  n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
+  n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;{const arms=n.out.concat(n.inn),wide=Math.max(...arms.map(k=>{const e=edges[k];return e.rev<0?Math.abs(n.id===e.a?e.o0:e.o1)+e.lanes*1.75:0}))+1;if(wide>n.sb)n.sb=Math.max(n.sb,Math.min(wide,.6*Math.min(...arms.map(k=>edges[k].L))))} // sides of a divided road lie away from the middle: the crossing is as wide as they are apart
+  n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
   n.kind=W.nodeKind?W.nodeKind[n.id]:0;n.in_=new Set();if(n.kind)n.sig=false} // INFRA
  const rings=(W.rings||[]).map(()=>({edges:[],nodes:[],len:0}));for(const e of edges)if(e.ring){const R=rings[e.ring-1];R.edges.push(e.id);R.len+=e.L*e.lanes;if(nodes[e.b].kind===1)R.nodes.push(nodes[e.b])} // INFRA
  const V={rings,nodes,edges,cities:W.cities,towers:W.towers,places:W.places.map(p=>({...p,c:p.city}))};
@@ -416,9 +420,14 @@ class Hybrid{
   s.live=e=>1/Math.max(.12,meso.edgeSpeedRatio(e.id));
   s.squeeze=(m,k)=>{if(meso.closed[k])return false;meso.inMicro--;meso.stats.injected++;meso._push(m,k,meso.t);this.stat.squeezed++;return true};
   meso.onHandover=(car,e)=>this.enter(car,e)}
+ // free road in detail past the end of road k, up to `far` metres: the nearest vehicle or junction, whichever way a car might go
+ past(k,far){const V=this.V,s=this.sim;let best=1e3;const go=(j,d)=>{for(const f of V.nodes[V.edges[j].b].out){const g=V.edges[f];if(f===V.edges[j].rev||!s.active.has(f))continue;let m=1e3;for(const q of g.q){const c=q.length&&q.reduce((a,b)=>b.s-b.k.len<a.s-a.k.len?b:a);if(c)m=Math.min(m,c.s-c.k.len)}if(d+m<best)best=d+m;if(m===1e3&&d+g.L<far)go(f,d+g.L)}};go(k,0);return best}
+ // vehicles in detail that will drive onto road k from up to `far` metres before it: f(car, metres to go)
+ coming(k,far,f){const V=this.V,s=this.sim,seen=new Set([k]);const go=(j,d)=>{for(const i of V.nodes[V.edges[j].a].inn){if(seen.has(i)||!s.active.has(i))continue;seen.add(i);const e=V.edges[i];for(const q of e.q)for(const c of q)if(!c.haz&&!c.parked){const w=d+e.L-c.s;if(w<far){const x=c.r.indexOf(k,c.i+1);if(x>0&&x<c.i+9)f(c,w)}}if(d+e.L<far)go(i,d+e.L)}};go(k,0)}
  enter(car,k){const s=this.sim,e=this.V.edges[k];if(!s.active.has(k))return false;const K=VEH[VK[this.meso.vtype[car]]],n=this.V.nodes[e.a];
-  for(const q of n.claims.values())if(q.o===k)return false;for(const j of n.inn)if(s.active.has(j)){const f=this.V.edges[j];if(f.q.some(q=>q.some(o=>!o.haz&&f.L-o.s<60&&o.r[o.i+1]===k)))return false}
+  for(const q of n.claims.values())if(q.o===k)return false;let busy=false;this.coming(k,60,()=>busy=true);if(busy)return false;
   let best=-1,bg=0;for(let l=0;l<e.lanes;l++){let g=1e3;for(const c of s.cars)if(c.e===k&&c.lane===l&&!c.parked&&!(K.len<2.5&&c.half>=0&&c.half!==s.nid%2))g=Math.min(g,c.s-c.k.len);if(g>bg)bg=g,best=l}
+  if(bg>=1e3&&e.L<150)bg=Math.min(bg,e.L+this.past(k,150));
   const gap=bg-K.len-1;if(best<0||gap<(K.len<2.5?3:6))return false;this.put(car,k,best,K.len+1,Math.min(e.v,K.vmax*KMH,Math.sqrt(2*1.6*Math.max(0,gap-4)))*.9);return true}
  put(car,k,lane,s,v){const c=this.sim.spawn(VK[this.meso.vtype[car]],[k],[],false);c.m=car;c.lane=c.lat=lane;c.s=s;c.v=v;const p=this.sim.pos(c);c.x=p.x;c.y=p.y;this.stat.toMicro++;return c}
  on(k){const m=this.meso,s=this.sim,e=this.V.edges[k];for(let l=0;l<e.lanes;l++)(e.q[l]||=[]).length=0;s.active.add(k);
@@ -427,10 +436,10 @@ class Hybrid{
   m.head[k]=m.tail[k]=-1;m.onEdge[k]=0;m.blocked[k]=-1;for(const[c]of list){m.cState[c]=2;m.cEdge[c]=k;m.inMicro++}m.setMicro(k,true);
   const busy=[...this.V.nodes[e.a].claims.values()].some(q=>q.o===k); // a car is already booked onto this road: keep its entrance clear
   // vehicles already in detail that are about to drive in need room to slow down behind whatever we put here
-  let clear=0;for(const j of this.V.nodes[e.a].inn)if(s.active.has(j)){const f=this.V.edges[j];for(const c of s.cars)if(c.e===j&&!c.parked&&c.r[c.i+1]===k)clear=Math.max(clear,c.v*c.v/5+c.v*.6+4-(f.L-c.s))}
+  let clear=0;this.coming(k,120,(c,w)=>{clear=Math.max(clear,c.v*c.v/5+c.v*.6+4-w)});const past=e.L<150?this.past(k,150):1e3;
   const rear=new Array(e.lanes).fill(e.L+1),vr=new Array(e.lanes).fill(e.v);
   list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy||x-K.len<clear){this.pending.push([c,k]);return}
-   const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?e.L-x:g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
+   const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?Math.max(e.L-x,Math.min(past,150)>=150?0:e.L-x):g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
  off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);if(m.crossT[k]>0)m.obs[k]=Math.max(m.obs[k],m.crossT[k]);m.crossT[k]=0;
   for(const c of s.cars.filter(c=>c.e===k&&!c.mine).sort((a,b)=>b.s-a.s)){if(c.dead){s.leave(c);continue}m.inMicro--;m._push(c.m,k,m.t-Math.min(.98,c.s/e.L)*m.ff[k]);c.m=-1;s.drop(c);this.stat.toMeso++}
   this.pending=this.pending.filter(([c,q])=>{if(q!==k)return true;m.inMicro--;m._push(c,k,m.t);return false})}

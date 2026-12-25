@@ -1,11 +1,11 @@
 // Full-size trips. node test_full.js [load] [trips json] [options json]
 // options: cfg keys for the detailed engine, step (s), humans, ...
 const World2=require('./world2.js'),Meso=require('./meso.js'),M=require('./micro2.js');
-const W=World2.build({seed:1,scale:1});
+const W=require('./world.js')();
 const load=+(process.argv[2]||.15),trips=JSON.parse(process.argv[3]||'[[0,45],[10,60],[150,200],[290,330]]'),o=JSON.parse(process.argv[4]||'{}'),dt=o.step||.2;delete o.step;
 const m=new Meso(W,{seed:1});W.cities.forEach((c,i)=>m.setTarget(i,Math.round(c.target*load)));m.fill();m.step(600);
 const count=()=>{let q=0;for(let e=0;e<W.E;e++)q+=m.onEdge[e];return q+m.inMicro};
-for(const[x,y]of trips){const H=new M.Hybrid(W,m,o),V=H.V,E=V.edges,S=H.sim,a=V.places[x],b=V.places[y];
+for(let[x,y]of trips){const at=n=>typeof n==='number'?n:W.places.findIndex(p=>p.short===n);x=at(x);y=at(y);const H=new M.Hybrid(W,m,o),V=H.V,E=V.edges,S=H.sim,a=V.places[x],b=V.places[y];
  const live=M.chain(V,[a.node,b.node],{vmax:33,pen:e=>1/Math.max(.12,m.edgeSpeedRatio(e.id))});let lt=0,len=0;for(const k of live){lt+=E[k].L/E[k].v/Math.max(.12,m.edgeSpeedRatio(k));len+=E[k].L}
  const crash=S.crash,cr={};S.crash=function(p,q,w){const e=E[p.e],k=(w.includes('junction')?'J ':'R ')+e.t+(p.s<30?' start':p.s>e.L-30?' end':' mid');cr[k]=(cr[k]||0)+1;if(process.env.CR){const f=c=>{const e=E[c.e],n=V.nodes[e.b],q=[...c.cl].map(n=>n.claims.get(c));return[c.e,'L'+e.L.toFixed(0),'s'+c.s.toFixed(0),'v'+c.v.toFixed(1),'lane'+c.lane+'/'+e.lanes,'age'+(this.t-c.t0).toFixed(0),c.halt?'halt':'',c.fol?'fol'+c.fol.gap.toFixed(0):'',q.map(q=>'claim '+q.i+'>'+q.o).join(),'next'+c.r[c.i+1],'deg'+n.deg,'sb'+n.sb,'from'+e.a,'to'+e.b].join(' ')};console.log(this.t.toFixed(1),w.slice(25,75),'\n   ',f(p),'\n   ',f(q))}return crash.call(this,p,q,w)};
  S.startTrip('car',live,[b.node]);let d=null;S.onArrive=l=>d=l;H.follow();let peak=0,t=0,next=0,sec=0,why={};const wall=Date.now(),lim=Math.max(1500,lt*8);

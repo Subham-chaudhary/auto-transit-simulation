@@ -240,6 +240,28 @@ for _ in range(12):
         key=(min(r[0],r[1]),max(r[0],r[1])) if not r[3] else(r[0],r[1],'o')
         if key not in G or (r[2],r[4])>(G[key][2],G[key][4]):G[key]=r
     E=[r for k,r in G.items() if not(len(k)==3 and (min(r[0],r[1]),max(r[0],r[1])) in G)]
+# two real crossings with less room between them than one vehicle needs to wait are one crossing
+wide=lambda r,i:r[4]*1.75+abs(r[7] if r[0]==i else r[8]) if r[3] else r[4]*3.5
+for _ in range(10):
+    nbr=collections.defaultdict(set);sb=collections.defaultdict(float)
+    for r in E:
+        nbr[r[0]].add(r[1]);nbr[r[1]].add(r[0])
+        for i in r[:2]:sb[i]=max(sb[i],wide(r,i)+1)
+    par2=list(range(len(nodes)));touched=set();n_=0
+    for r in sorted(E,key=lambda r:hyp(nodes[r[0]],nodes[r[1]])):
+        a,b=r[:2];L=hyp(nodes[a],nodes[b])
+        if L>=38:break
+        if len(nbr[a])<3 or len(nbr[b])<3 or nodes[a][2]>.5 or nodes[b][2]>.5 or nodes[a][2]<-.5 or nodes[b][2]<-.5 or a in touched or b in touched or L>=min(38,sb[a]+sb[b]+8):continue
+        touched|={a,b};par2[b]=a;wa,wb=sb[a]**2,sb[b]**2;nodes[a]=tuple((nodes[a][q]*wa+nodes[b][q]*wb)/(wa+wb) for q in(0,1))+(0,);n_+=1
+    if not n_:break
+    G={}
+    for r in E:
+        r=[par2[r[0]],par2[r[1]]]+r[2:]
+        if r[0]==r[1]:continue
+        key=(min(r[0],r[1]),max(r[0],r[1])) if not r[3] else(r[0],r[1],'o')
+        if key not in G or (r[2],r[4])>(G[key][2],G[key][4]):G[key]=r
+    E=[r for k,r in G.items() if not(len(k)==3 and (min(r[0],r[1]),max(r[0],r[1])) in G)]
+    print('crossings joined',n_)
 # ---- main roads that leave the map: both sides of the road meet in one exit point, so that traffic can come and go
 gates=[];deg=collections.Counter()
 for r in E:deg[r[0]]+=1;deg[r[1]]+=1
