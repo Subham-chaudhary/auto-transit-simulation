@@ -53,6 +53,7 @@ const CFG={hear:300,   // radio range between cars, metres
  together:true,        // a queue that hears itself pulls away together, not one by one
  group:true,           // cars turning across the facing road go as a group instead of one by one
  fallback:true,        // when the radio, clock or position cannot be trusted, or people without radio are near: go back to the lights, or stop and look where there are none
+ hold:0,               // share of every road ahead that is kept free: cars wait before a junction rather than fill the next road to the brim
  fair:true,            // when cars have waited 8 s, roads take 10 s turns (an on-demand virtual traffic light)
  ringGap:[3,2.4,1.6], // INFRA: seconds of clear ring needed to enter: people, self-driving by eye, network
  humans:0};            // share of other vehicles driven by people, with no radio
@@ -335,9 +336,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.half>=0?1.8:k.k.len+3;
     const z=m.in_?f.q[m.ol][0]:null;
     // room even if everything on that road stopped now: its length up to the next stop line, less what is on it (all of it heard)
-    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len)}
+    let space=1e3;if(z){space=f.L-N[f.b].sb;for(const o of f.q[m.ol])space-=o.half>=0?1.8:o.k.len+3;if(z.v<1)space=Math.min(space,z.s-z.k.len);if(cfg.hold&&agree&&!c.human)space-=cfg.hold*Math.max(0,f.L-40)}
     const need=c.k.len+n.sb+2; // never enter unless the whole car can get clear of the junction
-    m.open=m.in_?space>need:(!this.full(m.o)||(c.edgeWait||0)>25);m.room=m.open&&(m.in_?space-ahead>need:ahead===0||this.meso.used[m.o]+this.meso.holes[m.o]+ahead*1.35<this.meso.room[m.o]); // and after those already booked
+    m.open=m.in_?space>need:(!this.full(m.o)&&!(cfg.hold&&agree&&!c.human&&this.meso.used[m.o]+this.meso.holes[m.o]>=this.meso.room[m.o]*(1-cfg.hold))||(c.edgeWait||0)>25);m.room=m.open&&(m.in_?space-ahead>need:ahead===0||this.meso.used[m.o]+this.meso.holes[m.o]+ahead*1.35<this.meso.room[m.o]); // and after those already booked
     m.front=!l.some(o=>o!==m&&o.i===m.i&&o.l===m.l&&o.d<m.d)}
    // whose turn is it
    const mine0=m=>n.turn&&this.sameRoad(n.turn.i,m.i)?0:1;
