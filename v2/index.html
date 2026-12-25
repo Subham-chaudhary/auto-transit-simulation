@@ -1705,7 +1705,10 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  beside(a,b){return a.half>=0&&b.half>=0&&a.half!==b.half}
  lead(c,lane){ // nearest thing ahead in that lane, following the car's own route
   const{edges}=this.W,e=edges[c.e],R=Math.max(SIGHT,(c.eff||this.cfg).hear);
-  for(const o of e.q[lane])if(o!==c&&o.s>c.s&&!this.beside(c,o)&&this.knows(c,o,o.s-c.s))return{gap:o.s-o.k.len-c.s,v:o.v,o};
+  for(const o of e.q[lane])if(o!==c&&o.s>c.s&&!this.beside(c,o)&&this.knows(c,o,o.s-c.s)){const g=o.s-o.k.len-c.s;
+   // a long vehicle that has just entered the next road can still hang back over the junction, nearer than the one in front
+   const left=e.L-c.s,f=left<60&&edges[c.r[c.i+1]];if(f&&this.active.has(f.id)&&!this.atStop(c)){const z=f.q[Math.min(lane,f.lanes-1)][0];if(z&&z!==c&&z.s<z.k.len+4&&!this.beside(c,z)&&this.knows(c,z,left+z.s)){const h=left+z.s-z.k.len;if(h<g)return{gap:h,v:z.v,o:z}}}
+   return{gap:g,v:o.v,o}}
   if(this.atStop(c))return null;let d=e.L-c.s,l=lane;
   for(let j=c.i+1;j<c.r.length&&d<R;j++){const f=edges[c.r[j]];if(!this.active.has(f.id))return j===c.i+1&&this.full(f.id)?{gap:d-1,v:0,o:{id:0,v:0,k:{len:0}}}:null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(d+o.s>R+20)break;if(o!==c&&!this.beside(c,o)&&this.knows(c,o,d+o.s))return{gap:d+o.s-o.k.len,v:o.v,o}}d+=f.L}
   return null}
