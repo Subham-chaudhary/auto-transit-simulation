@@ -38,14 +38,15 @@ const Transit = (() => {
     // ---------------- shortest paths ----------------
     const D = new Float64Array(N), F = new Int32Array(N), stamp = new Int32Array(N);
     let run = 0;
-    function path(a, b, cost, ban) {
+    function path(a, b, cost, ban) { // b: a node, or a Set of nodes (the nearest one is taken)
+      const many = b instanceof Set, start = a;
       run++; const heap = [[0, a]]; D[a] = 0; stamp[a] = run; F[a] = -1;
       while (heap.length) {
         const top = heap[0], last = heap.pop();
         if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= last[0]) break; heap[i] = heap[c]; i = c; } heap[i] = last; }
         const d = top[0], u = top[1];
         if (d > D[u]) continue;
-        if (u === b) { const r = []; for (let n = b; n !== a; n = W.ea[F[n]]) r.push(F[n]); return r.reverse(); }
+        if (many ? b.has(u) : u === b) { const r = []; for (let n = u; n !== start; n = W.ea[F[n]]) r.push(F[n]); return r.reverse(); }
         for (let k = W.outStart[u]; k < W.outStart[u + 1]; k++) {
           const e = W.outList[k]; if (u === a && e === ban) continue;
           const v = W.eb[e], nd = d + cost(e);
@@ -98,7 +99,7 @@ const Transit = (() => {
       const s = L > 48 ? Math.max(14, Math.min(L * .6, L - 32)) : L * .6, u = s / L;
       const x = NX[a] + (NX[b] - NX[a]) * u, y = NY[a] + (NY[b] - NY[a]) * u, dx = (NX[b] - NX[a]) / L, dy = (NY[b] - NY[a]) / L;
       let w = 1; for (const [, p] of near(x, y, 400)) w += PULL[p.kind] || 0;
-      const off = W.elanes[e] * 3.5 + 2;
+      const off = W.erev[e] < 0 && W.eoff0 ? W.eoff0[e] + (W.eoff1[e] - W.eoff0[e]) * u + W.elanes[e] * 1.75 + 2 : W.elanes[e] * 3.5 + 2;
       const st = { id: stops.length, line: line.id, dir: dir.id, seq: dir.stops.length, edge: e, s, ri, node: b, x: x + dy * off, y: y - dx * off,
         name: name || stopName(e, x, y, taken), weight: w, rate: 0, wait: 0, last: t0, visits: 0, lastBus: -1, timepoint: false, waitInt: 0 };
       stops.push(st); dir.stops.push(st); return st;
@@ -136,8 +137,74 @@ const Transit = (() => {
       lines.push(line); return line;
     }
 
+    // a real city's own bus lines: the streets between known points of each route, real departure times, stops where the city has mapped them
+    const real = W.realBus || null, clock0 = (opts.clock ?? 510) * 60; // 08:30
+    let clockAt = clock0 - t0;
+    const DAY = 86400, tod = T => (((T + clockAt) % DAY) + DAY) % DAY;
+    // first departure at or after tick T
+    function depAfter(d, T) {
+      if (!d.deps.length) return Infinity;
+      const day = Math.floor((T + clockAt) / DAY) * DAY, now = T + clockAt - day;
+      for (const s of d.deps) if (s >= now) return day + s - clockAt;
+      return day + DAY + d.deps[0] - clockAt;
+    }
+    const bump = (l, d) => { d.next = l.real ? depAfter(d, d.next + 1) : d.next + l.headway; };
+    if (real) {
+      const cell = 150, G = new Map(), key = (x, y) => Math.floor(x / cell) * 100000 + Math.floor(y / cell);
+      const best = new Uint8Array(N); for (let e = 0; e < E; e++) { const t = W.etier[e] === 6 ? 0 : W.etier[e]; best[W.ea[e]] = Math.max(best[W.ea[e]], t); best[W.eb[e]] = Math.max(best[W.eb[e]], t); }
+      for (let n = 0; n < N; n++) if (best[n] && W.nz[n] === 0) { const k = key(NX[n], NY[n]); if (!G.has(k)) G.set(k, []); G.get(k).push(n); }
+      const around = (v, R) => { // points of the same place: both sides of a divided road, a few steps up or down it
+        const out = new Set([v]); if (W.ncity[v] !== 0) return out;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of G.get(key(NX[v] + i * cell, NY[v] + j * cell)) || []) if (best[n] >= Math.min(2, best[v]) && dist(NX[n], NY[n], NX[v], NY[v]) < R) out.add(n);
+        return out;
+      };
+      const cost = e => W.eL[e] / Math.min(W.ev[e], BUSV) * [4, 1.35, .9, 1, 1, .95, 1.15][W.etier[e]] + 2;
+      const way = pts => {
+        let r = null;
+        for (const a of around(pts[0], 90)) {
+          let q = [], at = a, ok = true;
+          for (let i = 1; i < pts.length && ok; i++) {
+            const to = around(pts[i], i === pts.length - 1 ? 90 : 130); if (to.has(at)) continue;
+            const p = path(at, to, cost, q.length ? W.erev[q[q.length - 1]] : -1);
+            if (!p) ok = false; else if (p.length) { q = q.concat(p); at = W.eb[p[p.length - 1]]; }
+          }
+          if (ok && q.length) { const c = q.reduce((s, e) => s + cost(e), 0); if (!r || c < r.c) r = { c, q }; }
+          if (r && r.tries++ > 4) break; if (r) r.tries ??= 0;
+        }
+        return r && r.q;
+      };
+      const SG0 = new Map(); for (const s of W.realStops) { const k = key(s[1], s[2]); if (!SG0.has(k)) SG0.set(k, []); SG0.get(k).push(s); }
+      for (const q of real.lines) {
+        const out = way(q.way), back = way(q.way.slice().reverse());
+        if (!out || !back) continue;
+        const span = l => l.length > 1 ? (l[l.length - 1][0] - l[0][0]) * 60 / (l.length - 1) : 3600;
+        const line = addLine('bus', 0, q.n, [out, back], q.ends, Math.max(240, Math.min(5400, Math.round(Math.min(span(q.out), span(q.back))))), null);
+        line.real = true;
+        line.dirs.forEach((dir, k) => {
+          dir.deps = [...new Set((k ? q.back : q.out).map(x => x[0] * 60))].sort((a, b) => a - b); dir.ac = new Set((k ? q.back : q.out).filter(x => x[1]).map(x => x[0] * 60));
+          const r = dir.route, seen = new Map(); let cum = 0;
+          for (let i = 0; i < r.length; i++) {
+            const e = r[i], a = W.ea[e], L = W.eL[e], dx = (NX[W.eb[e]] - NX[a]) / L, dy = (NY[W.eb[e]] - NY[a]) / L;
+            if (usable(e)) for (let x = Math.floor((Math.min(NX[a], NX[W.eb[e]]) - 60) / cell); x <= Math.floor((Math.max(NX[a], NX[W.eb[e]]) + 60) / cell); x++)
+              for (let y = Math.floor((Math.min(NY[a], NY[W.eb[e]]) - 60) / cell); y <= Math.floor((Math.max(NY[a], NY[W.eb[e]]) + 60) / cell); y++)
+                for (const s of SG0.get(x * 100000 + y) || []) {
+                  const u = (s[1] - NX[a]) * dx + (s[2] - NY[a]) * dy, w = Math.abs((s[1] - NX[a]) * dy - (s[2] - NY[a]) * dx);
+                  if (u < -5 || u > L + 5 || w > 60) continue;
+                  const o = seen.get(s[0]); if (!o || w < o.w - 5 && cum + u - o.at < 400) seen.set(s[0], { w, at: cum + u, ri: i, name: s[0] });
+                }
+            cum += L;
+          }
+          dir.length = cum;
+          const outEnd = n => W.ncity[n] !== 0, taken = new Set(), first = dir.from, last = dir.to;
+          makeStop(line, dir, 0, taken, first); let at = 0, ri = 0;
+          for (const s of [...seen.values()].sort((a, b) => a.at - b.at)) if (s.ri > ri && s.ri < r.length - 1 && s.at - at > 200 && cum - s.at > 200) { makeStop(line, dir, s.ri, taken, s.name); at = s.at; ri = s.ri; }
+          makeStop(line, dir, r.length - 1, taken, last); dir.leaves = outEnd(W.eb[r[r.length - 1]]);
+        });
+      }
+    }
+
     // city buses
-    W.cities.forEach((c, ci) => {
+    if (!real) W.cities.forEach((c, ci) => {
       const full = c.target / (W.scale || 1);
       const want = Math.max(2, Math.round(full / 5000 * Math.sqrt(Math.min(1, W.scale || 1))));
       const A = W.places.filter(p => p.city === ci && PULL[p.kind] >= 4 && W.zoneOf[p.node] >= 0);
@@ -166,7 +233,7 @@ const Transit = (() => {
     // intercity buses between the main stations, over the highways
     const hub = W.cities.map((c, i) => W.places.find(p => p.city === i && p.kind === 'station' && p.short === 'Junction station') || W.places.find(p => p.city === i && p.kind === 'station'));
     const links = new Set();
-    for (let e = 0; e < E; e++) {
+    if (!real) for (let e = 0; e < E; e++) {
       const nm = W.ename[e] >= 0 ? W.names[W.ename[e]] : '';
       if (!/^(NH|SH) /.test(nm) || W.ncity[W.ea[e]] < 0 || W.ncity[W.eb[e]] >= 0) continue;
       let cur = e; // follow the highway to the city at the other end
@@ -202,7 +269,7 @@ const Transit = (() => {
     // metro: own track, straight runs through the centre of the two largest cities
     const metro = [];
     const big = W.cities.map((c, i) => i).sort((a, b) => W.cities[b].target - W.cities[a].target).slice(0, 2);
-    big.forEach((ci, k) => {
+    if (!real) big.forEach((ci, k) => {
       const c = W.cities[ci], n = k === 0 ? 3 : 2, a0 = rnd(seed, ci, 5) * 3.14;
       for (let l = 0; l < n; l++) {
         const an = a0 + l * Math.PI / n, R = c.r * .82, len = 2 * R, ns = Math.max(3, Math.round(len / 1100) + 1);
@@ -287,11 +354,21 @@ const Transit = (() => {
     const boost = new Int16Array(E), base = Float32Array.from(meso.headway);
     let inProc = false;
     const letters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
-    const plateFor = (city, i) => CODES[city] + ' ' + String(1 + i % 20).padStart(2, '0') + ' P' + letters[(i / 9000 | 0) % letters.length] + ' ' + String(1000 + (i * 7) % 9000).padStart(4, '0');
+    const plateFor = (city, i) => real ? 'OD 02 B' + letters[i % letters.length] + ' ' + String(1000 + (i * 37) % 9000) : CODES[city] + ' ' + String(1 + i % 20).padStart(2, '0') + ' P' + letters[(i / 9000 | 0) % letters.length] + ' ' + String(1000 + (i * 7) % 9000).padStart(4, '0');
+    // buses needed so that every departure of the day finds one waiting
+    function fleetFor(l) {
+      let n = 0;
+      l.dirs.forEach((d, k) => {
+        const o = l.dirs[1 - k]; let need = 0;
+        for (const t of d.deps) { let bal = 0; for (const x of d.deps) if (x <= t) bal++; for (const x of o.deps) if (x + o.run + o.recovery <= t) bal--; need = Math.max(need, bal); }
+        n += need;
+      });
+      return Math.max(2, n);
+    }
     for (const l of lines) if (l.mode !== 'metro') {
-      const cycle = l.dirs.reduce((s, d) => s + d.run + d.recovery, 0), fleet = Math.ceil(cycle / l.headway) + 1;
+      const cycle = l.dirs.reduce((s, d) => s + d.run + d.recovery, 0), fleet = l.real ? fleetFor(l) : Math.ceil(cycle / l.headway) + 1;
       l.fleet = fleet;
-      l.dirs.forEach((d, k) => { d.next = t0 + 30 + Math.floor(rnd(seed, l.id, k + 40) * l.headway); });
+      l.dirs.forEach((d, k) => { d.next = l.real ? depAfter(d, t0) : t0 + 30 + Math.floor(rnd(seed, l.id, k + 40) * l.headway); });
       for (let i = 0; i < fleet; i++) buses.push({ id: buses.length, line: l, d: i % 2, m: -1, i: 0, si: 0, state: 'layover', ready: t0, slot: -1, start: 0, load: 0, car: null, late: 0, boost: -1, until: 0, plate: plateFor(l.city, buses.length), trips: 0, dwell: 0, stopT: 0 });
     }
 
@@ -463,8 +540,13 @@ const Transit = (() => {
         if (b.state === 'layover') {
           if (b.slot < 0) {
             if (T < b.ready) continue;
-            while (d.next < T - l.headway) { d.next += l.headway; M.missed++; }
-            b.slot = d.next; d.next += l.headway;
+            const skip = l.real ? 900 : l.headway;
+            while (d.next < T - skip) { bump(l, d); M.missed++; }
+            if (l.real) { // nothing due here soon but overdue at the other end: go there empty
+              const o = l.dirs[1 - b.d]; if (o.next < T - 60 && d.next > T + 600) { b.d ^= 1; b.ready = T + 60; continue; }
+              if (d.next > T + 1200) continue;
+            }
+            b.slot = d.next; bump(l, d);
           }
           if (T < b.slot || T < b.ready) continue;
           if (b.m < 0 && !create(b)) continue;
@@ -652,7 +734,8 @@ const Transit = (() => {
         for (let k = 0; out.length < n; k++) out.push(d.next + k * l.headway + d.sched[stop.seq] - T);
       } else {
         for (const b of buses) if (b.line === l && b.d === stop.dir && b.state !== 'layover' && b.si <= stop.seq) out.push(Math.max(0, b.start + d.sched[stop.seq] + Math.max(0, b.late) - T));
-        for (let k = 0; out.length < n; k++) out.push(Math.max(0, d.next + k * l.headway + d.sched[stop.seq] - T));
+        if (l.real) for (let k = 0, t = T; k < n; k++) { t = depAfter(d, t + 1); if (t === Infinity) break; out.push(t + d.sched[stop.seq] - T); }
+        else for (let k = 0; out.length < n; k++) out.push(Math.max(0, d.next + k * l.headway + d.sched[stop.seq] - T));
       }
       return out.sort((a, b) => a - b).slice(0, n);
     }
@@ -688,7 +771,8 @@ const Transit = (() => {
           if (!byDir.has(k)) byDir.set(k, []); byDir.get(k).push([s, lab]);
         }
         for (const [k, list] of byDir) {
-          const l = lines[k >> 1], d = l.dirs[k & 1], rel = reliability(l), wait = l.headway / 2 + (l.mode === 'metro' ? 0 : 30);
+          const l = lines[k >> 1], d = l.dirs[k & 1], rel = reliability(l), avg = l.headway / 2 + (l.mode === 'metro' ? 0 : 30);
+          const waitAt = (i, t) => l.real ? depAfter(d, meso.tick + t - d.sched[i]) + d.sched[i] - meso.tick - t + 30 : avg;
           list.sort((a, b) => a[0].seq - b[0].seq);
           let board = null, bt = INF, p = 0;
           for (let i = list[0][0].seq; i < d.stops.length; i++) {
@@ -697,13 +781,13 @@ const Transit = (() => {
               const t = bt + d.sched[i] - d.sched[board.stop.seq];
               if (t + 45 < best[s.id]) {
                 best[s.id] = t + 45; // changing has a small cost, so pointless changes lose
-                const lab = { ride: l, fromStop: board.stop, to: s, wait, time: d.sched[i] - d.sched[board.stop.seq], prev: board.lab, at: s };
+                const lab = { ride: l, fromStop: board.stop, to: s, wait: board.wait, time: d.sched[i] - d.sched[board.stop.seq], prev: board.lab, at: s };
                 from[s.id] = lab; next.set(s.id, lab);
               }
             }
             while (p < list.length && list[p][0].seq === i) {
-              const [st, lab] = list[p++], t = lab.t0 ?? best[st.id];
-              if (t + wait < bt - (board ? d.sched[i] - d.sched[board.stop.seq] : 0)) { board = { stop: st, lab }; bt = t + wait; }
+              const [st, lab] = list[p++], t = lab.t0 ?? best[st.id], wait = waitAt(i, t);
+              if (t + wait < bt - (board ? d.sched[i] - d.sched[board.stop.seq] : 0)) { board = { stop: st, lab, wait }; bt = t + wait; }
             }
           }
         }
@@ -745,7 +829,7 @@ const Transit = (() => {
         const sum = (k, l) => legs.reduce((s, g) => s + (l(g) ? g[k] || 0 : 0), 0);
         const walk = sum('time', g => g.mode === 'walk'), wait = sum('wait', () => true), ride = sum('time', g => g.mode !== 'walk');
         let late = 0, v = 0;
-        for (const g of rides) { const r = reliability(lines[g.line]); late += Math.max(0, r.delay) * .5; v += r.sd ** 2 + lines[g.line].headway ** 2 / 12; }
+        for (const g of rides) { const r = reliability(lines[g.line]); late += Math.max(0, r.delay) * .5; v += r.sd ** 2 + (lines[g.line].real ? 0 : lines[g.line].headway ** 2 / 12); }
         const eta = walk + wait + ride + late, sd = Math.sqrt(v);
         choices.push({ fromNode, toNode, legs, walk, wait, ride, changes: rides.length - 1, eta: Math.round(eta), range: [Math.round(Math.max(walk + ride, eta - sd)), Math.round(eta + 1.6 * sd)], drive: drive && Math.round(drive) });
       }
@@ -836,7 +920,32 @@ const Transit = (() => {
       return api;
     }
 
+    // real timetables need a time of day. Buses that should already be under way are put on the road part of the way along.
+    function underWay() {
+      const T = meso.tick;
+      for (const l of lines) if (l.real) l.dirs.forEach((d, k) => {
+        for (const s of d.deps) {
+          const ago = ((tod(T) - s) % DAY + DAY) % DAY; if (ago < 60 || ago > d.run - 60) continue;
+          const b = buses.find(b => b.line === l && b.state === 'layover' && b.m < 0 && !b.seeded); if (!b) continue;
+          let i = 0, x = 0; const f = ago / d.run * d.length; while (i < d.route.length - 2 && x < f) x += W.eL[d.route[i++]];
+          if (!create(b)) return;
+          b.seeded = true; b.d = k; b.slot = b.start = T - ago; b.load = 8 + (s / 60 + l.id * 7) % 25 | 0; b.late = 0; b.si = d.stops.findIndex(q => q.ri >= i); if (b.si < 1) b.si = 1;
+          b.state = 'dwell'; b.until = T; b.i = i - 1; launch(b, i, true);
+        }
+      });
+      for (const b of buses) b.seeded = false;
+    }
+    function setClock(min) {
+      if (!real) return; const T = meso.tick; clockAt = min * 60 - T;
+      for (const b of buses) if (b.state === 'layover') { b.slot = -1; b.ready = Math.min(b.ready, T); }
+      for (const l of lines) if (l.real) for (const d of l.dirs) d.next = depAfter(d, T);
+      underWay();
+    }
+    if (real) underWay();
+
     const T = {
+      real: real ? { valid: real.valid } : null, clock: () => real ? tod(meso.t) : null, setClock,
+      timetable: l => l.real ? l.dirs.map(d => ({ from: d.from, to: d.to, times: d.deps.map(s => ({ t: s, ac: d.ac.has(s) })), stops: d.stops.map((s, i) => ({ name: s.name, after: d.sched[i] })) })) : null,
       lines, stops, buses, trains, footpath, journey: null, onEvent: null, control: ctl,
       setControl(c) { Object.assign(ctl, c); },
       geometry: l => l.mode === 'metro' ? [l.pts.map(p => [p.x, p.y])] : l.dirs.map(d => [[NX[W.ea[d.route[0]]], NY[W.ea[d.route[0]]]], ...d.route.map(e => [NX[W.eb[e]], NY[W.eb[e]]])]),
