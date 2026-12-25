@@ -334,6 +334,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    if(!ask.has(n))ask.set(n,[]);ask.get(n).push({c,d,canStop,i:c.e,o:nx,l:c.lane,ol:Math.min(c.lane,E[nx].lanes-1),eta:d/Math.max(c.v,3)-c.wait-(c.prio?6:0)})}
   for(const[n,l]of ask){n.near=l;const cfg=J(n),agree=cfg.junction==='agree';
    if(cfg.fallback&&agree&&cfg.cameras&&(cfg.loss||this.scoped))for(const a of l)if(a.d<60&&!a.c.human&&!(a.c.doubt>this.t+5))for(const b of l)if(b!==a&&b.i!==a.i&&this.sees(a.c,b.c,n)&&(b.c.human||!this.fresh(a.c,b.c,a.c.eff||cfg,b.c.eff||cfg,6))){a.c.doubt=this.t+60;break}
+   // a car keeps count of how many neighbours it tracks have gone quiet for 3 s; one in five or more means the radio cannot be trusted here
+   if(cfg.fallback&&agree&&(cfg.loss||this.scoped)&&Math.floor(this.t)!==Math.floor(this.t-dt))for(const a of l){const c=a.c,p=c.eff||this.cfg;if(c.human)continue;for(const b of l){const k=b.c;if(k===c||k.human)continue;const q=k.eff||this.cfg,far=Math.min(p.hear,q.hear);if((c.x-k.x)**2+(c.y-k.y)**2>far*far)continue;c.told=(c.told||0)*.97+1;c.quiet=(c.quiet||0)*.97+(this.fresh(c,k,p,q,3)?0:1)}
+    if(c.told>4&&c.quiet>.2*c.told)c.doubt=Math.max(c.doubt||0,this.t+30)}
    if(cfg.fallback&&agree&&l.some(m=>this.poor(m.c)))n.back=this.t+15;
    const look=cfg.fallback&&agree&&!n.sig&&n.back>this.t,lights=cfg.junction==='signals'||(agree&&n.sig&&n.back>this.t);if(lights)n.turn=null;
    for(const m of l){const c=m.c,f=E[m.o];m.in_=this.active.has(m.o);let ahead=0;for(const[k,q]of n.claims)if(q.o===m.o&&q.ol===m.ol&&k.e!==m.o)ahead+=k.half>=0?1.8:k.k.len+3;
