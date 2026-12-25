@@ -181,6 +181,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    const net=!!L&&!c.human&&!L.o.haz&&L.o.x!==undefined&&this.link(c,L.o),cf=c.eff||this.cfg,lag=net?Math.max(cf.lag,(L.o.eff||this.cfg).lag):0,T1=net?cf.fallback?Math.max(cf.headway,Math.min(cf.alone,cf.headway+lag)):cf.headway:cf.alone,eye=cf.fallback&&cf.cameras&&L&&L.gap<SIGHT;c.T+=Math.max(-.1*dt,Math.min(.25*dt,T1-c.T));
    if(L){a=Math.min(a,this.idm(c,v0,L.gap,net&&lag&&!eye?Math.max(0,L.v-L.o.acc*lag):L.v));if(net&&L.o.acc<-1&&(!lag||L.o.accAt<this.t-lag)&&L.gap<c.v*2+5&&c.v>=L.v-1)a=Math.min(a,L.o.acc);
     else if(net&&!lag&&cf.together&&L.o.acc>.3&&c.v<=L.v+.3&&c.v<12&&L.gap>(c.half>=0?1.2:2.4)+.35*c.v)a=Math.max(a,Math.min(c.k.a,L.o.acc*.95))} // pull away together with the car in front
+   // look past the one in front: it may turn off, and then the end of the queue on my own road is what matters
+   if(L&&L.o.e===c.e&&e.L-c.s<80&&!this.atStop(c)){const f=E[c.r[c.i+1]];if(f&&this.active.has(f.id)){const l=Math.min(c.lane,f.lanes-1),d=e.L-c.s;for(const z of f.q[l]){if(z===c||z===L.o||this.beside(c,z))continue;if(this.knows(c,z,d+z.s))a=Math.min(a,this.idm(c,v0,d+z.s-z.k.len,z.v));break}}}
    if(c.yieldTo){const g=c.yieldTo.s-c.yieldTo.k.len-c.s;if(c.yieldTo.e===c.e&&c.yieldTo.lane!==c.lane&&g>0)a=Math.min(a,Math.max(-2.5,this.idm(c,v0,g,c.yieldTo.v)));c.yieldTo=null}
    if(c.fol){const f=this.idm(c,v0,c.fol.gap,c.fol.v);a=Math.min(a,e.L-c.s-W.nodes[e.b].sb>c.v*c.v/5+10?Math.max(-2,f):f)}
    const end=e.L-c.s,stop=this.atStop(c),nx=E[c.r[c.i+1]];
