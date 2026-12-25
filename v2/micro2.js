@@ -436,11 +436,13 @@ class Hybrid{
  past(k,far){const V=this.V,s=this.sim;let best=1e3;const go=(j,d)=>{for(const f of V.nodes[V.edges[j].b].out){const g=V.edges[f];if(f===V.edges[j].rev||!s.active.has(f))continue;let m=1e3;for(const q of g.q){const c=q.length&&q.reduce((a,b)=>b.s-b.k.len<a.s-a.k.len?b:a);if(c)m=Math.min(m,c.s-c.k.len)}if(d+m<best)best=d+m;if(m===1e3&&d+g.L<far)go(f,d+g.L)}};go(k,0);return best}
  // vehicles in detail that will drive onto road k from up to `far` metres before it: f(car, metres to go)
  coming(k,far,f){const V=this.V,s=this.sim,seen=new Set([k]);const go=(j,d)=>{for(const i of V.nodes[V.edges[j].a].inn){if(seen.has(i)||!s.active.has(i))continue;seen.add(i);const e=V.edges[i];for(const q of e.q)for(const c of q)if(!c.haz&&!c.parked){const w=d+e.L-c.s;if(w<far){const x=c.r.indexOf(k,c.i+1);if(x>0&&x<c.i+9)f(c,w)}}if(d+e.L<far)go(i,d+e.L)}};go(k,0)}
+ // the speed from which a car at s can still stop at the line of the crossing ahead
+ line(e,s){const n=this.V.nodes[e.b];return n.deg<3||n.kind?99:Math.sqrt(5*Math.max(.8,e.L-n.sb-s))}
  enter(car,k){const s=this.sim,e=this.V.edges[k];if(!s.active.has(k))return false;const K=VEH[VK[this.meso.vtype[car]]],n=this.V.nodes[e.a];
   for(const q of n.claims.values())if(q.o===k)return false;
   let best=-1,bg=0;for(let l=0;l<e.lanes;l++){let g=1e3;for(const c of s.cars)if(c.e===k&&c.lane===l&&!c.parked&&!(K.len<2.5&&c.half>=0&&c.half!==s.nid%2))g=Math.min(g,c.s-c.k.len);if(g>bg)bg=g,best=l}
   if(bg>=1e3&&e.L<150)bg=Math.min(bg,e.L+this.past(k,150));
-  const gap=bg-K.len-1;if(best<0||gap<(K.len<2.5?3:6))return false;const v=Math.min(e.v,K.vmax*KMH,Math.sqrt(2*1.6*Math.max(0,gap-4)))*.9;let busy=false;
+  const gap=bg-K.len-1;if(best<0||gap<(K.len<2.5?3:6))return false;const v=Math.min(e.v,K.vmax*KMH,Math.sqrt(2*1.6*Math.max(0,gap-4)),this.line(e,K.len+1))*.9;let busy=false;
   this.coming(k,200,(c,w)=>{if(w<Math.max(60,12+K.len+c.v*.8+Math.max(0,c.v*c.v-v*v)/4))busy=true});if(busy)return false;this.put(car,k,best,K.len+1,v);return true}
  put(car,k,lane,s,v){const c=this.sim.spawn(VK[this.meso.vtype[car]],[k],[],false);c.m=car;c.lane=c.lat=lane;c.s=s;c.v=v;const p=this.sim.pos(c);c.x=p.x;c.y=p.y;this.stat.toMicro++;return c}
  on(k){const m=this.meso,s=this.sim,e=this.V.edges[k];for(let l=0;l<e.lanes;l++)(e.q[l]||=[]).length=0;s.active.add(k);
@@ -451,8 +453,8 @@ class Hybrid{
   // vehicles already in detail that are about to drive in need room to slow down behind whatever we put here
   let clear=0;this.coming(k,120,(c,w)=>{clear=Math.max(clear,c.v*c.v/5+c.v*.6+4-w)});const past=e.L<150?this.past(k,150):1e3;
   const rear=new Array(e.lanes).fill(e.L+1),vr=new Array(e.lanes).fill(e.v);
-  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy||x-K.len<clear){this.pending.push([c,k]);return}
-   const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?Math.max(e.L-x,Math.min(past,150)>=150?0:e.L-x):g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
+  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const nb=this.V.nodes[e.b],x=Math.min(p,rear[l]-3,nb.deg>2&&!nb.kind&&e.L>nb.sb+K.len+6?e.L-nb.sb-1:e.L-1);if(x<K.len+1||x<K.len+18&&busy||x-K.len<clear){this.pending.push([c,k]);return}
+   const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?Math.max(e.L-x,Math.min(past,150)>=150?0:e.L-x):g)-4)),this.line(e,x));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
  off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);if(m.crossT[k]>0)m.obs[k]=Math.max(m.obs[k],m.crossT[k]);m.crossT[k]=0;
   for(const c of s.cars.filter(c=>c.e===k&&!c.mine).sort((a,b)=>b.s-a.s)){if(c.dead){s.leave(c);continue}m.inMicro--;m._push(c.m,k,m.t-Math.min(.98,c.s/e.L)*m.ff[k]);c.m=-1;s.drop(c);this.stat.toMeso++}
   this.pending=this.pending.filter(([c,q])=>{if(q!==k)return true;m.inMicro--;m._push(c,k,m.t);return false})}
