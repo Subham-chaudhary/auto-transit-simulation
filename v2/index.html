@@ -25,7 +25,7 @@ button,select{cursor:pointer}
 select,input[type=search]{width:100%}input[type=search]{font-weight:400}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var(--sign)}button:disabled{opacity:.45;cursor:default}
-.go{width:100%;min-height:50px;margin-top:12px;font-size:18px}.gobar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--panel);padding:8px 16px;margin:8px -16px 0;border-top:1px solid var(--line)}.gobar button{margin:0}.gobar .go{flex:1 1 55%;width:auto}.gobar #godrive{flex:1 1 45%;padding-inline:6px;font-size:15px}.wide{width:100%;margin-top:12px}
+.go{width:100%;min-height:50px;margin-top:12px;font-size:18px}.gobar{position:sticky;bottom:-24px;display:flex;gap:8px;background:var(--panel);padding:8px 16px;margin:8px -16px 0;border-top:1px solid var(--line)}.gobar button{margin:0}.gobar .go{flex:1 1 55%;width:auto}.gobar #godrive{flex:1 1 45%;padding-inline:6px;font-size:15px}.wide{width:100%;margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto;padding-inline:8px}
 #veh{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:12px 0}#veh button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:4px 0;font-size:13px;min-width:44px}#veh button::before{width:22px;height:22px}
 .stop{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:4px;align-items:stretch;margin-bottom:6px}
@@ -6703,7 +6703,7 @@ const UI = (() => {
   function wait(sec, rate, format) {
     if (!(sec > 0) || !isFinite(sec)) return '';
     if (!rate) return 'paused';
-    if (Math.abs(rate - 1) < .1) return '';
+    if (Math.abs(rate - 1) < .1 || sec / rate < 1) return '';
     return 'about ' + format(sec / rate) + ' at ' + (rate < 10 ? +rate.toFixed(1) : Math.round(rate)) + '×';
   }
 

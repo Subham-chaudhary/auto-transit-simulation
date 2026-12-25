@@ -84,7 +84,7 @@ const UI = (() => {
   function wait(sec, rate, format) {
     if (!(sec > 0) || !isFinite(sec)) return '';
     if (!rate) return 'paused';
-    if (Math.abs(rate - 1) < .1) return '';
+    if (Math.abs(rate - 1) < .1 || sec / rate < 1) return '';
     return 'about ' + format(sec / rate) + ' at ' + (rate < 10 ? +rate.toFixed(1) : Math.round(rate)) + '×';
   }
 
