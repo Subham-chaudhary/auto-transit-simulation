@@ -36,14 +36,14 @@ function edit(W){
  const detach=r=>{r.dead=true;adj[r.a].splice(adj[r.a].indexOf(r),1);adj[r.b].splice(adj[r.b].indexOf(r),1)};
  const G={X,Y,Z,C,K,ZO,adj,roads,
   node(x,y,z,c,zone){X.push(Math.fround(x));Y.push(Math.fround(y));Z.push(z||0);C.push(c);K.push(0);ZO.push(zone??-1);adj.push([]);return X.length-1},
-  road(o){const r={t:2,nm:-1,ow:false,lf:1,lb:1,v:50*KMH,zl:0,orig:-1,s0:0,s1:0,ring:0,bf:0,bb:0,...o,hashed:false};roads.push(r);insert(r);if(tx)tx.added.push(r);return r},
+  road(o){const r={t:2,nm:-1,ow:false,lf:1,lb:1,v:50*KMH,zl:0,orig:-1,s0:0,s1:0,ring:0,bf:0,bb:0,o0:0,o1:0,...o,hashed:false};roads.push(r);insert(r);if(tx)tx.added.push(r);return r},
   rm(r){detach(r);if(tx)tx.removed.push(r)},
   len:r=>Math.hypot(X[r.b]-X[r.a],Y[r.b]-Y[r.a]),
   other:(r,n)=>r.a===n?r.b:r.a,
   // cut r at d metres from node `from`; returns [new node, piece touching `from`, far piece]
-  split(r,from,d){const L=G.len(r),f=(from===r.a?d:L-d)/L,a=r.a,b=r.b,s=r.s0+(r.s1-r.s0)*f;
+  split(r,from,d){const L=G.len(r),f=(from===r.a?d:L-d)/L,a=r.a,b=r.b,s=r.s0+(r.s1-r.s0)*f,o=r.o0+(r.o1-r.o0)*f;
    const n=G.node(X[a]+(X[b]-X[a])*f,Y[a]+(Y[b]-Y[a])*f,Z[a]+(Z[b]-Z[a])*f,C[a]===C[b]?C[a]:C[from],ZO[from]);
-   G.rm(r);const p=G.road({...r,b:n,s1:s}),q=G.road({...r,a:n,s0:s});return[n,from===a?p:q,from===a?q:p]},
+   G.rm(r);const p=G.road({...r,b:n,s1:s,o1:o}),q=G.road({...r,a:n,s0:s,o0:o});return[n,from===a?p:q,from===a?q:p]},
   begin(){tx={n:X.length,added:[],removed:[],kinds:[]}},
   kind(n,k){if(tx)tx.kinds.push([n,K[n]]);K[n]=k},
   set(r,key,v){if(tx)(tx.sets||(tx.sets=[])).push([r,key,r[key]]);r[key]=v},
@@ -63,7 +63,7 @@ function edit(W){
    return bad}};
  for(let e=0;e<W.E;e++){const r=W.erev[e];if(r>=0&&r<e)continue;
   G.road({a:W.ea[e],b:W.eb[e],t:W.etier[e],nm:W.ename[e],ow:r<0,lf:W.elanes[e],lb:r<0?0:W.elanes[r],v:W.evBase?W.evBase[e]:W.ev[e],zl:W.zoneLimit?W.zoneLimit[e]:0,
-   orig:e,s0:0,s1:W.eL[e],ring:W.ringEdge?W.ringEdge[e]:0,bf:W.bay?W.bay[e]:0,bb:W.bay&&r>=0?W.bay[r]:0})}
+   orig:e,s0:0,s1:W.eL[e],ring:W.ringEdge?W.ringEdge[e]:0,bf:W.bay?W.bay[e]:0,bb:W.bay&&r>=0?W.bay[r]:0,o0:W.eoff0?W.eoff0[e]:0,o1:W.eoff1?W.eoff1[e]:0})}
  return G;
 }
 
@@ -288,10 +288,10 @@ function emit(W,G,info){
  const nx=pick(X,Float32Array),ny=pick(Y,Float32Array),nz=pick(Z,Float32Array),ncity=pick(C,Int8Array),nodeKind=pick(K,Uint8Array),zoneOf=pick(ZO,Int16Array);
  const live=G.roads.filter(r=>!r.dead);let E=0;for(const r of live)E+=r.ow?1:2;
  const ea=new Int32Array(E),eb=new Int32Array(E),eL=new Float32Array(E),ev=new Float32Array(E),elanes=new Uint8Array(E),etier=new Uint8Array(E),erev=new Int32Array(E),
-  ename=new Int16Array(E),ecity=new Int8Array(E),ez0=new Float32Array(E),ez1=new Float32Array(E),evBase=new Float32Array(E),zoneLimit=new Float32Array(E),ringEdge=new Uint16Array(E),bay=new Uint8Array(E);
+  ename=new Int16Array(E),ecity=new Int8Array(E),ez0=new Float32Array(E),ez1=new Float32Array(E),evBase=new Float32Array(E),zoneLimit=new Float32Array(E),ringEdge=new Uint16Array(E),bay=new Uint8Array(E),off0=new Float32Array(E),off1=new Float32Array(E);
  let k=0;const pieces=new Map();
  const put=(a,b,r,lanes,rev,by)=>{ea[k]=a;eb[k]=b;eL[k]=Math.hypot(nx[b]-nx[a],ny[b]-ny[a]);evBase[k]=r.v;zoneLimit[k]=r.zl;ev[k]=r.zl&&W.schoolsActive?Math.min(r.zl,r.v):r.v;
-  elanes[k]=lanes;etier[k]=r.t;erev[k]=rev;ename[k]=r.nm;ecity[k]=ncity[a]===ncity[b]?ncity[a]:-1;ez0[k]=nz[a];ez1[k]=nz[b];ringEdge[k]=r.ring;bay[k]=by;k++};
+  elanes[k]=lanes;etier[k]=r.t;erev[k]=rev;ename[k]=r.nm;ecity[k]=ncity[a]===ncity[b]?ncity[a]:-1;ez0[k]=nz[a];ez1[k]=nz[b];ringEdge[k]=r.ring;bay[k]=by;if(r.ow){off0[k]=r.o0;off1[k]=r.o1}k++};
  for(const r of live){const a=newId[r.a],b=newId[r.b],f=k;r.id=f;
   if(r.ow)put(a,b,r,r.lf,-1,r.bf);else{put(a,b,r,r.lf,f+1,r.bf);put(b,a,r,r.lb,f,r.bb)}
   if(r.orig>=0){let l=pieces.get(r.orig);if(!l)pieces.set(r.orig,l=[]);l.push(r)}}
@@ -319,6 +319,8 @@ function emit(W,G,info){
  if(schools)schools=W.schools.map(s=>({...s,node:node(s.node),edges:[]}));
  if(schools)for(let e=0;e<E;e++)if(zoneLimit[e]){const mx=(nx[ea[e]]+nx[eb[e]])/2,my=(ny[ea[e]]+ny[eb[e]])/2;let b=null,m=1e18;for(const s of schools){const d=(s.gx-mx)**2+(s.gy-my)**2;if(d<m){m=d;b=s}}b?.edges.push(e)}
  Object.assign(W,{N,E,nx,ny,nz,ncity,ea,eb,eL,ev,elanes,etier,erev,ename,ecity,ez0,ez1,outStart,outList,inStart,inList,places,lots,interchanges,separations,drives,nodeKind,ringEdge,bay,rings:info.rings});
+ if(W.eoff0){W.eoff0=off0;W.eoff1=off1}
+ if(W.realBus)W.realBus={...W.realBus,lines:W.realBus.lines.map(l=>({...l,way:l.way.map(node)}))};
  if(zoneNode){W.zoneOf=zoneOf;W.zoneNode=zoneNode}
  if(W.crossings){W.crossings=crossings;W.schools=schools;W.evBase=evBase;W.zoneLimit=zoneLimit;W.zebra=zebraIndex(W,crossings)}
  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(let i=0;i<N;i++){x0=Math.min(x0,nx[i]);y0=Math.min(y0,ny[i]);x1=Math.max(x1,nx[i]);y1=Math.max(y1,ny[i])}

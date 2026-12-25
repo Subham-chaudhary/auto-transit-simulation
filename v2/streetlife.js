@@ -81,7 +81,7 @@ function findSchools(W,G,R){
    return got};
   place(big,true,wantBig,[[104,66],[88,56],[74,48],[60,40]]);
   place(small,false,want-wantBig,[[58,40],[48,32],[38,28],[30,22]]);
-  for(const s of mine){out.push(s);W.places.push({node:s.node,name:c.name+' '+s.name,short:s.name,city:c.id,kind:'school',x:s.x,y:s.y})}
+  for(const s of mine){out.push(s);W.places.push({node:s.node,name:W.real?s.name:c.name+' '+s.name,short:s.name,city:c.id,kind:'school',x:s.x,y:s.y})}
  }
  return out;
 }

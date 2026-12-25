@@ -5,7 +5,7 @@ const er=[];(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshade
  const check=(name,v)=>{console.log((v?'ok   ':'FAIL ')+name);if(!v)bad.push(name)};
  const url='file://'+path.join(__dirname,'index.html');
  const open=async o=>{const p=await b.newPage(o);p.on('pageerror',e=>er.push(e.stack.slice(0,500)));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))er.push('C '+m.text().slice(0,300))});
-  await p.addInitScript(()=>{window.claude={use:async()=>{const f=()=>{};f.json=async q=>{window.__asked=q;return{actions:[{do:'set_speed',kmh:30},{do:'pull_over'},{do:'explode'},{do:'go_to',place:'<img src=x onerror=alert(1)>'}]}};return f}}});
+  await p.addInitScript(()=>{try{if(!localStorage.getItem('world'))localStorage.setItem('world','test')}catch(e){}window.claude={use:async()=>{const f=()=>{};f.json=async q=>{window.__asked=q;return{actions:[{do:'set_speed',kmh:30},{do:'pull_over'},{do:'explode'},{do:'go_to',place:'<img src=x onerror=alert(1)>'}]}};return f}}});
   await p.goto(url);await p.waitForFunction(()=>window.__lab&&document.getElementById('load').hidden,null,{timeout:180000});await p.waitForTimeout(1500);return p};
  const txt=async(p,s)=>(await p.innerText(s)).replace(/\n+/g,' | ').slice(0,600);
  const followOne=p=>p.evaluate(()=>{const L=__lab,m=L.meso;const id=[...m.cState].findIndex((s,i)=>s===1&&m.vtype[i]===0&&m.cHome[i]===0&&L.W.ecity[m.cEdge[i]]===0&&L.W.zoneCity[m.cDest[i]]!==0);L.setFocus({m:id,c:null});document.querySelector('#tabs [data-t=car]').click()});

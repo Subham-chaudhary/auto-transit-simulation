@@ -133,13 +133,16 @@ for num,way in R.items():
     def off(w):return int(w.split(':')[2]) if w.startswith('X:') else 0
     t=re.sub(r'\s+',' ',title);t=re.split(r'\(\s*[Vv]ia|\([A-Z]',t)[0].strip(' –-')
     e=[s.strip() for s in re.split(r'\s[–-]\s?|\s?[–-]\s',t,1)];e=e if len(e)==2 else [way[0],way[-1]]
+    e={'08':['IGKC Hospital','SUM Hospital Campus 2'],'24E':['Kalinga Vihar','Bainchua'],'29E':['Bhagwanpur','SBI Colony'],'22A':['Bhubaneswar Railway Station','Khordha Road Station']}.get(num,e)
     lines.append(dict(n=num.lstrip('0') if num.isdigit() else num,ends=e,way=nodes,via=[w for w in way if not w.startswith('X:')],out=[[m+off(way[0]),int(ac)] for m,ac in a],back=[[m+off(way[-1]),int(ac)] for m,ac in b]))
 print('routes',len(lines),'departures a day',sum(len(l['out'])+len(l['back']) for l in lines))
 for l in lines[:70]:print(l['n'],l['ends'],len(l['out']),len(l['back']),l['out'][0][0]//60 if l['out'] else None,l['out'][-1][0]//60 if l['out'] else None)
 # ---- places
 kind={'hospital':'hospital','college':'college','university':'college','marketplace':'market','bus_station':'station'}
 pl=[];seen=set()
+RENAME={'Institute of Technical Education & Research (SOA University)':'ITER (SOA University)','Odisha University Of Technology And Research':'OUTR','Pradyumna Bal Memorial Hospital (Kalinga Inst Of Medical Sciences)':'KIMS Hospital','Central Horticultural Experimental Station (IIHR)':'Horticultural Research Station'}
 def add(n,k,x,y,est=0):
+    n=RENAME.get(n,n)
     i,m=near(x,y,500)
     if i is None or n in seen:return
     seen.add(n);pl.append([i,n,k,est])

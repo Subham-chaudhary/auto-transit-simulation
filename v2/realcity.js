@@ -41,8 +41,8 @@ function build(d,World2){
  const c0=cities[0];c0.areas=[];const seen=new Set();
  for(const[n,x,y]of d.stops)if(!seen.has(n)){seen.add(n);c0.areas.push({x,y,name:n})}
  c0.only={parking:70,charge:22,food:60};World2.amenities(W,World2.rng(104734));
- for(const l of W.lots)l.est=1;for(const p of W.places)p.est=1;
- for(const[node,name,kind,est]of d.places)W.places.push({node,name:d.name+' '+name,short:name,city:0,kind,est:est||0});
+ for(const l of W.lots)l.est=1;for(const p of W.places){p.est=1;p.name=p.short}
+ for(const[node,name,kind,est]of d.places)W.places.push({node,name,short:name,city:0,kind,est:est||0});
  W.places.push(...places);
  // radio masts: 250 m to 1.5 km apart in the real city; here a plain 1.7 km grid over the built-up part
  W.towers=[];const grid=new Set();for(let i=0;i<N0;i++)grid.add(Math.floor(X[i]/600)+','+Math.floor(Y[i]/600));let n=0;
@@ -50,7 +50,7 @@ function build(d,World2){
  // bus lines with real departure times (minutes after midnight); outside ends point at the end of that road
  const exitAt=new Map(d.exits.map(g=>[g.node,exitNode[g.id]]));
  W.realStops=d.stops;W.realBus={valid:d.bus.valid,lines:d.bus.lines.map(l=>({...l,way:l.way.map(v=>exitAt.has(v)?exitAt.get(v):v)}))};
- W.credit=d.credit;return W}
+ W.codes=['OD','CT','KD','PU','NK','JT','NL','PP','PD','ZA','ZB','ZC'];return W}
 const RealCity={build};
 if(typeof module!=='undefined')module.exports=RealCity;
 if(typeof window!=='undefined')window.RealCity=RealCity;else if(typeof self!=='undefined')self.RealCity=RealCity;

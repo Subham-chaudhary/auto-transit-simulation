@@ -1,5 +1,5 @@
 /* ---------- levels: car, bubble, road, city. Selection, settings, plain-words commands, dashboard. Runs inside the page script, after panels.js. ---------- */
-const cityName=c=>c==='all'?'All cities':c>=0&&W.cities[c]?W.cities[c].name:'Between cities';
+const cityName=c=>c==='all'?(W.real?W.cities[0].name:'All cities'):c>=0&&W.cities[c]?W.cities[c].name:'Between cities';
 const LIMIT0=Float32Array.from(W.evBase||W.ev); // limits before anyone changes them
 let roadSel=null,citySel='all',part='now';
 const LEVELS=['car','bubble','road','city'];
@@ -250,7 +250,7 @@ road:{
  normal_limit:()=>{const key=levelKey('road'),prev=L.own('road',key)?.speed??null;L.set('road',key,{speed:null});return yes('Back to the usual limit',()=>L.set('road',key,{speed:prev}))}},
 
 city:{
- traffic:a=>{const f={none:0,realistic:.12,busy:.3,rush:.6,stress:1}[a.level],i=a.city?cityIndex(a.city):citySel==='all'?-1:citySel;if(i===null)return no_('I do not know a city called “'+a.city+'”.');
+ traffic:a=>{const f=Object.fromEntries(PRESETS.map(([n,v])=>[n.toLowerCase().split(' ')[0],v]))[a.level]??{busy:.5}[a.level],i=a.city?cityIndex(a.city):citySel==='all'?-1:citySel;if(i===null)return no_('I do not know a city called “'+a.city+'”.');
   const prev=meso.target.slice?.()||Array.from(meso.target),set=W.cities.map((c,j)=>j).filter(j=>i<0||j===i);for(const j of set)setCity(j,W.cities[j].target*f);applyTraffic();
   return yes('Setting '+({none:'no',realistic:'realistic',busy:'busy',rush:'rush hour',stress:'stress test'})[a.level]+' traffic in '+(i<0?'all cities':cityName(i)),()=>{for(const j of set)setCity(j,prev[j]);applyTraffic()})},
  school_hours:a=>{const was=$('school').checked,put_=v=>{$('school').checked=v;Streetlife.setActive(W,H,v);dirty=true};put_(a.on);return yes('School hours '+(a.on?'on':'off'),()=>put_(was))},
@@ -281,7 +281,7 @@ function prompt_(lv,text){
   state=`Vehicle: ${i.type}, ${i.state}, ${Math.round(i.speed)} km/h, limit ${Math.round(i.limit)}, on ${i.road}, ${i.city}. Stops: ${i.stops.map(s=>s.name).join('; ')}.\nNearby places, nearest first (copy names exactly): ${offered.map(p=>p.name+' ('+p.kind+')').join('; ')}`}
  else if(lv==='road')state=`Road: ${roadSel.name}, ${cityName(roadSel.city)}.`;
  else state=`Looking at: ${cityName(citySel)}. Cities: ${W.cities.map(c=>c.name).join(', ')}. Some roads: ${[...groups().keys()].filter(k=>k[0]!=='#'&&(citySel==='all'||k.startsWith(citySel+'|'))).slice(0,60).map(k=>k.slice(k.indexOf('|')+1)).join('; ')}`;
- return`You turn one request into actions for a made-up traffic simulator. Reply with only JSON: {"actions":[{"do":"..."}],"cannot":""}.
+ return`You turn one request into actions for a traffic simulator. Reply with only JSON: {"actions":[{"do":"..."}],"cannot":""}.
 Allowed actions, and nothing else:
 ${Object.entries(SHAPES[lv]).map(([k,v])=>v.startsWith('{')?v:`{"do":"${k}"}`+(v?' '+v:'')).join('\n')}
 At most 4 actions, in order. If the request is vague, pick the closest safe actions. If nothing fits, give an empty list and one short plain sentence in "cannot".
@@ -398,7 +398,7 @@ function placeDash(){
 $('dashd').addEventListener('toggle',()=>D?.update());
 $('wclose').onclick=()=>{wideClosed=true;placeDash();$('dwide').focus()};$('dwide').onclick=()=>{wideClosed=false;placeDash();$('wclose').focus()};
 wideQ.addEventListener('change',placeDash);
-$('cpick').innerHTML=['all',...W.cities.map((c,i)=>i)].map(i=>`<button data-c="${i}" aria-pressed="false">${cityName(i)}</button>`).join('');
+$('cpick').innerHTML=['all',...W.cities.map((c,i)=>i).filter(i=>!W.real)].map(i=>`<button data-c="${i}" aria-pressed="false">${cityName(i)}</button>`).join('');
 $('cpick').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(c!==undefined)selectCity(c==='all'?'all':+c,true)};
 function cityPanel(){
  for(const b of $('cpick').children)b.setAttribute('aria-pressed',b.dataset.c===String(citySel));
@@ -413,6 +413,9 @@ function changedList(){changes=L.changed();$('changedbox').hidden=!changes.lengt
  html($('changed'),changes.map((c,i)=>`<li><b>${esc(c.level==='car'&&c.key.c?plateOf(c.key):c.name)}</b>: ${esc(Object.entries(c.settings).map(([id,v])=>{const s=L.SETTINGS.find(s=>s.id===id);return s.name+' '+shown(s,v).toLowerCase()}).join(', '))} <button data-i="${i}" aria-label="Undo changes for ${esc(c.name)}">Undo</button></li>`).join(''))}
 $('changed').onclick=e=>{const b=e.target.closest('button'),c=b&&changes[+b.dataset.i];if(c){L.clear(c.level,c.key);settingsChanged('Settings reset');cityPanel();settingsPanel('city')}};
 $('clearset').onclick=()=>{L.clearAll();settingsChanged('Every setting reset');cityPanel();settingsPanel('city')};
+$('world').innerHTML=[['Real city',true],['Made up',false]].map(([l,r])=>`<optgroup label="${l}">${Object.entries(WORLDS).filter(([,v])=>!!v.real===r).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</optgroup>`).join('');$('world').value=worldId;
+$('world').onchange=e=>{try{localStorage.setItem('world',e.target.value);if(localStorage.getItem('world')!==e.target.value)throw 0;location.reload()}catch(x){e.target.value=worldId;hint('This browser does not let the page remember a map');setTimeout(()=>hint(''),3000)}};
+$('cpick').hidden=!!W.real;
 $('layout').innerHTML=Object.entries(LAYOUTS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('layout').value=layoutId;
 $('layout').onchange=e=>{e.stopPropagation();try{localStorage.setItem('roadLayout',e.target.value);if(localStorage.getItem('roadLayout')!==e.target.value)throw 0;$('layoutnote').textContent='Rebuilding the roads.';location.reload()}catch(x){e.target.value=layoutId;$('layoutnote').textContent='This browser does not let the page remember a layout, so it cannot be changed here.'}};
 $('hazl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=sim.haz.find(h=>h.id===+b.dataset.h);if(h){removeBlock(h);dirty=true;cityPanel()}};

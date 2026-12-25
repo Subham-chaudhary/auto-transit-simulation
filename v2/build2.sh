@@ -2,7 +2,7 @@
 # Builds the single self-contained page v2/index.html
 cd "$(dirname "$0")" && exec python3 -I - <<'PY'
 page=open('page2.html',encoding='utf-8').read()
-for n in ['world2','streetlife','meso','micro2','smooth','render2','parking','taxi','transit','control','recorder']:
+for n in ['world2','realcity','streetlife','meso','micro2','smooth','render2','parking','taxi','transit','control','recorder']:
     src=open(n+'.js',encoding='utf-8').read()
     assert '</script' not in src.lower(), n
     mark='/*'+n+'*/</script>'

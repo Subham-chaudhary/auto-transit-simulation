@@ -1094,7 +1094,7 @@ class Render2{
   if(signFade>0){
    g.globalAlpha=signFade;
    for(const c of W.cities){
-    if(c.outside)continue;
+    if(c.outside||c.kind==='real')continue;
     const p=S(c.x,c.y);let y=p.y-c.r*z*1.06-14;const x=p.x;
     g.font='800 15px'+FONT;const tw=g.measureText(c.name).width+22;
     if(x<-tw||x>w+tw||p.y+c.r*z<0||y>h)continue;y=clamp(y,16,h-16);

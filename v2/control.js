@@ -29,7 +29,7 @@ const Control = (() => {
     const newCode = city => (++serial[city] * MULT) % SPAN;
     const chars = new Uint8Array(10);
     function write(city, x) { // 10 characters, no spaces: CC dd LL nnnn
-      const p = CODES[city] || 'XX';
+      const p = (W.codes || CODES)[city] || 'XX';
       const n = x % 10000; let y = (x - n) / 10000;
       const l = y % 576; const d = (y - l) / 576 + 1;
       chars[0] = p.charCodeAt(0); chars[1] = p.charCodeAt(1);

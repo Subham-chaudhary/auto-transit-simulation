@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Autonomous traffic lab</title>
-<meta name="claude:search" content="An interactive map simulation of self-driving cars that talk to each other, across six made-up cities with highways, flyovers and underpasses. Pick a vehicle, a start, several stops and a destination, choose one of up to three routes and watch the drive. Set traffic from empty to about 320,000 vehicles, close roads or block lanes, change radio and junction rules, follow and control any vehicle, take a bus, metro or taxi, manage parking, and replay a crash. Looks like a road map with a planner beside it.">
+<meta name="claude:search" content="An interactive map simulation of self-driving cars that talk to each other, on the real roads of Bhubaneswar, or across six made-up cities with highways, flyovers and underpasses. The real city has its mapped streets and flyovers, and city buses that leave at their published times. Pick a vehicle, a start, several stops and a destination, choose one of up to three routes and watch the drive. Set traffic from empty to about 320,000 vehicles, close roads or block lanes, change radio and junction rules, follow and control any vehicle, take a bus, metro or taxi, manage parking, and replay a crash. Looks like a road map with a planner beside it.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -103,11 +103,13 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
 #tabs{position:sticky;top:44px;display:flex;gap:2px;margin:0 -16px 4px;padding:0 6px 4px}.levels{flex:4}.others{flex:3;margin:0;gap:2px}#tabs button{flex-direction:column;gap:2px;font-size:12px;min-height:50px;min-width:44px;padding:4px 0}#tabs .levels{background:var(--soft)}#grab::before{top:19px}
 #app[data-sheet=full] :is(#zoom,#layer,#layers,#rate){display:none}#app[data-sheet=full] #chips{top:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+header{display:flex;align-items:center;gap:12px}header h1{flex:1 1 0}header select{flex:0 0 auto;width:164px;padding-left:10px}header h1{font-size:18px}
+#clock{display:grid;place-items:center;min-height:44px;padding:0 12px;font-size:16px;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:8px;box-shadow:0 1px 4px #0003}#credit{position:absolute;right:68px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:2px;font-size:13px;line-height:1.35;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);border-radius:6px;padding:3px 8px;max-width:calc(100% - 16px);z-index:0}@media(max-width:900px){#credit{right:auto;left:8px;bottom:auto;top:60px;padding:0 0 0 8px}}#credit a{color:inherit}#btn b{font-size:20px;font-variant-numeric:tabular-nums}#btn div{display:flex;gap:4px 14px;flex-wrap:wrap}#bts{padding-left:0;list-style:none}#bts li{display:flex;justify-content:space-between;gap:12px}
 </style>
-<div id="load" role="status"><div><h1>Autonomous traffic lab</h1><p id="lmsg">Starting</p><div class="bar"><i id="lbar"></i></div><p class="note">Six cities and the highways between them are built on your computer. This takes a few seconds.</p></div></div>
+<div id="load" role="status"><div><h1>Autonomous traffic lab</h1><p id="lmsg">Starting</p><div class="bar"><i id="lbar"></i></div><p class="note">The city is built on your computer. This takes a few seconds.</p></div></div>
 <div id="app"><aside>
 <button type="button" id="grab" aria-label="Panel height"></button>
-<header><h1>Autonomous traffic lab</h1></header>
+<header><h1>Autonomous traffic lab</h1><label class="sr" for="world">Map</label><select id="world"></select></header>
 <nav id="tabs" aria-label="Views">
  <div class="levels" role="group" aria-label="Levels of the network"><button data-t="car" data-ic="car" aria-pressed="false">Car</button><button data-t="bubble" data-ic="radio" aria-pressed="false">Bubble</button><button data-t="road" data-ic="road" aria-pressed="false">Road</button><button data-t="city" data-ic="city" aria-pressed="false">City</button></div>
  <div class="others" role="group" aria-label="Other views"><button data-t="plan" data-ic="route" aria-pressed="true">Trip</button><button data-t="ride" data-ic="walk" aria-pressed="false">On foot</button><button data-t="replay" data-ic="replay" aria-pressed="false">Replay</button></div>
@@ -216,7 +218,8 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
 </div>
 <div data-p="set" hidden>
  <div class="th"><h2>Traffic</h2></div><div class="row" id="presets"></div><p class="note" id="pnote"></p>
- <div class="field"><div class="lr"><label for="layout">Road layout</label><span data-tip="Changing it rebuilds all six cities and starts the traffic again." data-about="road layout"></span></div><select id="layout"></select><p class="note" id="layoutnote" aria-live="polite"></p></div>
+ <div class="field" id="todbox" hidden><div class="lr"><label for="tod">Time of day</label><span data-tip="Buses leave at their published times. The amount of other traffic stays as you set it." data-about="time of day"></span></div><input type="time" id="tod"></div>
+ <div class="field"><div class="lr"><label for="layout">Road layout</label><span data-tip="Changing it rebuilds the roads and starts the traffic again." data-about="road layout"></span></div><select id="layout"></select><p class="note" id="layoutnote" aria-live="polite"></p></div>
  <label for="pedl">People crossing</label><select id="pedl"><option value="0">Nobody</option><option value="1" selected>A few</option><option value="2">Many</option><option value="3">Crowds</option></select>
  <div id="changedbox" hidden><h2>Changed</h2><ul id="changed" class="lg"></ul><button id="clearset" class="wide" data-ic="undo">Undo all</button></div>
  <details class="more"><summary>Each city</summary><div id="cities"></div></details>
@@ -234,6 +237,8 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
  <div id="rnow"></div>
  <div class="row"><button id="rwatch" data-ic="follow" hidden>Show on map</button><button id="rstop" data-ic="close" hidden>Stop ride</button></div>
  <ul id="rlog" class="lg"></ul>
+ <div id="bt" hidden><div class="th"><h2>Bus times</h2><span data-tip="Departure times come from the official Ama Bus timetable of 19 August 2025. The streets between the main points of a route, and times at stops along the way, are worked out here." data-about="bus times"></span></div>
+  <select id="btl" aria-label="Bus route"></select><div class="row" id="btd" role="group" aria-label="Direction"></div><div id="btn"></div><details class="more"><summary>Stops</summary><ol id="bts" class="lg"></ol></details><details class="more"><summary>All departures</summary><p id="bta" class="note"></p></details></div>
 </div>
 <div id="v-replay" hidden>
  <div class="th"><h2 class="first">Recording</h2><span data-tip="The last minute is always kept, so you can save it after something happens." data-about="recording"></span></div><p class="note" id="recwho"></p>
@@ -246,7 +251,7 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
  <h2>Saved</h2><div id="reclist"></div><div id="savedlist"></div>
 </div>
 </aside>
-<div id="map"><div id="gl" tabindex="0" role="application" aria-label="Map of six cities. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div class="ctl" id="chips" role="group" aria-label="Which vehicles the map shows"></div><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
+<div id="map"><div id="gl" tabindex="0" role="application" aria-label="City map. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div class="ctl" id="chips" role="group" aria-label="Which vehicles the map shows"></div><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
 <div class="pop" id="card" hidden><h2 id="ct"></h2><dl><div><dt>Speed</dt><dd id="cs"></dd></div><div><dt>To</dt><dd id="cd"></dd></div></dl><button id="cclose" data-ic="close">Stop following</button></div>
 <div class="pop" id="layers" hidden></div>
 <div class="pop" id="contbox" hidden><b id="conttext"></b><button class="go" id="cont">Continue</button></div>
@@ -258,9 +263,10 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
 </div>
 <div id="wide" hidden><div class="wbar"><h2>Dashboard</h2><button id="wclose" class="ib" data-ic="close" aria-label="Close" title="Close"></button></div><div id="widebody"></div></div>
 <div class="ctl" id="zoom"><button id="zi" class="ib" data-ic="plus" aria-label="Zoom in" title="Zoom in"></button><button id="zo" class="ib" data-ic="minus" aria-label="Zoom out" title="Zoom out"></button><button id="fit" class="ib" data-ic="all" aria-label="Whole map" title="Whole map"></button><button id="fol" class="ib" data-ic="follow" aria-label="Follow the car" title="Follow the car" aria-pressed="false"></button></div>
-<div class="ctl" id="time"><button id="pause" class="ib" data-ic="pause" aria-label="Pause" title="Pause" aria-pressed="false"></button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div>
+<div id="credit" hidden></div><div class="ctl" id="time"><b id="clock" hidden></b><button id="pause" class="ib" data-ic="pause" aria-label="Pause" title="Pause" aria-pressed="false"></button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div>
 <div class="ctl" id="layer"><button id="lbtn" class="ib" data-ic="layers" aria-label="Map layers" title="Map layers" aria-expanded="false" aria-controls="layers"></button></div></div></div>
 <script id="w2">/*world2*/</script>
+<script id="rc">/*realcity*/</script>
 <script id="sl">/*streetlife*/</script>
 <script>/*meso*/</script>
 <script>/*micro2*/</script>
@@ -300,7 +306,14 @@ const HW=['highway','slips'],LAYOUTS={plain:['As built',null],
  turnlanes:['Extra turn lanes',{turnLanes:{where:[...HW,'big']}}],
  flyovers:['Flyovers at the biggest junctions',{grade:{where:'big'}}],
  rampsturn:['Longer ramps and turn lanes',{ramps:{where:HW,twoLane:true,longer:250},turnLanes:{where:[...HW,'big']}}]};
+const WORLDS={bhubaneswar:{name:'Bhubaneswar',real:true,file:'cities/bhubaneswar.json'},test:{name:'Six test cities'}};
+let worldId=location.protocol==='file:'?'test':'bhubaneswar';try{const x=localStorage.getItem('world');if(Object.hasOwn(WORLDS,x))worldId=x}catch(e){}
 let layoutId='plain';try{const x=localStorage.getItem('roadLayout');if(Object.hasOwn(LAYOUTS,x))layoutId=x}catch(e){}
+// a real city comes as a file next to the page
+async function realWorld(d){
+ const r=await fetch(d.file);if(!r.ok||!r.body)throw new Error('the map file did not load');
+ const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;step('Loading the map of '+d.name+', '+(n/1e6).toFixed(1)+' MB',.02+.12*Math.min(1,n/2.1e6))}
+ const data=JSON.parse(await new Blob(bits).text());step('Building the roads of '+d.name,.16);await nextFrame();const W=RealCity.build(data,World2);await nextFrame();Streetlife.apply(W);return W}
 function buildWorld(){
  const local=()=>{const W=World2.build({seed:1,scale:1});Streetlife.apply(W);return W};
  return new Promise(res=>{let w,done=false;const fin=W=>{if(done)return;done=true;clearTimeout(timer);w&&w.terminate();res(W)};
@@ -309,13 +322,14 @@ function buildWorld(){
    w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
    w.onmessage=e=>fin(e.data);w.onerror=e=>{e.preventDefault();back()};w.postMessage(0)}catch(e){back()}});
 }
-let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST,PE,DR;
+let USUAL=.12;let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST,PE,DR;
 try{
- step('Laying out six cities and their highways',.04);await nextFrame();
- W=await buildWorld();
+ if(WORLDS[worldId].real)try{step('Loading the map of '+WORLDS[worldId].name,.02);W=await realWorld(WORLDS[worldId])}catch(e){console.warn(e);worldId='test';step('That map did not load. Using the test cities',.03);await nextFrame()}
+ if(!W){step('Laying out six cities and their highways',.04);await nextFrame();W=await buildWorld()}
+ if(W.real){USUAL=.35;for(const k in LAYOUTS)if(!['plain','turnlanes','flyovers'].includes(k))delete LAYOUTS[k];if(!LAYOUTS[layoutId])layoutId='plain'} // the other layouts do not fit real junctions
  if(LAYOUTS[layoutId][1]){step('Rebuilding junctions: '+LAYOUTS[layoutId][0].toLowerCase(),.25);await nextFrame();Infra.apply(W,LAYOUTS[layoutId][1])}
  step('Working out routes between neighbourhoods',.3);await nextFrame();
- meso=new Meso(W,{seed:1,incremental:true});Infra.tune(meso);
+ meso=new Meso(W,{seed:1,incremental:true,...(W.real?{refreshPerTick:3,urgentPerTick:8}:{})});Infra.tune(meso);
  {let n=0,ready=false;while(!ready){const t=now();do{ready=meso.build(0);n++}while(!ready&&now()-t<30);step('Working out routes between neighbourhoods',.3+.35*Math.min(1,n/(meso.nTables||n+1)));await nextFrame()}}
  step('Drawing the map',.68);await nextFrame();
  R=new Render2($('gl'),W,{colors:Render2.themes[isDark()?'dark':'light'],buildBudget:6});
@@ -325,7 +339,7 @@ try{
  PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);PE=Peds.attach(H,{level:1});DR=Drive.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
  L=Layers.attach(H,{focus:()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null});ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
- W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
+ W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*USUAL)));meso.fill();
  for(let k=0;k<40;){const t=now();while(k<40&&now()-t<30){meso.step(1);k++}step('Putting cars on the road',.88+.12*k/40);await nextFrame()}
 }catch(e){console.error(e);return fail('The simulation could not start: '+e.message)}
 function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
@@ -342,10 +356,11 @@ const cityPlaces=c=>places.filter(p=>p.c===c);
 const firstOf=(c,kind,i=0)=>{const l=cityPlaces(c).filter(p=>p.kind===kind);return(l[i%Math.max(1,l.length)]||cityPlaces(c)[i]).node};
 
 /* ---------- state ---------- */
-let kind=VK_()[0],stops=[firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='plan';
+const placeNamed=s=>places.find(p=>p.short===s)?.node;
+let kind=VK_()[0],stops=[placeNamed('ITER (SOA University)')??firstOf(0,'station'),0],routes=[],sel=0,pick=-1,picking=null,adding=false,speed=5,paused=false,follow=false,mode='',tab='plan';
 let focus=null; // the followed vehicle: {m: queue-engine id or -1, c: detailed car or null}. Camera, map bubble and card all use it.
 let done=false,planned=0,total=0,routeToken=0,finding=false,closures=0;
-stops[1]=(()=>{const a=V.nodes[stops[0]];return cityPlaces(0).filter(p=>p.kind==='mall'||p.kind==='college').map(p=>[p.node,Math.abs(Math.hypot(V.nodes[p.node].x-a.x,V.nodes[p.node].y-a.y)-4000)]).sort((x,y)=>x[1]-y[1])[0][0]})();
+stops[1]=placeNamed('Patia Square')??(()=>{const a=V.nodes[stops[0]];return cityPlaces(0).filter(p=>p.kind==='mall'||p.kind==='college').map(p=>[p.node,Math.abs(Math.hypot(V.nodes[p.node].x-a.x,V.nodes[p.node].y-a.y)-4000)]).sort((x,y)=>x[1]-y[1])[0][0]})();
 let cam={x:0,y:0,z:.02},w=1,h=1,dpr=1,dirty=true;
 const mins=t=>{if(t<60)return Math.max(0,Math.round(t))+' s';const m=Math.round(t/60);if(t<600)return(t/60).toFixed(1)+' min';return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'},km=m=>(m/1000).toFixed(1)+' km';
 const hint=t=>{$('hint').hidden=!t;$('hint').firstChild.textContent=t||''};
@@ -506,10 +521,10 @@ function info(){const c=sim.me;
  if(sim.cfg.autoCharge&&!draining&&!c.man&&!c.charge&&!c.dead&&!c.parked&&sim.t>chargeAt&&c.bat*sim.cfg.range*1000<L*1.15+1200){chargeAt=sim.t+60;say('Battery will not last the trip.');if(!charge(c))say('No charger can be reached.','bad')}}
 
 /* ---------- traffic ---------- */
-const PRESETS=[['None',0],['Realistic',.12],['Busy',.3],['Rush hour',.6],['Stress test',1]];
+const PRESETS=W.real?[['None',0],['Quiet',.15],['Realistic',.35],['Rush hour',.65],['Stress test',1]]:[['None',0],['Realistic',.12],['Busy',.3],['Rush hour',.6],['Stress test',1]];
 const fullCars=W.cities.reduce((a,c)=>a+c.target,0);
-$('presets').innerHTML=PRESETS.map(([n,f])=>`<button data-f="${f}" aria-pressed="${f===.12}">${n}</button>`).join('');
-$('cities').innerHTML=W.cities.map((c,i)=>`<label for="c${i}">${c.name}: <b id="c${i}v"></b></label><input type="range" id="c${i}" min="0" max="${c.target}" step="${c.target/100}">`).join('');
+$('presets').innerHTML=PRESETS.map(([n,f])=>`<button data-f="${f}" aria-pressed="${f===USUAL}">${n}</button>`).join('');
+$('cities').innerHTML=W.cities.map((c,i)=>`<label for="c${i}">${c.outside?'From '+c.name:c.name}: <b id="c${i}v"></b></label><input type="range" id="c${i}" min="0" max="${c.target}" step="${c.target/100}">`).join('');
 const showCity=i=>{$('c'+i+'v').textContent=fmt(meso.target[i])+' vehicles'};
 function showCities(){W.cities.forEach((c,i)=>{$('c'+i).value=meso.target[i];showCity(i)});
  const t=W.cities.reduce((a,c,i)=>a+meso.target[i],0);$('pnote').textContent=t?fmt(t)+' vehicles'+(t>fullCars*.5?'. May run slower than the speed you pick.':''):'No other traffic';
@@ -771,8 +786,8 @@ function frame(){
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
  if(t-hudAt>300){hudAt=t;updatePanels();chips();levelAlways()}
  requestAnimationFrame(frame)}
-window.__lab={PE,DR,get journey(){return journey},L,ST,get sel(){return{road:roadSel,city:citySel,tab}},selectRoad,selectCity,PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
-sp(5);plan();startLevels();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0];return[c.x-c.r,c.y-c.r,c.x+c.r,c.y+c.r]})());
+window.__lab={look:(x,y,z)=>{setFollow(false);cam={x,y,z};dirty=true},PE,DR,get journey(){return journey},L,ST,get sel(){return{road:roadSel,city:citySel,tab}},selectRoad,selectCity,PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
+sp(5);plan();startLevels();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0],r=c.r*(W.real?.55:1);return[c.x-r,c.y-r,c.x+r,c.y+r]})());
 findRoutes(true);requestAnimationFrame(frame);
 })();
 </script>

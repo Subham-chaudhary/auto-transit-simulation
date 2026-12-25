@@ -114,13 +114,38 @@ function parkPanel(){const o=PK.overview(),f=fac();$('pkact').hidden=!f;
 
 /* layers */
 const inView=(x,y,m=0)=>Math.abs(x-cam.x)<w/2/cam.z+m&&Math.abs(y-cam.y)<h/2/cam.z+m;
-function drawLines(g,mode){for(const l of T.lines){if((l.mode==='metro')!==(mode==='metro'))continue;g.strokeStyle=l.color;g.globalAlpha=mode==='metro'?.95:.7;g.lineWidth=mode==='metro'?5:2.5;g.lineJoin='round';for(const pl of T.geometry(l)){g.beginPath();for(let i=0;i<pl.length;i++){const q=R.toScreen(pl[i][0],pl[i][1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}}
- g.globalAlpha=1;if(cam.z>.12)for(const s of T.stops){if((T.lines[s.line].mode==='metro')!==(mode==='metro')||!inView(s.x,s.y))continue;const q=R.toScreen(s.x,s.y),r=cam.z>.6?5:3;g.fillStyle='#fff';g.strokeStyle=T.lines[s.line].color;g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();g.stroke()}
+function drawLines(g,mode,only){for(const l of T.lines){if(only&&l!==only)continue;if((l.mode==='metro')!==(mode==='metro'))continue;g.strokeStyle=l.color;g.globalAlpha=mode==='metro'?.95:.7;g.lineWidth=mode==='metro'?5:2.5;g.lineJoin='round';for(const pl of T.geometry(l)){g.beginPath();for(let i=0;i<pl.length;i++){const q=R.toScreen(pl[i][0],pl[i][1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}}
+ g.globalAlpha=1;if(cam.z>.12)for(const s of T.stops){if(only&&T.lines[s.line]!==only)continue;if((T.lines[s.line].mode==='metro')!==(mode==='metro')||!inView(s.x,s.y))continue;const q=R.toScreen(s.x,s.y),r=cam.z>.6?5:3;g.fillStyle='#fff';g.strokeStyle=T.lines[s.line].color;g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();g.stroke()}
  if(mode==='metro')for(const t of T.trains){const p=T.trainPosition(t);if(!p||!inView(p.x,p.y))continue;const q=R.toScreen(p.x,p.y);g.fillStyle=t.line.color;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.roundRect(q.x-9,q.y-6,18,12,4);g.fill();g.stroke()}}
 function drawFacs(g,charge){if(cam.z<.1)return;for(const f of facs){const isC=f.kind==='charging station';if(isC!==charge||f.kind==='roadside bays'&&cam.z<.7||!inView(f.x,f.y))continue;const q=R.toScreen(f.x,f.y),full_=isC?(f.busyFast+f.busyNormal)/Math.max(1,f.fast+f.normal-f.brokenFast-f.brokenNormal):f.occupied/Math.max(1,f.bays),r=cam.z>.4?10:6;
   g.fillStyle=!f.open?'#6b7280':full_>.9?'#b3261e':isC?'#0b7a4b':'#1558e0';g.beginPath();g.roundRect(q.x-r,q.y-r,r*2,r*2,4);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';
   if(r>8){if(isC){g.beginPath();g.moveTo(q.x+1,q.y-7);g.lineTo(q.x-4,q.y+1);g.lineTo(q.x,q.y+1);g.lineTo(q.x-1,q.y+7);g.lineTo(q.x+4,q.y-1);g.lineTo(q.x,q.y-1);g.fill()}else{g.font='800 13px Overpass,sans-serif';g.textAlign='center';g.fillText('P',q.x,q.y+5)}}}}
-LAYERS.push({id:'bus',name:'Bus lines and stops',on:false,draw:g=>drawLines(g,'bus')},{id:'metro',name:'Metro',on:true,draw:g=>drawLines(g,'metro')},{id:'park',name:'Car parks',on:false,draw:g=>drawFacs(g,false)},{id:'charge',name:'Charging stations',on:false,draw:g=>drawFacs(g,true)},
+LAYERS.push({id:'bus',name:'Bus lines and stops',on:false,draw:g=>drawLines(g,'bus')},...(W.real?[]:[{id:'metro',name:'Metro',on:true,draw:g=>drawLines(g,'metro')}]),{id:'park',name:'Car parks',on:false,draw:g=>drawFacs(g,false)},{id:'charge',name:'Charging stations',on:false,draw:g=>drawFacs(g,true)},
  {id:'walker',name:'My journey',on:true,draw(g){if(!journey||['arrived','cancelled'].includes(journey.state))return;const p=journey.position;if(!p)return;const q=R.toScreen(p.x,p.y);g.fillStyle='#e8710a';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,9,0,7);g.fill();g.stroke()}});
 buildLayers();
 recList();savedList();rideHead();
+
+/* real city: time of day, bus times, credits */
+const hhmm=s=>{s=Math.floor(((s%86400)+86400)%86400/60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+let btDir=0,btLine=null,btKey='';
+function busTimes(){ // next departures of the chosen route
+ if(!T.real||!btLine)return;const tt=T.timetable(btLine)[btDir],now_=T.clock(),l=tt.times,next=[...l.filter(x=>x.t>=now_),...l].slice(0,4),key=btLine.id+'|'+btDir+'|'+Math.floor(now_/60);if(key===btKey)return;btKey=key;
+ $('btn').innerHTML=l.length?`<div>${next.map(x=>`<b>${hhmm(x.t)}</b>`).join('')}</div><p class="note">${l.length} a day, first ${hhmm(l[0].t)}, last ${hhmm(l[l.length-1].t)}</p>`:'<p class="note">No times published</p>';
+ for(const b of $('btd').children)b.setAttribute('aria-pressed',+b.dataset.d===btDir);
+ $('bts').innerHTML=tt.stops.map(s=>`<li><span>${esc(s.name)}</span><span>${s.after<60?'':'+'+Math.round(s.after/60)+' min'}</span></li>`).join('');
+ $('bta').textContent=l.map(x=>hhmm(x.t)).join(', ')}
+function busPick(l){btLine=l;btDir=0;btKey='';$('btd').innerHTML=l.dirs.map((d,i)=>`<button data-d="${i}" aria-pressed="${!i}">To ${esc(d.to)}</button>`).join('');busTimes();dirty=true}
+if(T.real){
+ $('bt').hidden=$('credit').hidden=$('clock').hidden=$('todbox').hidden=false;
+ $('credit').innerHTML='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, CRUT'+UI.tip('Real: roads, lanes where mapped, one-ways, flyovers, names, hospitals, colleges, bus departure times (CRUT, August 2025). Estimated or invented: how much traffic there is, houses, car parks, chargers, food stops, schools, crossings and radio towers.','what is real on this map');
+ $('btl').innerHTML=T.lines.map(l=>`<option value="${l.id}">${esc(l.number)}: ${esc(l.dirs[0].from)} to ${esc(l.dirs[0].to)}</option>`).join('');$('btl').onchange=e=>busPick(T.lines[+e.target.value]);busPick(T.lines[0]);
+ $('btd').onclick=e=>{const b=e.target.closest('button');if(b){btDir=+b.dataset.d;btKey='';busTimes()}};
+ LAYERS.push({id:'busone',name:'Chosen bus route',on:true,draw:g=>{if(tab==='ride'&&btLine&&!journey&&!layer('bus'))drawLines(g,'bus',btLine)}});buildLayers();
+ const tick=()=>{const c=hhmm(T.clock());if($('clock').textContent!==c)$('clock').textContent=c;if(tab==='ride')busTimes()};tick();setInterval(tick,300);
+ $('tod').value=hhmm(T.clock());$('tod').onchange=e=>{const[a,b]=e.target.value.split(':').map(Number);if(!(a>=0))return;T.setClock(a*60+b);btKey='';tick();say('It is '+e.target.value+' now. Buses follow the timetable from here.','net');dirty=true}}
+/* names of areas and squares on the real map: the best known first, then as many as fit */
+if(W.realStops){const first=['Patia Square','Jagamara','Khandagiri Square','Jaydev Vihar','Rasulgarh Square','Master Canteen','Baramunda ISBT','Airport','AIIMS','Infocity','Vani Vihar Square','Lingaraj Temple','Kalinga Nagar','Damana Square','Chandrasekharpur','Pokhariput','Dumduma','KIIT Square','Kalpana Square','Sundarpada','VSS Nagar','Mancheswar Station','Palasuni','Pahal','Patrapada','Tamando','Gadakana','Acharya Vihar Square','CRP Square','AG Square','Nayapalli','Saheed Nagar','Laxmi Sagar','Rajmahal Square','Ghatikia','Dhauli Square','Rokat'],at=new Map();
+ for(const[n,x,y]of W.realStops){const o=at.get(n);o?o.push([x,y]):at.set(n,[[x,y]])}
+ const list=[...new Set([...first.filter(n=>at.has(n)),...at.keys()])].map((n,i)=>{const l=at.get(n);return{n,x:l.reduce((s,p)=>s+p[0],0)/l.length,y:l.reduce((s,p)=>s+p[1],0)/l.length,big:i<first.length}});
+ LAYERS.push({id:'areas',name:'Area names',on:true,draw(g){if(cam.z>.6)return;const used=[];g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const dark=isDark();
+  for(const p of list){if(!p.big&&cam.z<.09||!inView(p.x,p.y))continue;const q=R.toScreen(p.x,p.y);g.font=(p.big?'800 14':'600 13')+'px Overpass,system-ui,sans-serif';const a=g.measureText(p.n).width/2+8;if(used.some(u=>Math.abs(u.x-q.x)<u.a+a&&Math.abs(u.y-q.y)<24))continue;used.push({x:q.x,y:q.y,a});g.lineWidth=4;g.strokeStyle=dark?'#10181cdd':'#ffffffdd';g.fillStyle=dark?'#eaf1ec':'#14201a';g.strokeText(p.n,q.x,q.y);g.fillText(p.n,q.x,q.y);if(used.length>40)break}}});buildLayers()}
