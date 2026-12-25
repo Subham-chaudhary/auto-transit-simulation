@@ -57,6 +57,16 @@ function build(d,World2){
  // bus lines with real departure times (minutes after midnight); outside ends point at the end of that road
  const exitAt=new Map(d.exits.map(g=>[g.node,exitNode[g.id]]));
  W.realStops=d.stops;W.realBus={valid:d.bus.valid,lines:d.bus.lines.map(l=>({...l,way:l.way.map(v=>exitAt.has(v)?exitAt.get(v):v)}))};
+
+ // Traffic lights: the city lists 58 lit junctions but not which. Mapped lights first, then known main squares, then the largest crossings.
+ {const lit=[],want=['Acharya Vihar Square','Jaydev Vihar','CRP Square','AG Square','Rasulgarh Square','Vani Vihar Square','Kalpana Square','Rajmahal Square','Master Canteen','Sriya Square','Ram Mandir','Satya Nagar Square','Damana Square','Patia Square','KIIT Square','Infocity Square','Kalinga Hospital Square','Xavier Square','Power House Square','OUAT Square','Delta Square','Fire Station Square','Khandagiri Square','Airport','Capital Hospital','Governor House Square','Sishu Bhawan','Ravi Talkies Square','Sai Mandir','Rabindra Mandap','Rupali Square','Ganganagar Square','Kalinga Studio Square','Unit 8 Square'];
+  const mapped=[[20.26965,85.81285],[20.27381,85.82469],[20.2879,85.84373],[20.2875,85.84313],[20.27802,85.84358],[20.28552,85.84340]].map(([a,o])=>[(o-d.lon0)*d.kx,-(a-d.lat0)*d.ky]),big=[];
+  for(let n=0;n<N0;n++){if(Z[n]!==0)continue;const nb=new Set();let w=0,main=0;for(let q=W.inStart[n];q<W.inStart[n+1];q++){const e=W.inList[q];nb.add(W.ea[e]);if(W.etier[e]===5)w=-99;if(W.etier[e]>=1){main++;w+=W.elanes[e]*(W.etier[e]===2?2:1)}}
+   for(let q=W.outStart[n];q<W.outStart[n+1];q++){const e=W.outList[q];nb.add(W.eb[e]);if(W.etier[e]===5)w=-99}if(nb.size>2&&main>1&&w>1)big.push([n,w])}
+  const take=(x,y,R)=>{let b=-1,bs=0;for(const[n,w]of big){const l=Math.hypot(X[n]-x,Y[n]-y),v=w*(1-l/R/1.5);if(l<R&&v>bs){bs=v;b=n}}if(b>=0&&!lit.some(o=>Math.hypot(X[o]-X[b],Y[o]-Y[b])<90))lit.push(b)};
+  for(const[x,y]of mapped)take(x,y,80);for(const s of want){const p=d.stops.filter(q=>q[0]===s);if(p.length)take(p.reduce((a,q)=>a+q[1],0)/p.length,p.reduce((a,q)=>a+q[2],0)/p.length,220)}
+  big.sort((a,b)=>b[1]-a[1]);for(const[n]of big){if(lit.length>=58)break;if(!lit.some(o=>Math.hypot(X[o]-X[n],Y[o]-Y[n])<350))lit.push(n)}
+  W.lights=new Set(lit)}
  W.codes=['OD','CT','KD','PU','NK','JT','NL','PP','PD','ZA','ZB','ZC'];return W}
 const RealCity={build};
 if(typeof module!=='undefined')module.exports=RealCity;

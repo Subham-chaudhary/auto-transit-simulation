@@ -416,7 +416,7 @@ function microView(W){
  for(let k=0;k<W.E;k++){const a=W.ea[k],b=W.eb[k],L=W.eL[k];edges[k]={id:k,a,b,t:T[W.etier[k]],name:W.ename[k]>=0?W.names[W.ename[k]]:'',L,lanes:W.elanes[k],v:W.ev[k],dx:(W.nx[b]-W.nx[a])/L,dy:(W.ny[b]-W.ny[a])/L,z0:W.ez0[k],z1:W.ez1[k],rev:W.erev[k],q:[],n:0,nd:0,ring:W.ringEdge?W.ringEdge[k]:0,bay:W.bay?W.bay[k]:0,o0:W.eoff0?W.eoff0[k]:0,o1:W.eoff1?W.eoff1[k]:0}} // INFRA
  for(const n of nodes){n.deg=Math.max(n.out.length,n.inn.length);if(n.out.length===1&&n.inn.length>1||n.inn.length===1&&n.out.length>1)n.deg=3;if(new Set([...n.out.map(k=>edges[k].b),...n.inn.map(k=>edges[k].a)]).size>2)n.deg=Math.max(3,n.deg); // ramps: two roads in and two out can still be a real junction
   n.sb=Math.max(...n.out.concat(n.inn).map(k=>edges[k].lanes))*3.5+1;{const arms=n.out.concat(n.inn),wide=Math.max(...arms.map(k=>{const e=edges[k];return e.rev<0?Math.abs(n.id===e.a?e.o0:e.o1)+e.lanes*1.75:0}))+1;if(wide>n.sb)n.sb=Math.max(n.sb,Math.min(wide,.6*Math.min(...arms.map(k=>edges[k].L))))} // sides of a divided road lie away from the middle: the crossing is as wide as they are apart
-  n.sig=n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
+  n.sig=W.lights?n.deg>2&&W.lights.has(n.id):n.deg>2&&n.inn.filter(k=>edges[k].t!=='local').length>1;
   n.kind=W.nodeKind?W.nodeKind[n.id]:0;n.in_=new Set();if(n.kind)n.sig=false} // INFRA
  const rings=(W.rings||[]).map(()=>({edges:[],nodes:[],len:0}));for(const e of edges)if(e.ring){const R=rings[e.ring-1];R.edges.push(e.id);R.len+=e.L*e.lanes;if(nodes[e.b].kind===1)R.nodes.push(nodes[e.b])} // INFRA
  const V={rings,nodes,edges,cities:W.cities,towers:W.towers,places:W.places.map(p=>({...p,c:p.city}))};
