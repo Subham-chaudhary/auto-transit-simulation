@@ -2573,7 +2573,7 @@ class Render2{
     const tx=bx-ax,ty=by-ay,tl=Math.hypot(tx,ty),cosHalf=tl/2;
     const turn=Math.acos(clamp(-(ax*bx+ay*by),-1,1)),wp=hwR[p>>1],wq=hwR[q>>1];let bent=false;
     if((turn>.03||Math.abs(wp-wq)>.1)&&turn<2.9){ // round it off
-     let T=(Math.max(wp,wq)+6)*Math.tan(turn/2);if(Math.abs(wp-wq)>.1)T=Math.max(T,8);
+     const wm=Math.max(wp,wq);let T=Math.min((wm+14)*Math.tan(turn/2),Math.max(wm+4,8)); // never wider than the curve vehicles driveif(Math.abs(wp-wq)>.1)T=Math.max(T,8);
      T=Math.min(T,len[p>>1]*.48,len[q>>1]*.48);cut[p]=cut[q]=T;bends.push(v,p,q);bent=true}
     if(cosHalf>.82){
      const mx=ty/tl/cosHalf,my=-tx/tl/cosHalf;
@@ -2706,10 +2706,12 @@ class Render2{
   A.sort((a,b)=>a.ang-b.ang);
   const n=A.length;
   for(let q=0;q<n;q++){ // the corner between arm a's left kerb and the next arm's right kerb
-   const a=A[q],b=A[(q+1)%n],gap=(b.ang-a.ang+6.28319)%6.28319;if(gap<.3||gap>2.85)continue;
+   const a=A[q],b=A[(q+1)%n],gap=(b.ang-a.ang+6.28319)%6.28319;if(gap<.3||gap>5.2)continue;
    const Dx=b.uy*b.hw+a.uy*a.hw,Dy=-b.ux*b.hw-a.ux*a.hw,cr=a.ux*b.uy-a.uy*b.ux; // where the two kerb lines meet
+   if(Math.abs(cr)<.02)continue; // the two kerbs run straight on
    const s=(Dx*b.uy-Dy*b.ux)/cr,r=(Dx*a.uy-Dy*a.ux)/cr;
-   const R=Math.min(a.hw,b.hw)>5?8:6,k=Math.min(R/Math.tan(gap/2),14,a.max-s,b.max-r);if(!(k>.5))continue;
+   // on the outside of a bent through road the kerbs meet behind the node; otherwise a kerb radius of 6 or 8 m
+   const R=Math.min(a.hw,b.hw)>5?8:6,want=gap>2.85?Math.max(-s,-r,0)+5:Math.min(R/Math.tan(gap/2),14),k=Math.min(want,a.max-s,b.max-r);if(!(k>.5))continue;
    a.t=Math.max(a.t,s+k);b.t=Math.max(b.t,r+k);
    a.c={s,r,k,X:x-a.uy*a.hw+a.ux*s,Y:y+a.ux*a.hw+a.uy*s};
   }
