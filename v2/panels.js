@@ -24,7 +24,7 @@ function specInfo(){
  $('stake').hidden=!!bus;$('stake').textContent=i.controlled?'Hand back control':'Take control';$('sctl').hidden=!i.controlled||!!bus;
  if(i.controlled){press('shurry',i.hurry);$('spull').textContent=/side/.test(i.state)?'Drive on':'Pull over';
   const key=i.stops.map(s=>s.node).join();if(key!==$('sstops').dataset.k){$('sstops').dataset.k=key;$('sstops').innerHTML=i.stops.map((s,j)=>`<div class="stop3"><b>${j===i.stops.length-1?'P':j+1}</b><span>${esc(s.name)}</span><button data-up="${j}" aria-label="Move ${esc(s.name)} up" ${j?'':'disabled'}>▲</button><button data-rm="${j}" aria-label="Remove ${esc(s.name)}" ${i.stops.length>1?'':'disabled'}>×</button></div>`).join('')}}
- const d=(i.decisions||[]).slice(-8).reverse().map(x=>`<li>${esc(x.text||x)}</li>`).join('');if($('slog').dataset.h!==d){$('slog').dataset.h=d;$('slog').innerHTML=d||'<li>Nothing yet. Decisions show up here as it drives.</li>'}}
+ const d=(i.decisions||[]).slice(-8).reverse().map(x=>`<li>${esc(x.text||x)}</li>`).join('');if($('slog').dataset.h!==d){$('slog').dataset.h=d;$('slog').innerHTML=d||'<li>No decisions yet</li>'}}
 $('stake').onclick=()=>{const c=K.info()?.controlled;if(tell(c?K.handBack():K.takeOver()))say(c?'It decides for itself again.':'You are in control of this vehicle now.');specInfo()};
 $('sstop').onclick=()=>{setFocus(null);if(sim.me){setFocus(ownRef(),true)}specShow()};
 $('snext').onclick=()=>{const r=K.acceptNextTrip();if(tell(r)){const s=K.spectated;setFocus({m:s.m,c:s.c},true,true)}};

@@ -25,7 +25,7 @@ button,select{cursor:pointer}
 select,input[type=search]{width:100%}input[type=search]{font-weight:400}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var(--sign)}button:disabled{opacity:.45;cursor:default}
-.go{width:100%;min-height:50px;margin-top:12px;font-size:18px}.gobar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--panel);padding:8px 0;margin:8px 0 0}.gobar button{margin:0}.gobar .go{flex:1 1 55%;width:auto}.gobar #godrive{flex:1 1 45%;padding-inline:6px;font-size:15px}.wide{width:100%;margin-top:12px}
+.go{width:100%;min-height:50px;margin-top:12px;font-size:18px}.gobar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--panel);padding:8px 16px;margin:8px -16px 0;border-top:1px solid var(--line)}.gobar button{margin:0}.gobar .go{flex:1 1 55%;width:auto}.gobar #godrive{flex:1 1 45%;padding-inline:6px;font-size:15px}.wide{width:100%;margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto;padding-inline:8px}
 #veh{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:12px 0}#veh button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:4px 0;font-size:13px;min-width:44px}#veh button::before{width:22px;height:22px}
 .stop{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:4px;align-items:stretch;margin-bottom:6px}
@@ -42,7 +42,7 @@ button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var
 dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}dt{font-size:14px;color:var(--mute)}dd{margin:0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
 #tabs{margin:-8px -16px 8px;padding:8px 16px 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:3}
 .levels,.parts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px}
-.levels button,.parts button{border-color:transparent;background:transparent;padding-inline:2px}.levels button,.parts button,.others button{display:flex;align-items:center;justify-content:center;gap:6px}
+.levels button,.parts button{border-color:transparent;background:transparent;padding-inline:2px}.levels button,.parts button,.others button{display:flex;align-items:center;justify-content:center;gap:6px}.levels button{flex-direction:column;gap:1px;min-height:50px;font-size:14px}
 .levels button[aria-pressed=true]{background:var(--sign);color:#fff}
 .others{display:flex;gap:4px;margin-top:4px}.others button{flex:1;background:transparent;border-color:transparent;font-size:14px;color:var(--mute);padding-inline:4px}.others button[aria-pressed=true]{background:transparent;color:var(--ink);border-color:var(--ink)}
 .parts{margin:8px 0}.parts button{font-size:14px}.parts button[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:0 1px 3px #0002;font-weight:800}
@@ -87,7 +87,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 .first{margin-top:0}.gap{margin-top:8px}.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.card dl{margin:0}.card dl+.note{margin-bottom:0}.card:empty{display:none}
 #head{font-size:18px;font-weight:800;line-height:1.25}#trip .card .bar{margin:8px 0 12px}#rnow{font-size:20px;font-weight:800}#rplans{margin-top:12px}
 dd small{display:block;font-size:13px;font-weight:400;color:var(--mute);line-height:1.3}
-.row.quiet button{background:transparent;font-size:14px}.row.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.row.grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;padding:4px}.row.grid button[data-ic]::before{margin:0;width:22px;height:22px}
+.row.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.legs{grid-column:1/-1}.th:has(+#net:empty){display:none}.row.quiet button{background:transparent;font-size:14px}.row.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.row.grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;padding:4px}.row.grid button[data-ic]::before{margin:0;width:22px;height:22px}
 .row+.wide,.row+.row{margin-top:8px}.lr,.th{display:flex;align-items:center;gap:2px}.lr>label{margin:0}.th h2{margin:12px 0 4px}.th .first{margin-top:0}.field .lr{margin-top:8px}.th>.lvhead{flex:1;min-width:0}
 span.lr{flex:1 1 auto}span.lr>button:first-child{flex:1}
 details.more{border-top:1px solid var(--line);margin-top:8px}details.more>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:800;font-size:15px;list-style:none}details.more>summary::-webkit-details-marker{display:none}
@@ -98,9 +98,9 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
 #tipbox{position:fixed;z-index:20;max-width:min(260px,calc(100vw - 16px));width:max-content;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px #0004;padding:8px 12px;font-size:14px;line-height:1.4}
 #grab{display:none}
 @media(max-width:640px){#app{grid-template-rows:minmax(0,1fr) var(--sheet,52%)}#app[data-sheet=peek]{--sheet:150px}#app[data-sheet=full]{--sheet:calc(100% - 132px)}
-#grab{display:block;position:sticky;top:0;z-index:4;width:calc(100% + 32px);margin:0 -16px -12px;min-height:44px;background:var(--panel);border:0;border-radius:0;touch-action:none;cursor:grab}
+#grab{display:block;position:sticky;top:0;z-index:4;width:calc(100% + 32px);margin:0 -16px;min-height:44px;background:var(--panel);border:0;border-radius:0;touch-action:none;cursor:grab}
 #grab::before{content:"";position:absolute;left:50%;top:12px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
-#tabs{position:sticky;top:32px;margin:0 -16px 8px;padding:0 16px 4px}
+#tabs{position:sticky;top:44px;display:flex;gap:2px;margin:0 -16px 4px;padding:0 6px 4px}.levels{flex:4}.others{flex:3;margin:0;gap:2px}#tabs button{flex-direction:column;gap:2px;font-size:12px;min-height:50px;min-width:44px;padding:4px 0}#tabs .levels{background:var(--soft)}#grab::before{top:19px}
 #app[data-sheet=full] :is(#zoom,#layer,#layers,#rate){display:none}#app[data-sheet=full] #chips{top:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -138,7 +138,7 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
  <div class="say" id="say-car"></div>
  <div class="parts" role="group" aria-label="What to show"><button data-part="now" data-ic="chart" aria-pressed="true">Now</button><button data-part="act" data-ic="bolt" aria-pressed="false">Actions</button><button data-part="set" data-ic="layers" aria-pressed="false">Settings</button></div>
  <div data-p="now">
-  <section id="spec" hidden><div class="card"><dl id="sdl"></dl><p class="note" id="sdest_"></p></div>
+  <section id="spec" hidden><div class="card"><dl id="sdl"></dl><p class="note" id="sto"></p></div>
    <details class="more"><summary>More</summary><dl id="sdl2"></dl><p class="note" id="smore"></p></details>
    <div class="th"><h2>Decisions</h2><span data-tip="What this vehicle decided last, newest first." data-about="Decisions"></span></div><ul id="slog" class="lg clip"></ul><button type="button" class="morebtn" data-more="slog" aria-expanded="false">More</button></section>
   <section id="trip" hidden><div class="card"><div id="head"></div><div class="note" id="sub"></div><div class="bar"><i id="prog"></i></div>
@@ -210,7 +210,7 @@ ul.clip:not(.all)>li:nth-child(n+3),#bmem.clip:not(.all)>:nth-child(n+5){display
 </div>
 <div data-p="act" hidden>
  <div class="th"><h2>Block roads</h2><span data-tip="Zoom in and tap a road. Tap a red marker to remove it." data-about="blocking roads"></span></div>
- <div class="row grid"><button data-m="close" data-ic="block" aria-pressed="false">Close road</button><button data-m="crash" data-ic="lane" aria-pressed="false">Block lane</button><button id="ahead" data-ic="car">Block ahead of me</button><button id="clear" data-ic="broom">Clear all</button></div>
+ <div class="row grid four"><button data-m="close" data-ic="block" aria-pressed="false">Close road</button><button data-m="crash" data-ic="lane" aria-pressed="false">Block lane</button><button id="ahead" data-ic="car">Block ahead</button><button id="clear" data-ic="broom">Clear all</button></div>
  <ul id="hazl" class="lg"></ul>
  <h2>Car park or charger</h2><select id="pkf" aria-label="Manage one place"></select><div id="pkact" hidden><p class="note" id="pkt"></p><div class="row grid"><button id="pko">Close it</button><button id="pkb">Add 10 bays</button><button id="pkx">Break its chargers</button></div></div>
 </div>

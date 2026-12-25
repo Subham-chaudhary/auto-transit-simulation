@@ -351,7 +351,7 @@ function roadPanel(){
  const r=roadSel;$('rnone').hidden=!!r;$('rbody').hidden=!r;
  if(!r){$('rmine').hidden=!carRoad();const busy=[];for(const[k,l]of groups()){if(k[0]==='#')continue;let n=0,best=l[0],bn=-1;for(const e of l){const c=meso.onEdge[e]+(sim.active.has(e)?V.edges[e].n||0:0);n+=c;if(c>bn){bn=c;best=e}}if(n)busy.push({id:k,n,e:best})}
   keyed($('rbusy'),busy.sort((a,b)=>b.n-a.n).slice(0,5),it=>{const el=elem('<button class="mem"><b></b><em></em><span></span></button>');el.onclick=()=>selectRoad(el._e,undefined,true);return el},(el,it)=>{el._e=it.e;put(el.children[0],roadName(it.e));put(el.children[1],Math.round(it.n)+' vehicles');put(el.children[2],cityName(W.ecity[it.e]))});return}
- const j=r.node!==undefined;headText('rhead',r.name,j?'Junction, '+cityName(r.city):TIER[V.edges[r.e].t].label+', '+cityName(r.city));
+ const j=r.node!==undefined;const kind_=j?'Junction':TIER[V.edges[r.e].t].label;headText('rhead',r.name,(r.name.startsWith(kind_)?'':kind_+', ')+cityName(r.city));
  $('say-road').hidden=j;
  const haz=j?hazOn(V.nodes[r.node].out.concat(r.edges)):hazOn(r.edges);
  const hazList=`<ul class="lg">${haz.concat(sim.haz.filter(h=>h.car&&r.edges.includes(h.e))).map(h=>`<li class="bad">${esc(hazText(h))}</li>`).join('')}</ul>`;
