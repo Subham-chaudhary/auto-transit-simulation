@@ -23,7 +23,7 @@ const Dash = (() => {
 .tdash .kpi{border:1px solid var(--d-line);border-radius:10px;padding:8px 10px}
 .tdash .kpi dt{font-size:13px;color:var(--d-mute)}.tdash .kpi dd{margin:0}
 .tdash .kpi .v{font-size:26px;font-weight:800;line-height:1.2}.tdash .kpi .u{font-size:13px;font-weight:600;color:var(--d-mute);margin-left:4px}
-.tdash .kpi .c{font-size:12.5px;color:var(--d-mute);min-height:2.8em}.tdash .better{color:var(--d-good);font-weight:600}.tdash .worse{color:var(--d-bad);font-weight:600}
+.tdash .kpi .c{font-size:12.5px;color:var(--d-mute)}.tdash .better{color:var(--d-good);font-weight:600}.tdash .worse{color:var(--d-bad);font-weight:600}
 .tdash .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
 .tdash section{border:1px solid var(--d-line);border-radius:10px;padding:12px}
 .tdash .sh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -52,7 +52,7 @@ const Dash = (() => {
 .tdash .ev{list-style:none;margin:0;padding:0}.tdash .ev li{border-bottom:1px solid var(--d-grid)}
 .tdash .ev button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:0 8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 2px;font-weight:400;font-size:14px}
 .tdash .ev svg{width:12px;height:12px;margin-top:4px;grid-row:span 2}.tdash .ev small{color:var(--d-mute);font-size:12.5px}
-.tdash .more{margin-top:8px}
+.tdash .more{margin-top:8px}.tdash details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}.tdash .cover{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .tdash .tip{position:absolute;z-index:5;pointer-events:none;background:var(--d-panel);border:1px solid var(--d-line);border-radius:8px;box-shadow:0 4px 16px #0004;padding:7px 10px;font-size:13px;max-width:240px}
 .tdash .tip b{font-weight:800}.tdash .tip div{white-space:nowrap}.tdash .tip .t{color:var(--d-mute)}
 @container (min-width:560px){.tdash .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tdash .head h2{flex:1 1 auto}.tdash .head select{flex:0 0 auto}.tdash .wide{display:table-cell}.tdash .slim{display:none}
@@ -95,10 +95,12 @@ const Dash = (() => {
     return s;
   }
 
+  const tip = (text, about) => typeof UI !== 'undefined' ? UI.tip(text, about) : '';
+
   function mount(root, ST, opt = {}) {
     const doc = root.ownerDocument;
     if (!doc.getElementById('tdash-css')) { const st = doc.createElement('style'); st.id = 'tdash-css'; st.textContent = CSS; doc.head.appendChild(st); }
-    const S = { city: opt.city ?? 'all', period: 900, step: 0, road: null, chosen: false, filter: '', text: '', shown: 25, hover: null };
+    const S = { city: opt.city ?? 'all', period: 900, step: 0, road: null, chosen: false, filter: '', text: '', shown: 8, hover: null };
     const el = doc.createElement('div'); el.className = 'tdash'; root.appendChild(el);
     const cityOpts = '<option value="all">All cities</option>' + ST.cities.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') + '<option value="-1">Highways between cities</option>';
     el.innerHTML = `
@@ -106,16 +108,17 @@ const Dash = (() => {
  <select data-r="city" aria-label="City">${cityOpts}</select>
  <select data-r="period" aria-label="Period"><option value="300">Last 5 minutes</option><option value="900" selected>Last 15 minutes</option><option value="3600">Last hour</option><option value="0">Since the start</option></select>
  <button data-a="csv">Download CSV</button></div>
-<p class="cover" data-r="cover"></p>
+<div class="cover"><span data-r="cover"></span>${tip('Crashes are only seen where vehicles are simulated in detail: around a followed vehicle or a close view. Elsewhere they are unknown, not zero.', 'crash counting')}</div>
 <dl class="kpis" data-r="kpis" style="margin:0"></dl>
 <div class="grid">
  <section class="full"><div class="sh"><h2>Speed and vehicles over time</h2><span class="note" data-r="mainnote"></span></div>
   <div class="plot" tabindex="0" role="group" aria-label="Speed and vehicles over time. Use left and right arrow keys to read values." data-c="main"></div><div class="legend" data-r="mainleg"></div></section>
+ <section><div class="sh"><h2>Jams now</h2><span class="note" data-r="jamnote"></span></div><div data-r="jams"></div></section>
+ <section><div class="sh"><h2>Worst roads</h2>${tip('Ranked by vehicle hours lost in the last 7 to 15 minutes.', 'worst roads')}</div><div data-r="worst"></div></section>
+ <details class="full" data-r="rest"><summary>More charts and events</summary><div class="grid">
  <section class="full"><div class="sh"><h2 data-r="evtitle">Events over time</h2><div class="seg" role="group" aria-label="Column width"><button data-a="step" data-v="0" aria-pressed="true">Auto</button><button data-a="step" data-v="300">5 min</button><button data-a="step" data-v="900">15 min</button><button data-a="step" data-v="3600">Hour</button></div></div>
   <div class="plot" tabindex="0" role="group" aria-label="Events in each time step. Use left and right arrow keys to read values." data-c="cols"></div><div class="legend" data-r="colleg"></div></section>
- <section><div class="sh"><h2>Jams now</h2><span class="note" data-r="jamnote"></span></div><div data-r="jams"></div></section>
- <section><div class="sh"><h2>Worst roads</h2><span class="note">Vehicle hours lost, last 7 to 15 minutes</span></div><div data-r="worst"></div></section>
- <section><div class="sh"><h2>Density against flow</h2></div><select data-r="road" aria-label="Road for the diagram" style="width:100%"></select>
+ <section><div class="sh"><h2>Density against flow</h2>${tip('One point per minute for each section of the road. Vehicles are counted in car equivalents: a motorcycle is 0.3.', 'this chart')}</div><select data-r="road" aria-label="Road for the diagram" style="width:100%"></select>
   <div class="plot" tabindex="0" role="group" aria-label="Density against flow. Use arrow keys to step through points." data-c="fd"></div><div class="legend" data-r="fdleg"></div><p class="note" data-r="fdnote"></p></section>
  <section><div class="sh"><h2>Cities compared</h2><span class="note" data-r="cmpnote"></span></div><div data-r="cities" style="overflow-x:auto"></div></section>
  <section class="full" data-r="changebox" hidden><div class="sh"><h2>Before and after your last change</h2><span class="note" data-r="changename"></span></div><div data-r="change"></div></section>
@@ -123,6 +126,7 @@ const Dash = (() => {
   <div class="filters"><select data-r="filter" aria-label="Kind of event"><option value="">All kinds</option>${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select>
    <input type="search" data-r="search" placeholder="Search road, city or vehicle" aria-label="Search events"></div>
   <div data-r="events"></div></section>
+</div></details>
 </div><div class="tip" data-r="tip" hidden></div>`;
     const R = {}; el.querySelectorAll('[data-r]').forEach(n => R[n.dataset.r] = n);
     const plots = {}; el.querySelectorAll('[data-c]').forEach(n => plots[n.dataset.c] = n);
@@ -151,16 +155,16 @@ const Dash = (() => {
       let change = o.sub || '';
       if (o.compare !== false) {
         let c;
-        if (prev == null || cur == null) c = 'No earlier period to compare yet';
+        if (prev == null || cur == null) c = '';
         else {
           const d = cur - prev, small = Math.abs(d) < (o.eps ?? Math.abs(prev) * .02 + 1e-9);
-          if (small) c = 'About the same as before';
+          if (small) c = 'Same as before';
           else {
             const word = o.good ? (d > 0 === (o.good > 0) ? 'better' : 'worse') : '';
             c = `<span class="${word}">${d > 0 ? '&#9650; up ' : '&#9660; down '}${Math.abs(d) >= 1e4 ? short(Math.abs(d)) : num(Math.abs(d), o.d || 0)}${word ? ', ' + word : ''}</span> ${o.than || 'on the period before'}`;
           }
         }
-        change = change ? change + '<br>' + c : c;
+        change = change && c ? change + '<br>' + c : change || c;
       }
       return `<div class="kpi"><dt>${label}</dt><dd class="v">${value}${unit ? `<span class="u">${unit}</span>` : ''}</dd><dd class="c">${change}</dd></div>`;
     }
@@ -168,15 +172,15 @@ const Dash = (() => {
       const p = S.period ? s.previous : null, perH = (f, k) => f && f.seconds ? f[k] * 3600 / f.seconds : null;
       const rate = s.crashRate;
       put(R.kpis,
-        tile('Vehicles on the road', short(s.now.vehicles), '', s.vehicles, p && p.vehicles, {}) +
+        tile('Vehicles', short(s.now.vehicles), '', s.vehicles, p && p.vehicles, {}) +
         tile('Average speed', num(s.speed), 'km/h', s.speed, p && p.speed, { good: 1, d: 1, eps: .5 }) +
         tile('Delay per km', num(s.delay), 's', s.delay, p && p.delay, { good: -1, eps: 1 }) +
-        tile('Trips finished per hour', short(perH(s, 'trips') || 0), '', perH(s, 'trips'), p && perH(p, 'trips'), { good: 1 }) +
+        tile('Trips per hour', short(perH(s, 'trips') || 0), '', perH(s, 'trips'), p && perH(p, 'trips'), { good: 1 }) +
         tile('Jams now', num(s.now.jams), '', s.jams, p && p.jams, { good: -1, d: 1, eps: .5, than: 'on the average before' }) +
         tile('Crashes seen', s.detailedKm > 0 ? num(s.crashes) : '-', '', perH(s, 'crashes'), p && p.detailedKm > 0 ? perH(p, 'crashes') : null,
-          { compare: false, sub: s.detailedKm > 0 ? (s.detailedKm >= 20 ? `${num(rate, rate < 10 ? 1 : 0)} per 1,000 watched km` : `Only ${num(s.detailedKm, 1)} watched km, too few for a rate`) : 'No road here is watched in detail' }));
+          { compare: false, sub: s.detailedKm > 0 ? (s.detailedKm >= 20 ? `${num(rate, rate < 10 ? 1 : 0)} per 1,000 km` : 'Too few km for a rate') : 'Not watched' }));
       const share = s.detailedShare * 100;
-      put(R.cover, `<b>Crashes are only seen where vehicles are simulated in detail</b> (around a followed vehicle or a close view): ${num(s.now.detailed)} of ${short(s.now.vehicles)} vehicles now, ${share > 0 && share < .1 ? 'under 0.1' : num(share, share < 10 ? 1 : 0)}% of distance driven in this period. Elsewhere crashes are unknown, not zero.`);
+      put(R.cover, `<b>Crashes: detail areas only</b>, ${share > 0 && share < .1 ? 'under 0.1' : num(share, share < 10 ? 1 : 0)}% of distance`);
     }
 
     // ---------------- main chart: two panels on one time axis ----------------
@@ -187,7 +191,7 @@ const Dash = (() => {
       const win = !S.period ? { from: 0, to: ST.t + 60 } : span;
       const sp = ST.series('speed', cityArg(), win, size).filter(p => p.seconds >= Math.min(20, size / 3));
       const vh = ST.series('vehicles', cityArg(), win, size).filter(p => p.seconds >= Math.min(20, size / 3));
-      put(R.mainnote, size > 60 ? 'One point every 15 minutes' : 'One point a minute');
+      put(R.mainnote, size > 60 ? 'Every 15 min' : '');
       if (sp.length < 2) { main = null; put(box, empty(`Collecting data. Lines appear after two minutes of simulated time (now ${clock(ST.t)}).`)); put(R.mainleg, ''); return; }
       const t0 = sp[0].t, t1 = sp[sp.length - 1].t, x = t => L + (w - L - Rm) * (t - t0) / Math.max(1, t1 - t0);
       const vmax = niceMax(Math.max(...sp.map(p => p.v || 0)) * 1.05), nmax = niceMax(Math.max(...vh.map(p => p.v || 0)) * 1.05);
@@ -299,7 +303,7 @@ const Dash = (() => {
       if (!opts.some(o => o[0] === S.road)) opts.unshift([S.road, r.road + ' (' + r.cityName + ')']);
       if (doc.activeElement !== R.road) { put(R.road, opts.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('')); R.road.value = String(S.road); }
       const P = r.points;
-      put(R.fdnote, `One point per minute for each of ${r.sections} road section${r.sections > 1 ? 's' : ''}. Vehicles are counted in car equivalents (a motorcycle is 0.3).`);
+      put(R.fdnote, '');
       if (!P.length) { fd = null; put(box, empty('Collecting points for this road. The first ones appear after one minute of simulated time.')); put(R.fdleg, ''); return; }
       const w = Math.max(240, box.clientWidth), L = 44, Rm = 10, top = 22, H1 = 190, H = top + H1 + 36;
       const xmax = niceMax(Math.max(100, ...P.map(p => p.density)) * 1.02), ymax = niceMax(Math.max(100, ...P.map(p => p.flow)) * 1.08);
@@ -327,7 +331,7 @@ const Dash = (() => {
       const win = windowArg();
       const rows = [...ST.cities.map(c => ({ id: c.id, name: c.name })), { id: -1, name: 'Between cities' }].map(c => ({ ...c, s: ST.summary(c.id, win) }));
       const vmax = Math.max(1, ...rows.map(r => r.s.speed || 0));
-      put(R.cmpnote, 'Averages over the chosen period');
+      put(R.cmpnote, '');
       put(R.cities, `<table><thead><tr><th scope="col">City</th><th scope="col" class="wide">Vehicles</th><th scope="col">Speed km/h</th><th scope="col">Delay s/km</th><th scope="col">Jams</th><th scope="col">Crashes seen</th><th scope="col" class="wide">Per 1,000 watched km</th></tr></thead><tbody>` +
         rows.map(({ id, name, s }) => `<tr aria-current="${String(S.city) === String(id)}"><td><button data-a="city" data-k="c${id}" data-v="${id}">${esc(name)}</button></td><td class="wide">${short(s.vehicles || 0)}</td><td>${num(s.speed)}<i class="sbar" style="width:${36 * (s.speed || 0) / vmax}px"></i></td><td>${num(s.delay)}</td><td>${num(s.now.jams)}</td><td>${s.detailedKm > 0 ? num(s.crashes) : '<span class="note">not seen</span>'}${s.detailedKm >= 20 ? `<span class="slim note">${num(s.crashRate, s.crashRate < 10 ? 1 : 0)} per 1,000 km</span>` : ''}</td><td class="wide">${s.detailedKm >= 20 ? num(s.crashRate, s.crashRate < 10 ? 1 : 0) : '<span class="note">-</span>'}</td></tr>`).join('') + '</tbody></table>');
     }
@@ -415,7 +419,7 @@ const Dash = (() => {
         if (p) opt.onPick?.(p);
         update();
       } else if (a === 'city') { S.city = b.dataset.v; R.city.value = S.city; S.road = null; S.chosen = false; update(); }
-      else if (a === 'more') { S.shown += 25; update(); }
+      else if (a === 'more') { S.shown += 17; update(); }
       else if (a === 'step') { S.step = +b.dataset.v; el.querySelectorAll('[data-a=step]').forEach(x => x.setAttribute('aria-pressed', x === b)); update(); }
       else if (a === 'csv') download();
     });
@@ -429,8 +433,9 @@ const Dash = (() => {
     R.city.onchange = () => { S.city = R.city.value; S.road = null; S.chosen = false; hideTip(); update(); };
     R.period.onchange = () => { S.period = +R.period.value; hideTip(); update(); };
     R.road.onchange = () => { S.road = +R.road.value; S.chosen = true; R.road.blur(); R.road.focus(); update(); };
-    R.filter.onchange = () => { S.filter = R.filter.value; S.shown = 25; update(); };
-    R.search.oninput = () => { S.text = R.search.value; S.shown = 25; events(); };
+    R.rest.addEventListener('toggle', () => update());
+    R.filter.onchange = () => { S.filter = R.filter.value; S.shown = 8; update(); };
+    R.search.oninput = () => { S.text = R.search.value; S.shown = 8; events(); };
 
     let width = 0;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (el.clientWidth !== width) { width = el.clientWidth; update(); } }) : null;
