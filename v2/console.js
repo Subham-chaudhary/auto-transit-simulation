@@ -26,7 +26,7 @@ const focusRef=()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null;
 function levelKey(lv){return lv==='car'?focusRef():lv==='bubble'?null:lv==='road'?roadSel&&(roadSel.node!==undefined?{node:roadSel.node}:{edge:roadSel.e}):citySel}
 function fromText(lv,key,from,mine,id){
  if(mine)return lv==='city'&&key==='all'?'Set for all cities':'Set here';
- if(from==='default')return'Usual value';
+ if(from==='default')return'';
  if(from==='car')return'From this car';if(from==='bubble')return'From its bubble';
  if(from==='road')return'From '+(lv==='road'?'this road':carRoad()?.name||'its road');
  if(from==='city'){const c=lv==='road'?roadSel.city:lv==='city'?-1:carRoad()?.city;return'From '+(c>=0&&L.own('city',c)[id]!==undefined?cityName(c):'all cities')}
@@ -35,10 +35,11 @@ function settingsPanel(lv){
  const host=$('set-'+lv),key=levelKey(lv);if(lv!=='city'&&lv!=='bubble'&&!key)return;
  const list=L.SETTINGS.filter(s=>s.levels.includes(lv)),sig=lv+(lv==='car'?focus.m+':'+(focus.m<0?0:''):JSON.stringify(key))+list.length;
  if(host._sig!==sig){host._sig=sig;host._h=undefined;
-  host.innerHTML=list.map(s=>{const id=`s-${lv}-${s.id}`,help=s.help?`<p class="help">${esc(s.help)}</p>`:'';
-   const body=s.type==='switch'?`<label class="sw" for="${id}"><input type="checkbox" id="${id}">${esc(s.name)}</label>`
-    :`<div class="top"><label for="${id}">${esc(s.name)}</label>${s.type==='choice'?'':'<output></output>'}</div>`+(s.type==='choice'?`<select id="${id}">${options(s).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`:`<input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}">`);
-   return`<div class="set" data-id="${s.id}">${body}${help}<div class="from"><span></span><button hidden aria-label="Reset ${esc(s.name)}">Reset</button></div></div>`}).join('')||'<p class="note">Nothing to set at this level.</p>';
+  const rows=list.map(s=>{const id=`s-${lv}-${s.id}`,help=s.help?UI.tip(s.help,s.name):'';
+   const body=s.type==='switch'?`<div class="swr"><label class="sw" for="${id}"><input type="checkbox" id="${id}">${esc(s.name)}</label>${help}</div>`
+    :`<div class="top"><span class="n"><label for="${id}">${esc(s.name)}</label>${help}</span>${s.type==='choice'?'':'<output></output>'}</div>`+(s.type==='choice'?`<select id="${id}">${options(s).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`:`<input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}">`);
+   return`<div class="set" data-id="${s.id}">${body}<div class="from"><span></span><button hidden aria-label="Reset ${esc(s.name)}">Reset</button></div></div>`});
+  host.innerHTML=rows.slice(0,3).join('')+(rows.length>3?`<details class="more"><summary>More</summary>${rows.slice(3).join('')}</details>`:'')||'<p class="note">Nothing to set here.</p>';
   const change=e=>{const row=e.target.closest('.set');if(!row)return;const s=list.find(x=>x.id===row.dataset.id),t=e.target;
    const v=s.type==='switch'?t.checked:s.type==='choice'?t.value:+t.value;const r=L.set(lv,levelKey(lv),{[s.id]:v});if(r.ok)settingsChanged(s.name+' set to '+shown(s,v));else put(row.querySelector('.from span'),r.reason);if(lv==='city')changedList();settingsPanel(lv)};
   host.oninput=change;host.onclick=e=>{const b=e.target.closest('.from button');if(!b)return;const row=b.closest('.set');L.set(lv,levelKey(lv),{[row.dataset.id]:null});row.querySelector('input,select').focus({preventScroll:true});settingsChanged(list.find(x=>x.id===row.dataset.id).name+' reset');settingsPanel(lv)}}
@@ -86,14 +87,13 @@ function carRoad(){const f=focus;if(!f||f.gone)return null;const e=f.c?f.c.e:f.m
 
 /* ---------- where you are ---------- */
 function crumbs(){
- const out=[],car=focusRef(),cr=carRoad();
+ const out=[],cr=carRoad();
  if(tab==='plan'||tab==='ride'||tab==='replay'){$('crumbs').hidden=true;return}$('crumbs').hidden=false;
  const onCar=tab==='car'||tab==='bubble',road=onCar?cr:roadSel;
- if(car&&onCar){out.push(['car',plateOf(car)||'Car'],['bubble','Its bubble'])}
  if(road&&(onCar||tab==='road'))out.push(['road',road.city>=0&&road.name.startsWith(cityName(road.city)+' ')?road.name.slice(cityName(road.city).length+1):road.name]);
  const c=tab==='city'?citySel:road?road.city:null;
  if(c!=null&&c!=='all'&&c>=0)out.push(['city',cityName(c)]);
- out.push(['all','All cities']);
+ out.push(['all','All']);
  // the current place is always in view
  const cur=tab==='city'?(citySel==='all'?'all':'city'):tab;
  html($('crumbs'),out.map(([k,t])=>`<button data-k="${k}" ${k===cur?'aria-current="true"':''}>${esc(t)}</button>`).join('<i aria-hidden="true">›</i>'))}
@@ -158,12 +158,13 @@ function understand(lv,text){const acts=[],missed=[];
 
 const EXAMPLES={car:['Slow down','Stop at the side','40 km/h','Go to the station','Find food','Follow with a wider gap','Turn around'],
  road:['Close this road','Block one lane','Set the limit to 40','Open it'],city:['Busy traffic in Uljhan','School hours off','Clear everything','Show Modpur']};
-const ASK={car:'Tell this car what to do',road:'Tell this road what to do',city:'Tell the city what to do'};
+const ASK={car:'Tell this car…',road:'Tell this road…',city:'Tell the city…'};
 const boxes={};
 for(const lv of['car','road','city']){
  const el=$('say-'+lv);
- el.innerHTML=`<label for="in-${lv}">${ASK[lv]}</label><form><input type="text" id="in-${lv}" maxlength="240" autocomplete="off" placeholder="Such as: ${EXAMPLES[lv][0].toLowerCase()}"><button type="submit">Send</button></form><div class="ex">${EXAMPLES[lv].map(x=>`<button type="button">${x}</button>`).join('')}</div><output aria-live="polite"></output><button type="button" class="un" hidden>Undo</button>`;
+ el.innerHTML=`<label class="sr" for="in-${lv}">${ASK[lv]}</label><form><input type="text" id="in-${lv}" maxlength="240" autocomplete="off" placeholder="${ASK[lv]}"><button type="submit" class="ib" data-ic="send" aria-label="Send" title="Send"></button></form><div class="ex">${EXAMPLES[lv].map(x=>`<button type="button">${x}</button>`).join('')}</div><output aria-live="polite"></output><button type="button" class="un" hidden>Undo</button>`;
  const b=boxes[lv]={input:el.querySelector('input'),out:el.querySelector('output'),undo:el.querySelector('.un'),send:el.querySelector('form button'),undos:[],busy:false};
+ el.querySelector('.ex').onmousedown=e=>e.preventDefault(); // the box keeps the focus, so the examples stay up
  el.querySelector('.ex').onclick=e=>{const t=e.target.closest('button');if(t){b.input.value=t.textContent;b.input.focus({preventScroll:true})}};
  el.querySelector('form').onsubmit=e=>{e.preventDefault();send(lv)};
  b.undo.onclick=()=>{for(const u of b.undos.splice(0).reverse())u();b.undo.hidden=true;reply(lv,'Undone.');updatePanels();dirty=true}}
@@ -316,9 +317,9 @@ function bubbleScan(){
 function bubblePanel(){
  const f=focus&&!focus.gone?focus:null;$('bnone').hidden=!!f;$('bbody').hidden=!f;if(!f)return;
  const heard=bub.members.filter(m=>m.heard).length,[a,b]=bub.ticks.reduce((s,x)=>[s[0]+x[0],s[1]+x[1]],[0,0]);
- headText('bhead',heard+(heard===1?' vehicle':' vehicles')+' in the bubble','Around '+plateOf(focusRef())+(isOwn(f)?', your car':''));
- html($('bdl'),dl([['Heard now',heard],['In range but silent',bub.members.length-heard],['Messages lost',a?Math.round(b/a*100)+'%':'None yet'],['Radio range',Math.round(L.effective('bubble',null).hear.value)+' m']]));
- put($('bnote'),!f.c?'Waiting for the vehicle to join a road in full detail.':f.c.parked?'It is off the road just now, so its bubble is paused. It comes back when it drives on.':!bub.members.length?'Nothing else is within radio range.':bub.members.length>30?'The nearest 30 are listed. Tap one to follow it.':'Tap one to follow it.');
+ headText('bhead',heard+(heard===1?' vehicle':' vehicles')+' heard','Around '+plateOf(focusRef())+(isOwn(f)?', your car':''));
+ html($('bdl'),dl([['Heard',heard],['Silent',bub.members.length-heard],['Lost',a?Math.round(b/a*100)+'%':'None'],['Range',Math.round(L.effective('bubble',null).hear.value)+' m']]));
+ put($('bnote'),!f.c?'Waiting for full detail':f.c.parked?'Paused while it is off the road':!bub.members.length?'Nothing in range':bub.members.length>30?'Nearest 30':'');
  const list=bub.members.sort((x,y)=>x.d-y.d).slice(0,30),box=$('bmem'),resort=now()-bub.sortAt>4000;if(resort)bub.sortAt=now();
  keyed(box,list,m=>{const el=elem('<button class="mem"><b></b><em></em><span></span></button>');el.onclick=()=>{setFocus(el._c===sim.me?ownRef():{m:el._c.m>=0?el._c.m:-1,c:el._c},true);bubbleScan();updatePanels()};return el},
   (el,m)=>{el._c=m.o;el.classList.toggle('no',!m.heard);put(el.children[0],plateOfCar(m.o));put(el.children[1],m.heard?'Heard':m.o.human?'No radio':'Not heard');put(el.children[2],(CLASS_NAMES[classOfCar(m.o)]||'Vehicle')+', '+Math.round(m.d)+' m away, '+Math.round(m.o.v*3.6)+' km/h')},resort);
@@ -353,33 +354,34 @@ function roadPanel(){
  const j=r.node!==undefined;headText('rhead',r.name,j?'Junction, '+cityName(r.city):TIER[V.edges[r.e].t].label+', '+cityName(r.city));
  $('say-road').hidden=j;
  const haz=j?hazOn(V.nodes[r.node].out.concat(r.edges)):hazOn(r.edges);
- const hazList=`<h2>Closures and blockages</h2><ul class="lg">${haz.concat(sim.haz.filter(h=>h.car&&r.edges.includes(h.e))).map(h=>`<li class="bad">${esc(hazText(h))}</li>`).join('')||'<li>None here.</li>'}</ul>`;
+ const hazList=`<ul class="lg">${haz.concat(sim.haz.filter(h=>h.car&&r.edges.includes(h.e))).map(h=>`<li class="bad">${esc(hazText(h))}</li>`).join('')}</ul>`;
  const tw=towersFor(j?r.edges:r.dirs.flat());
- const towers=`<h2>Towers covering it</h2><p class="note">${!sim.cfg.towers?'Towers are switched off.':tw.length?tw.slice(0,4).map(t=>esc(t.name||'Highway tower')).join(', ')+(tw.length>4?' and '+(tw.length-4)+' more':''):'No tower reaches here.'}</p>`;
- let h='';
+ const towers=`<p class="note">${!sim.cfg.towers?'Towers are off.':tw.length?'Towers: '+tw.slice(0,4).map(t=>esc(t.name||'Highway tower')).join(', ')+(tw.length>4?' and '+(tw.length-4)+' more':''):'No tower here.'}</p>`;
+ let h='',x='',worstHtml='';
  if(j){const nd=V.nodes[r.node];let waiting=0;
   const rows=r.edges.map(k=>{const s=segment(k),d=s.n/s.lanes.length/Math.max(.05,s.km);waiting+=s.n;return`<tr><td>${esc(roadName(k))}<br><small>${compass(k)}</small></td><td>${Math.round(s.n)} vehicles</td><td>${markHtml(d)}</td></tr>`}).join('');
-  h='<dl>'+dl([['Vehicles coming in',Math.round(waiting)],['Roads meeting',new Set([...nd.inn.map(k=>V.edges[k].a),...nd.out.map(k=>V.edges[k].b)]).size]])+'</dl>'+`<p class="note">Junction rule: ${esc(jrule())}.</p><h2>Each approach</h2><table class="lanes">${rows}</table>`+towers+hazList}
+  h='<dl>'+dl([['Coming in',Math.round(waiting)],['Roads',new Set([...nd.inn.map(k=>V.edges[k].a),...nd.out.map(k=>V.edges[k].b)]).size]])+'</dl>'+`<h2>Approaches</h2><table class="lanes">${rows}</table>`;x=`<p class="note">${esc(jrule())}</p>`+towers}
  else{let n=0,v=0,lkm=0,worst=0;
   for(const k of r.edges){const s=segment(k);n+=s.n;v+=s.v;lkm+=s.km*s.lanes.length;if(s.km>.08)worst=Math.max(worst,s.n/s.lanes.length/s.km)}
   const lanes=r.dirs.map(list=>{if(!list.length)return'';const acc=[],len=[];for(const k of list){const s=segment(k);s.lanes.forEach((c,l)=>{acc[l]=(acc[l]||0)+c;len[l]=(len[l]||0)+s.km})}
-   return`<tr><th colspan="3">${compass(list.includes(r.e)?r.e:list[0])}</th></tr>`+acc.map((c,l)=>{const d=c/len[l];return`<tr><td>${laneName(l,acc.length)}</td><td>${Math.round(d)} per km</td><td>${markHtml(d)}</td></tr>`}).join('')}).join('');
+   return`<tr><th colspan="3">${compass(list.includes(r.e)?r.e:list[0])}</th></tr>`+acc.map((c,l)=>{const d=c/len[l];return`<tr><td>${laneName(l,acc.length)}</td><td>${Math.round(d)}</td><td>${markHtml(d)}</td></tr>`}).join('')}).join('');
   const d=n/Math.max(.05,lkm);
-  h='<dl>'+dl([['Vehicles on it',Math.round(n)],['Average speed',n?Math.round(v/n)+' km/h':'No cars'],['Speed limit',Math.round(W.ev[r.e]*3.6*L.effective('road',{edge:r.e}).speed.value)+' km/h'],['Density, whole road',Math.round(d)+' per km'],...flowRow(r.e)])+'</dl>'
-   +`<p class="note">Worst stretch: ${Math.round(worst)} per km in a lane. ${markHtml(worst)}</p><h2>Each lane, near where you tapped</h2><table class="lanes">${lanes}</table><p class="note">Vehicles per km in one lane. Roads driven by people start to break down around 15 to 25, this network around 35.</p><p class="note">Junction rule: ${esc(jrule())}.</p>`
-   +hazList+towers+`<h2>Layout</h2><p class="note">${roadFacts(r).map(esc).join('. ')}.</p>`}
- html($('rnowbox'),h);
+  h='<dl>'+dl([['Vehicles',Math.round(n)],['Average speed',n?Math.round(v/n)+' km/h':'No cars'],['Speed limit',Math.round(W.ev[r.e]*3.6*L.effective('road',{edge:r.e}).speed.value)+' km/h'],['Density',Math.round(d)+' per km']])+'</dl>';
+  worstHtml=`Worst ${Math.round(worst)} per km ${markHtml(worst)}`;
+  x=`<dl>${dl(flowRow(r.e))}</dl><h2>Lanes here, per km</h2><table class="lanes">${lanes}</table><p class="note">${esc(jrule())}</p>`+towers+`<p class="note">${roadFacts(r).map(esc).join('. ')}.</p>`}
+ html($('rnowbox'),h);html($('rmorebox'),x);html($('rworstv'),worstHtml);$('rworst').hidden=!worstHtml;
+ const closed=haz.length||sim.haz.some(q=>q.car&&r.edges.includes(q.e));html($('rhaz'),closed?hazList:'');
  const act=$('ract');
  if(act._k!==(j?'n'+r.node:'e'+r.e)){act._k=j?'n'+r.node:'e'+r.e;act._h=undefined;
-  act.innerHTML=j?'<p class="note">Close or limit one of the roads that meet here.</p><div id="rjr"></div>'
-   :`<div class="row"><button data-a="close_road">Close it here</button><button data-a="block_lane">Block one lane</button><button data-a="open_road">Open it again</button></div><h2>Speed limit</h2><div class="row">${[20,30,40,60,80].map(x=>`<button data-a="set_limit" data-v="${x}">${x} km/h</button>`).join('')}<button data-a="normal_limit">Usual</button></div><p class="note" id="rmsg" aria-live="polite"></p>`;
+  act.innerHTML=j?'<h2>Choose a road</h2><div id="rjr"></div>'
+   :`<div class="row grid"><button data-a="close_road" data-ic="block">Close here</button><button data-a="block_lane" data-ic="lane">Block lane</button><button data-a="open_road" data-ic="undo">Reopen</button></div><h2>Speed limit, km/h</h2><div class="row">${[20,30,40,60,80].map(x=>`<button data-a="set_limit" data-v="${x}">${x}</button>`).join('')}<button data-a="normal_limit">Usual</button></div><p class="note" id="rmsg" aria-live="polite"></p>`;
   if(j)$('rjr').append(...r.edges.map(k=>{const el=elem(`<button class="pl">${esc(roadName(k))}<span>${compass(k)} approach</span></button>`);el.onclick=()=>selectRoad(k,V.edges[k].L*.7);return el}))}
  if(!j)act.querySelector('[data-a=open_road]').disabled=!haz.length}
 $('ract').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const r=DO.road[b.dataset.a]({kmh:+b.dataset.v});put($('rmsg'),r.ok?r.text+'.':r.reason);updatePanels();dirty=true};
 $('rmine').onclick=()=>{const r=carRoad();if(r)selectRoad(r.e,r.s,true)};
 
 /* ---------- city dashboard: dash.js draws it from stats.js; here it follows the city picker and the map ---------- */
-let wideClosed=false,D=null;
+let wideClosed=true,D=null;
 const wideQ=matchMedia('(min-width:1101px)');
 function lookAt(p){
  if(p.ref){const x=K.find(p.ref,1)[0];if(x){setFocus({m:x.ref.m,c:x.ref.c});if(focus){openTab('car');return}}}
@@ -391,14 +393,15 @@ function dashboard(){if(D||!ST)return;D=Dash.mount($('dash'),ST,{every:3000,city
 function placeDash(){
  const wide=tab==='city'&&part==='now'&&wideQ.matches&&!wideClosed,home=wide?$('widebody'):$('dashhome');
  if($('dash').parentNode!==home)home.append($('dash'));
- $('wide').hidden=!wide;$('map').classList.toggle('wideon',wide);$('dwide').hidden=!(wideQ.matches&&!wide);D?.update()}
+ $('wide').hidden=!wide;$('map').classList.toggle('wideon',wide);$('dwide').hidden=!(wideQ.matches&&!wide);$('dashd').hidden=wideQ.matches;D?.update()}
+$('dashd').addEventListener('toggle',()=>D?.update());
 $('wclose').onclick=()=>{wideClosed=true;placeDash();$('dwide').focus()};$('dwide').onclick=()=>{wideClosed=false;placeDash();$('wclose').focus()};
 wideQ.addEventListener('change',placeDash);
 $('cpick').innerHTML=['all',...W.cities.map((c,i)=>i)].map(i=>`<button data-c="${i}" aria-pressed="false">${cityName(i)}</button>`).join('');
 $('cpick').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(c!==undefined)selectCity(c==='all'?'all':+c,true)};
 function cityPanel(){
  for(const b of $('cpick').children)b.setAttribute('aria-pressed',b.dataset.c===String(citySel));
- headText('chead',cityName(citySel),citySel==='all'?'Six cities and the highways between them':'City');
+ headText('chead',cityName(citySel),'');
  if(part==='now'){dashboard();liveTraffic();transitPanel();liveScore()}
  parkPanel();
  if(part==='set')changedList();
@@ -425,7 +428,7 @@ Object.assign(PANELS,{car:carPanel,
  road:()=>{roadPanel();if(part==='set'&&roadSel)settingsPanel('road')},
  city:()=>{cityPanel();if(part==='set')settingsPanel('city')},
  ride:ridesPanel,replay:replayPanel});
-function levelShown(){if(tab!=='city')wideClosed=false;placeDash();if(tab==='bubble')bubbleScan();crumbs();}
+function levelShown(){placeDash();if(tab==='bubble')bubbleScan();crumbs();}
 function levelAlways(){if((sim.me||done)&&tab!=='replay')info();bubbleScan();crumbs();
  $('card').hidden=!focus||isOwn(focus)||LEVELS.includes(tab)}
 function startLevels(){specShow();crumbs();placeDash()}

@@ -14,11 +14,13 @@ let specRoutes=[];
 function specInfo(){
  if(!focus||isOwn(focus))return;const i=K.info(),nx=K.nextTrip&&K.nextTrip();
  $('snext').hidden=!nx||!!K.spectated;if(nx)$('snext').textContent='Follow its next trip, to '+nx.to;
- if(!i||!K.spectated){headText('carhead','Trip ended','This vehicle has finished its trip.');$('sctl').hidden=true;$('stake').hidden=true;return}
+ if(!i||!K.spectated){headText('carhead','Trip ended','');$('sto').textContent='';$('sdl').innerHTML=$('sdl2').innerHTML=$('smore').textContent='';$('sctl').hidden=true;$('stake').hidden=true;return}
  const bus=focus.m>=0&&T.info({m:focus.m,c:null}),tx=focus.m>=0&&TX.isFleet(focus.m)?TX.occupancy(focus.m):null;
  headText('carhead',bus?bus.plate:i.number,(bus?'Bus '+bus.name:tx?(tx==='free'?'Free taxi':'Taxi with a passenger'):i.type)+', '+i.state+(i.waiting?': '+i.waiting:'')+'.');
- $('sdl').innerHTML=dl([['Speed',Math.round(i.speed)+' km/h'],['Limit here',Math.round(i.limit)+' km/h'],['Time left',i.timeLeft==null?'Unknown':mins(i.timeLeft)],['Distance left',i.distanceLeft==null?'Unknown':km(i.distanceLeft)],['Battery',Math.round((i.battery||0)*100)+'%'],['Behind schedule',bus?mins(Math.max(0,bus.lateSeconds)):mins(Math.max(0,i.delay||0))],...(bus?[['Passengers',bus.passengers+' of '+bus.capacity],['Next stop',esc(bus.nextStop)]]:[])]);
- $('smore').textContent=[(i.road&&i.road!=='unnamed road'?i.road+', ':'')+(i.city||'between cities'),i.origin&&'From '+i.origin,i.destination&&'To '+i.destination,i.following?'Behind '+(i.following.number||i.following.plate||i.following)+(i.following.gap!=null?', '+Math.round(i.following.gap)+' m ahead':''):'','Hears '+i.hearsCount+' vehicles'].filter(Boolean).join('. ')+'.';
+ html($('sdl'),dl([['Time left',i.timeLeft==null?'Unknown':two(i.timeLeft)],['Distance left',i.distanceLeft==null?'Unknown':km(i.distanceLeft)],['Speed',Math.round(i.speed)+' km/h'],['Battery',Math.round((i.battery||0)*100)+'%'],...(bus?[['Passengers',bus.passengers+' of '+bus.capacity],['Next stop',esc(bus.nextStop)]]:[])]));
+ html($('sdl2'),dl([['Limit here',Math.round(i.limit)+' km/h'],['Behind schedule',mins(Math.max(0,bus?bus.lateSeconds:i.delay||0))]]));
+ $('sto').textContent=i.destination?'To '+i.destination:'';
+ $('smore').textContent=[(i.road&&i.road!=='unnamed road'?i.road+', ':'')+(i.city||'between cities'),i.origin&&'From '+i.origin,i.following?'Behind '+(i.following.number||i.following.plate||i.following)+(i.following.gap!=null?', '+Math.round(i.following.gap)+' m ahead':''):'','Hears '+i.hearsCount+' vehicles'].filter(Boolean).join('. ')+'.';
  $('stake').hidden=!!bus;$('stake').textContent=i.controlled?'Hand back control':'Take control';$('sctl').hidden=!i.controlled||!!bus;
  if(i.controlled){press('shurry',i.hurry);$('spull').textContent=/side/.test(i.state)?'Drive on':'Pull over';
   const key=i.stops.map(s=>s.node).join();if(key!==$('sstops').dataset.k){$('sstops').dataset.k=key;$('sstops').innerHTML=i.stops.map((s,j)=>`<div class="stop3"><b>${j===i.stops.length-1?'P':j+1}</b><span>${esc(s.name)}</span><button data-up="${j}" aria-label="Move ${esc(s.name)} up" ${j?'':'disabled'}>▲</button><button data-rm="${j}" aria-label="Remove ${esc(s.name)}" ${i.stops.length>1?'':'disabled'}>×</button></div>`).join('')}}
@@ -34,7 +36,7 @@ for(const[id,fn]of[['sfood','findFood'],['scharge','findCharger'],['spark','find
 $('sadd').onclick=()=>{specMode='add';hint('Tap the map to add a stop')};$('sdest').onclick=()=>{specMode='dest';hint('Tap the map to set the destination')};
 $('sspeed').oninput=e=>{const v=+e.target.value,auto=v<=5;$('sspeedv').textContent=auto?'automatic':v+' km/h';K.setPreferredSpeed(auto?null:v)};
 $('sstops').onclick=e=>{const b=e.target.closest('button');if(!b)return;tell(b.dataset.rm!==undefined?K.removeStop(+b.dataset.rm):K.moveStop(+b.dataset.up,+b.dataset.up-1));specInfo()};
-$('sroutes').onclick=()=>{const r=K.routes(3);if(!tell(r))return;const l=r.routes||r.choices||[];$('srl').innerHTML=l.map((x,j)=>`<button class="rt" data-r="${j}"><strong>${mins(x.minutes*60)}</strong><strong>${km(x.km*1000)}</strong><span>${esc(x.via||'')}</span><span></span></button>`).join('')||'<p class="note">Only one way leads there.</p>'};
+$('sroutes').onclick=()=>{const r=K.routes(3);if(!tell(r))return;const l=r.routes||r.choices||[];$('srl').innerHTML=l.map((x,j)=>`<button class="rt" data-r="${j}"><strong>${two(x.minutes*60)}</strong><strong>${km(x.km*1000)}</strong><span>${esc(x.via||'')}</span><span></span></button>`).join('')||'<p class="note">Only one way leads there.</p>'};
 $('srl').onclick=e=>{const b=e.target.closest('button');if(b&&tell(K.setRoute(+b.dataset.r),'New route set.'))$('srl').innerHTML=''};
 K.onEvent=(type,text)=>{if(text)say(text,/crash|towed/i.test(text)?'bad':'car')};
 // own car
@@ -48,10 +50,10 @@ $('fq').oninput=()=>{const q=$('fq').value.trim(),l=q.length>1?K.find(q,8):[];$(
 let plans=[],journey=null,ride=null;
 const ends=()=>[stops[0],stops[stops.length-1]];
 const legText=l=>l.mode==='walk'?'walk '+mins(l.time):(l.mode==='metro'?'metro ':'bus ')+l.number;
-function rideHead(){const[a,b]=ends();$('rfrom').textContent='From '+full(a)+' to '+full(b)+'. Change these under Plan a trip.'}
-$('rfind').onclick=()=>{$('rplans').innerHTML='<p class="note">Looking for journeys…</p>';setTimeout(()=>{const[a,b]=ends();plans=T.plan(a,b);
- $('rplans').innerHTML=plans.map((p,i)=>`<button class="rt" data-i="${i}"><strong>${mins(p.eta)}</strong><strong>${mins(p.range[0])} to ${mins(p.range[1])}</strong><span>${esc(p.legs.map(legText).join(', '))}</span><span>Driving: ${mins(p.drive)}</span></button>`).join('')||'<p class="note">No bus or metro connects these places.</p>';
- const q=['taxi','auto'].map(k=>[k,TX.quote(a,b,k)]);$('rtaxi').innerHTML=q.map(([k,x])=>`<button class="rt" data-k="${k}"><strong>${k==='taxi'?'Taxi':'Auto-rickshaw'}</strong><strong>₹${x.price}</strong><span>${x.waitS==null?'None free nearby':'Arrives in '+mins(x.waitS)}</span><span>Ride ${mins(x.rideS)}</span></button>`).join('')},30)};
+function rideHead(){const[a,b]=ends();$('rfrom').textContent=full(a)+' → '+full(b)}
+$('rfind').onclick=()=>{$('rplans').innerHTML='<p class="note">Looking…</p>';setTimeout(()=>{const[a,b]=ends();plans=T.plan(a,b);
+ $('rplans').innerHTML=plans.map((p,i)=>`<button class="rt" data-i="${i}"><strong>${two(p.eta)}</strong><span>${mins(p.range[0])} to ${mins(p.range[1])}</span><span class="legs">${p.legs.map(l=>`<b data-ic="${l.mode==='walk'?'walk':l.mode==='metro'?'road':'bus'}">${esc(l.mode==='walk'?mins(l.time):l.number)}</b>`).join('')}</span><span>Car ${mins(p.drive)}</span></button>`).join('')||'<p class="note">No bus or metro connects these places.</p>';
+ const q=['taxi','auto'].map(k=>[k,TX.quote(a,b,k)]);$('rtaxi').innerHTML=q.map(([k,x])=>`<button class="rt" data-k="${k}"><strong>${k==='taxi'?'Taxi':'Auto-rickshaw'}</strong><strong>₹${x.price}</strong><span>${x.waitS==null?'None free':'Here in '+mins(x.waitS)+(forYou(x.waitS)?'<small>'+forYou(x.waitS)+'</small>':'')}</span><span>Ride ${mins(x.rideS)}</span></button>`).join('')},30)};
 $('rplans').onclick=e=>{const b=e.target.closest('button');if(!b)return;journey=T.startJourney(plans[+b.dataset.i]);$('rplans').innerHTML='';$('rlog').innerHTML='';logRide('Journey started.');for(const x of journey.events)logRide(x.text)};
 $('rtaxi').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,c]=ends(),r=TX.requestRide(a,c,{kind:b.dataset.k});if(!r)return logRide('No taxi can serve this trip.');ride={id:r.id,last:''};$('rtaxi').innerHTML='';logRide('Booked for about ₹'+r.price+'.')};
 const logRide=t=>{const l=document.createElement('li'),s=document.createElement('time');s.textContent=stamp(sim.t);l.append(s,t);$('rlog').prepend(l)};
@@ -65,7 +67,7 @@ $('hold').onchange=e=>{T.setControl({holding:e.target.checked});T.resetStats()};
 function ridesPanel(){rideHead();const live=journey&&!['arrived','cancelled','stranded'].includes(journey.state),st=ride&&TX.status(ride.id);
  $('rwatch').hidden=!live&&!(st&&st.ref);$('rstop').hidden=!live&&!(st&&!['done','cancelled','gave up'].includes(st.status));
  if(st&&st.status!==ride.last){ride.last=st.status;logRide((RS[st.status]||st.status)+(st.ref&&st.status==='coming'?' Number '+plateOf(st.ref)+'.':''))}
- $('rnow').textContent=live?{walking:'Walking',waiting:'Waiting for '+(journey.leg?.number||''),riding:'Riding '+(journey.leg?.number||'')}[journey.state]||'':st&&st.etaS!=null&&!['done','cancelled'].includes(st.status)?(st.status==='riding'?'Arriving in ':'Here in ')+mins(st.etaS):'';
+ html($('rnow'),live?esc({walking:'Walking',waiting:'Waiting for '+(journey.leg?.number||''),riding:'Riding '+(journey.leg?.number||'')}[journey.state]||''):st&&st.etaS!=null&&!['done','cancelled'].includes(st.status)?(st.status==='riding'?'Arriving in ':'Here in ')+two(st.etaS):'');
 }
 function transitPanel(){const s=T.stats(),o=s.overall,x=TX.stats();$('rstats').innerHTML=dl([['Buses on time',Math.round(o.onTime*100)+'%'],['Average delay',mins(Math.max(0,o.delay))],['Average wait',mins(o.wait)],['Passengers carried',fmt(o.carried)],['Left behind, bus full',fmt(o.leftBehind)],['Measured for',mins(s.seconds)],['Free taxis',fmt(x.free)],['Average taxi wait',mins(x.waitAvg)]])}
 
@@ -96,7 +98,7 @@ $('rpt').oninput=e=>{RP.pause();rpSeek(+e.target.value)};$('rpp').onclick=()=>{R
 $('rps').onchange=e=>RP.speed=+e.target.value;
 function replayTick(ms){if(!RP)return;if(RP.playing){RP.tick(ms/1000);dirty=true}$('rpt').value=RP.time;$('rpc').textContent=stamp(RP.time)+' of '+stamp(RP.duration);$('rpp').textContent=RP.playing?'Pause':'Play'}
 function replayState(base){const a=RP.at(RP.time);if(a.followed){cam.x=a.followed.x;cam.y=a.followed.y}base.cars=a.cars;base.cam=cam;base.clusters=[];base.bubble=a.bubble;base.route=[];base.alts=[];base.markers=[];base.hazards=[];return base}
-function replayPanel(){$('cbox').hidden=!Rec.crashBox;const f=Rec.followed;$('recwho').textContent=Rec.recording?'Recording '+(f?plateOf(f.c&&f.c.mine?ownRef():f):'')+'.':f?'Ready to record '+plateOf(f.c&&f.c.mine?ownRef():f)+'. The last minute is always kept.':'Start a trip or tap a vehicle, then press Record.'}
+function replayPanel(){$('cbox').hidden=!Rec.crashBox;const f=Rec.followed;$('recwho').textContent=Rec.recording?'Recording '+(f?plateOf(f.c&&f.c.mine?ownRef():f):''):f?'Ready: '+plateOf(f.c&&f.c.mine?ownRef():f):'Choose a vehicle first'}
 
 /* parking and charging */
 const facs=PK.facilities;

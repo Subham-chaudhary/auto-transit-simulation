@@ -1,9 +1,9 @@
 /* ---------- driving by hand, people crossing, and being a pedestrian yourself. Runs inside the page script, after console.js. ---------- */
 // driving
 let wheelAt=0,hudSeen='';
-function takeWheel(){if(journeyLive())pfollow=false;const r=DR.start();if(!r.ok)return say(r.reason,'bad');setFocus(ownRef(),true);sp(1);if(paused)$('pause').click();cam.z=Math.max(cam.z,4);setFollow(true);$('hud').hidden=false;$('gl').focus({preventScroll:true});say('You are driving. W goes, S brakes, A and D change lane, Q and E turn.');wheelText();dirty=true}
-function wheelText(){$('wheel').textContent=DR.active?'Let the car drive':'Drive it myself';$('hsafe').setAttribute('aria-pressed',DR.safe)}
-DR.onStop=()=>{$('hud').hidden=true;wheelText();if(sim.me)say('The car drives itself again.')};
+function takeWheel(){if(journeyLive())pfollow=false;const r=DR.start();if(!r.ok)return say(r.reason,'bad');setFocus(ownRef(),true);sp(1);if(paused)$('pause').click();cam.z=Math.max(cam.z,4);setFollow(true);$('hud').hidden=false;$('gl').focus({preventScroll:true});say('You are driving. Keys: W A S D, Q E.');UI.sheet('peek');wheelText();dirty=true}
+function wheelText(){$('wheel').textContent=DR.active?'Auto drive':'Drive myself';$('hsafe').setAttribute('aria-pressed',DR.safe)}
+DR.onStop=()=>{UI.sheet('half');$('hud').hidden=true;wheelText();if(sim.me)say('The car drives itself again.')};
 DR.onEvent=t=>say(t);
 $('wheel').onclick=()=>DR.active?DR.stop():takeWheel();$('hoff').onclick=()=>DR.stop();
 $('hsafe').onclick=()=>{DR.safe=!DR.safe;wheelText();say(DR.safe?'Safety help on: the car still brakes for vehicles, people and booked junctions.':'Safety help off: nothing brakes for you now.')};
@@ -37,7 +37,7 @@ function wheel(force){
 // standing at a stop: go on whenever you like
 function parkedOne(){const own=sim.me&&(!focus||isOwn(focus)),c=own?sim.me:focus&&focus.c;return c&&c.parked&&!c.dead&&(c.mine||c.ctl)?{c,own}:null}
 function contPanel(){const p=RP?null:parkedOne();$('contbox').hidden=!p;if(!p)return;const{c}=p,side=c.ctl&&c.ctl.pulled,left=(c.stay||15)-c.dwell;
- const t=side?'Standing at the side of the road':c.charge?(c.queue?'Waiting for a free charger':'Charging, '+Math.round(c.bat*100)+'%'):'Stopped at '+full(c.stops[0])+(left>0&&left<1e5?', leaves in '+mins(left):'');
+ const t=side?'Standing at the side of the road':c.charge?(c.queue?'Waiting for a free charger':'Charging, '+Math.round(c.bat*100)+'%'):'Stopped at '+full(c.stops[0])+(left>0&&left<1e5?', leaves in '+mins(left)+(forYou(left)?' ('+forYou(left)+')':''):'');
  if($('conttext').textContent!==t)$('conttext').textContent=t}
 $('cont').onclick=()=>{const p=parkedOne();if(!p)return;const o=p.own?K.mine:K,side=p.c.ctl&&p.c.ctl.pulled;p.c.dwell=1e6;if(tell(side?o.resume():o.skipStop()))say('Continuing the journey as soon as the road is clear.')};
 
@@ -69,7 +69,7 @@ let pfollow=false,legLines=null,legKey=null,skip=null,footState='';
 const journeyLive=()=>!!journey&&!['arrived','cancelled','stranded'].includes(journey.state);
 const personPos=()=>pfollow&&journeyLive()?journey.position:null;
 function showMe(){if(!journeyLive())return;if(focus)setFocus(null);pfollow=true;cam.z=Math.max(cam.z,3);const p=journey.position;cam.x=p.x;cam.y=p.y;setFollow(true);dirty=true}
-const plansClick=$('rplans').onclick;$('rplans').onclick=e=>{const had=journey;plansClick(e);if(journey&&journey!==had){$('rtaxi').innerHTML='';footState='';showMe()}};
+const plansClick=$('rplans').onclick;$('rplans').onclick=e=>{const had=journey;plansClick(e);if(journey&&journey!==had){$('rtaxi').innerHTML='';footState='';UI.sheet('peek');showMe()}};
 $('rwatch').onclick=()=>{if(journeyLive())showMe();else{const r=rideRef();if(r)setFocus(r)}};$('footme').onclick=showMe;
 // the piece of a line between two of its stops
 function rideLine(l){const L_=T.lines[l.line],geo=T.geometry(L_),pts=geo[l.mode==='metro'?0:l.from.dir]||geo[0],at=s=>{let b=0,m=1e18;pts.forEach((p,i)=>{const d=(p[0]-s.x)**2+(p[1]-s.y)**2;if(d<m){m=d;b=i}});return b},a=at(l.from),b=at(l.to);const cut=a<=b?pts.slice(a,b+1):pts.slice(b,a+1).reverse();return[[l.from.x,l.from.y],...cut,[l.to.x,l.to.y]]}
@@ -81,12 +81,13 @@ $('footpass').onclick=()=>{journey.letGo(!journey.passing);footPanel()};$('footo
 const near1=s=>s<60?'less than a minute':mins(s);
 function footPanel(){const on=journeyLive()&&!RP&&!DR.active;$('foot').hidden=!on||!$('contbox').hidden;if(!journeyLive()){pfollow=false;endSkip();return}
  buildLegs();const j=journey,l=j.leg,n=l&&l.number,what=l&&l.mode==='metro'?'Metro':'Bus';let a='',b='';
- if(j.state==='walking'){a='Walking to '+(l.to?l.to.name:full(l.toNode));b=near1(j.due)+' to go'+(l.to?'. Then '+(j.choice.legs[j.index+1]?.mode==='metro'?'metro ':'bus ')+(j.choice.legs[j.index+1]?.number||''):'')}
- else if(j.state==='waiting'){const w=Math.round(l.from.wait);a=what+' '+n+(j.due<40?' is arriving':' in '+near1(j.due));b='You wait at '+l.from.name+(w>=1?' with '+w+(w===1?' other person':' others'):'')+(j.passing?'. You will let this one go':'')}
+ const eta=sec=>forYou(sec)?' ('+forYou(sec)+')':'';
+ if(j.state==='walking'){a='Walking to '+(l.to?l.to.name:full(l.toNode));b=near1(j.due)+' to go'+eta(j.due)+(l.to?'. Then '+(j.choice.legs[j.index+1]?.mode==='metro'?'metro ':'bus ')+(j.choice.legs[j.index+1]?.number||''):'')}
+ else if(j.state==='waiting'){const w=Math.round(l.from.wait);a=what+' '+n+(j.due<40?' is arriving':' in '+near1(j.due));b=(j.due>=40&&forYou(j.due)?forYou(j.due)+'. ':'')+'At '+l.from.name+(w>=1?' with '+w+(w===1?' other':' others'):'')+(j.passing?'. Letting this one go':'')}
  else if(j.state==='riding'){const q=j.nextStop(),v=j.vehicle,k=j.stopsLeft();a='On '+(l.mode==='metro'?'metro ':'bus ')+n+' to '+l.to.name;b=(j.leaving?'Getting off at '+(q?q.name:'the next stop'):'Next: '+(q?q.name:'')+(k>1?', '+k+' stops to go':', your stop'))+(v&&v.load!==undefined?'. '+v.load+' people on board':'')}
  if($('foothead').textContent!==a)$('foothead').textContent=a;if($('footsub').textContent!==b)$('footsub').textContent=b;
  [...$('footsteps').children].forEach((e,i)=>{e.className=(i<j.index?'on':i===j.index?'on now':'')});
- $('footpass').hidden=j.state!=='waiting';$('footpass').textContent=j.passing?'Take the next one after all':'Let this one go';$('footoff').hidden=j.state!=='riding';$('footoff').textContent=j.leaving?'Stay on':'Get off at the next stop';$('footme').hidden=pfollow&&follow;
+ $('footpass').hidden=j.state!=='waiting';$('footpass').textContent=j.passing?'Take the next one':'Let it go';$('footoff').hidden=j.state!=='riding';$('footoff').textContent=j.leaving?'Stay on':'Get off next';$('footme').hidden=pfollow&&follow;
  if(skip&&(skip.key!==j.state+j.index||j.state==='waiting'&&j.due<20||j.state==='riding'&&j.stopsLeft()<=1&&j.due===-1))endSkip()}
 const wl=LAYERS.find(l=>l.id==='walker');wl.draw=g=>{if(!journeyLive())return;buildLegs();
  legLines.forEach((l,i)=>{if(i<journey.index)return;g.lineCap=g.lineJoin='round';const run=()=>{g.beginPath();l.p.forEach((p,k)=>{const q=R.toScreen(p[0],p[1]);k?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke()};
