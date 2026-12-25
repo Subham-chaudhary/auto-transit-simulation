@@ -34,7 +34,7 @@ button[aria-pressed=true],.go{background:var(--sign);color:#fff;border-color:var
 #picker h2{margin-top:0}#plist{margin-top:8px}
 #plist h3{font-size:14px;margin:0;padding:8px 0 4px;position:sticky;top:114px;background:var(--panel);color:var(--mute)}
 .pl{display:block;width:100%;text-align:left;margin-bottom:4px;background:none;font-weight:600;line-height:1.2}
-.rt{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;gap:0 10px}.rt span{font-weight:400;font-size:14px}.rt strong{font-size:18px}.rt span:last-child,.rt strong:nth-child(2){text-align:right}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;gap:0 10px}.rt em{grid-column:1/-1;font-style:normal;font-weight:800;font-size:14px}.rt .all{grid-column:1/-1;text-align:left!important}.rt span{font-weight:400;font-size:14px}.rt strong{font-size:18px}.rt span:last-child,.rt strong:nth-child(2){text-align:right}
 .bar{height:10px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--sign)}
 dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-size:14px;color:var(--mute)}dd{margin:0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
 #tabs{margin:-16px -16px 8px;padding:8px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:3}
@@ -56,12 +56,19 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dt{font-siz
 #card{left:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(270px,calc(100% - 24px))}#card h2{margin:0}#card dl{margin:8px 0;gap:6px;grid-template-columns:auto minmax(0,1fr)}#card dd{font-size:16px}#card button{width:100%}
 #layers{right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));min-width:200px}
 #zoom{right:12px;top:12px;flex-direction:column}#time{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#layer{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#contbox,#foot{left:12px;top:calc(var(--chips,44px) + 18px);width:min(340px,calc(100% - 84px))}#contbox .go{margin-top:8px}#foot b{font-size:18px;line-height:1.25;display:block}#foot p{margin:4px 0 8px;font-size:14px}#foot .row button{font-size:14px}
+.steps{display:flex;gap:4px;margin:0 0 10px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--c,#e8710a)}.steps i.now{outline:2px solid var(--ink);outline-offset:1px}
+#hud{position:absolute;left:50%;translate:-50% 0;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #0004;padding:10px;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.hudtop{display:flex;align-items:center;gap:12px}.speed{min-width:72px;line-height:1}.speed b{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums}.speed small{display:block;color:var(--mute);font-size:13px}.speed.over b{color:var(--bad)}
+.lim{width:42px;height:42px;border-radius:50%;border:5px solid #c8362c;background:#fff;color:#14201a;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}.guide{flex:1;min-width:0;line-height:1.25}.guide b{display:block;font-size:16px}.guide span{font-size:14px;color:var(--mute);display:block;min-height:18px}
+.hudkeys,.hudrow{display:grid;grid-template-columns:44px 44px 1fr 1fr 44px 44px;gap:6px;margin-top:8px}.hudrow{grid-template-columns:repeat(3,1fr)}.hudkeys button,.hudrow button{min-height:46px;padding:4px;position:relative;touch-action:none;font-size:14px}.hudkeys svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.hudkeys .pedal{font-size:17px;font-weight:800}.hudkeys .pedal.down{background:var(--sign);color:#fff}
+#hud i{position:absolute;right:4px;bottom:1px;font-style:normal;font-size:13px;font-weight:600;opacity:.6}@media(hover:none){#hud i{display:none}}
 #hint{position:absolute;left:12px;top:calc(var(--chips,44px) + 18px);right:70px;pointer-events:none}#hint span,#rate span{display:inline-block;background:var(--sign);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
 #rate{position:absolute;left:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));pointer-events:none;font-size:14px;font-variant-numeric:tabular-nums}#rate span{padding:4px 10px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0003}
 label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label b{color:var(--ink)}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sign)}
 #load{position:fixed;inset:0;z-index:9;background:var(--panel);display:grid;place-content:center;padding:24px;text-align:center}
 #load>div{width:min(360px,calc(100vw - 48px))}#load h1{margin-bottom:16px}#load .bar{margin:12px 0}
-@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{position:static;margin-top:0;padding-block:6px}#plist h3{top:0}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
+@media(max-width:640px){#hud{padding:6px;bottom:calc(60px + env(safe-area-inset-bottom,0px))}.hudtop{gap:8px}.speed b{font-size:28px}.speed{min-width:52px}.lim{width:34px;height:34px;border-width:4px;font-size:14px}.guide b{font-size:14px}#hud .hudkeys,#hud .hudrow{margin-top:5px;gap:4px}#foot,#contbox{padding:8px 10px}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:48% minmax(0,1fr)}#map{grid-row:1}aside{grid-row:2;border:0;border-top:1px solid var(--line)}header{display:none}#tabs{position:static;margin-top:0;padding-block:6px}#plist h3{top:0}#chips{flex-wrap:nowrap;top:4px;left:4px}#card{bottom:104px;left:8px;padding:8px 10px}#card dl{margin:4px 0}#layers{right:8px;bottom:58px}#time,#layer{bottom:8px}#zoom{top:58px;right:8px}#time{left:8px;gap:4px}#layer{right:8px}#rate{bottom:58px;left:8px}#hint{left:8px}.ctl button{padding:6px 8px}}
 input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%}input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .say{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px}.say label{margin:0 0 6px;color:var(--ink);font-weight:800;font-size:15px}.say form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.say form button{background:var(--sign);color:#fff;border-color:var(--sign)}
 .say .ex{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:thin;padding:3px}.say .ex button{flex:none;font-size:14px;font-weight:400;background:var(--panel);border-radius:22px}.say output{display:block;font-size:15px;margin-top:6px}.say output:empty{display:none}.say output b{display:block}.say .un{margin-top:6px}
@@ -79,7 +86,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <header><h1>Autonomous traffic lab</h1><p>Your car, the cars around it, and the network above them</p></header>
 <nav id="tabs" aria-label="Views">
  <div class="levels" role="group" aria-label="Levels of the network"><button data-t="car" aria-pressed="false">Car</button><button data-t="bubble" aria-pressed="false">Bubble</button><button data-t="road" aria-pressed="false">Road</button><button data-t="city" aria-pressed="false">City</button></div>
- <div class="others" role="group" aria-label="Other views"><button data-t="plan" aria-pressed="true">Plan a trip</button><button data-t="ride" aria-pressed="false">Ride</button><button data-t="replay" aria-pressed="false">Replay</button></div>
+ <div class="others" role="group" aria-label="Other views"><button data-t="plan" aria-pressed="true">Plan a trip</button><button data-t="ride" aria-pressed="false">On foot</button><button data-t="replay" aria-pressed="false">Replay</button></div>
 </nav>
 <div id="crumbs" role="navigation" aria-label="Where you are"></div>
 
@@ -97,7 +104,8 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <div class="row"><button id="add">Add a stop</button><button id="swap">Reverse trip</button></div>
  <h2>Routes</h2><div id="routes" aria-live="polite"></div>
  <label for="bat">Battery at the start: <b id="batv"></b></label><input type="range" id="bat" min="5" max="100" step="5" value="100">
- <button class="go" id="go" disabled>Start driving</button>
+ <button class="wide" id="godrive" disabled>Drive it myself</button>
+ <button class="go" id="go" disabled>Start, the car drives</button>
 </section></div>
 
 <div id="v-car" hidden>
@@ -126,7 +134,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
    </div>
   </section>
   <section id="tact" hidden>
-   <div class="row" id="acts"><button id="hurry" aria-pressed="false">I'm in a hurry</button><button id="food">Stop for food</button><button id="chg">Charge now</button><button id="park">Park nearby</button><button id="pickstop" aria-pressed="false">Stop on map</button><button id="mpull">Pull over or go</button><button id="mturn">Turn around</button><button id="flat">Drain battery</button><button id="van" hidden>Send charging van</button><button id="on" hidden>Drive on</button></div>
+   <button id="wheel" class="wide" style="margin:0 0 12px">Drive it myself</button><div class="row" id="acts"><button id="hurry" aria-pressed="false">I'm in a hurry</button><button id="food">Stop for food</button><button id="chg">Charge now</button><button id="park">Park nearby</button><button id="pickstop" aria-pressed="false">Stop on map</button><button id="mpull">Pull over or go</button><button id="mturn">Turn around</button><button id="flat">Drain battery</button><button id="van" hidden>Send charging van</button><button id="on" hidden>Drive on</button></div>
    <label for="mspeed">Preferred speed: <b id="mspeedv">automatic</b></label><input type="range" id="mspeed" min="5" max="140" step="5" value="5">
    <button id="end" class="wide">End trip and plan another</button>
   </section>
@@ -167,6 +175,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <button id="dwide" class="wide" hidden>Open the wide dashboard</button>
  <div id="dashhome"><div id="dash"></div></div>
  <h2>Traffic right now</h2><dl id="live"></dl>
+ <h2>People on foot</h2><dl id="pedn"></dl><p class="note">Only on streets where vehicles are shown in detail.</p>
  <h2>Public transport</h2><dl id="rstats"></dl>
  <h2>Parking and charging</h2><dl id="pkl"></dl>
  <h2>Network alerts</h2><ul id="net" class="lg"></ul>
@@ -182,6 +191,7 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
  <div class="field"><label for="layout"><b>Road layout</b></label><select id="layout"></select><p class="help" id="layoutnote">Changing it rebuilds all six cities and starts the traffic again.</p></div>
  <h2>How busy</h2><div class="row" id="presets"></div><p class="note" id="pnote"></p>
  <h2>Vehicles in each city</h2><div id="cities"></div>
+ <h2>People on foot</h2><label for="pedl">People crossing the road</label><select id="pedl"><option value="0">Nobody</option><option value="1" selected>A few</option><option value="2">Many</option><option value="3">Crowds</option></select><label class="sw" for="pedt"><input type="checkbox" id="pedt" checked>Vehicles tell each other about people</label>
  <h2>Schools, parking and public transport</h2>
  <label class="sw" for="school"><input type="checkbox" id="school" checked>School hours: 20 and 30 km/h zones</label>
  <label for="pkm">What drivers know about parking</label><select id="pkm"><option value="none">Nothing until they arrive</option><option value="live">Free places, live</option><option value="booking">Book a place ahead</option></select>
@@ -200,8 +210,8 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 </div>
 
 <div id="v-ride" hidden>
- <h2 style="margin-top:0">Go without your own car</h2><p class="note" id="rfrom"></p>
- <button class="go" id="rfind" style="margin-top:4px">Find rides</button>
+ <h2 style="margin-top:0">You are on foot</h2><p class="note">Walk to a stop, wait, ride the bus or metro, and walk the rest.</p><p class="note" id="rfrom"></p>
+ <button class="go" id="rfind" style="margin-top:4px">Find a way there</button>
  <div id="rplans" style="margin-top:12px"></div><div id="rtaxi"></div>
  <div id="rnow" style="font-size:20px;font-weight:800"></div>
  <div class="row"><button id="rwatch" hidden>Show me on the map</button><button id="rstop" hidden>Stop this ride</button></div>
@@ -221,6 +231,13 @@ input[type=text]{font:400 16px/1.2 Overpass,system-ui,sans-serif;color:var(--ink
 <div id="map"><div id="gl" tabindex="0" role="application" aria-label="Map of six cities. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."></div><canvas id="top"></canvas><div class="ctl" id="chips" role="group" aria-label="Which vehicles the map shows"></div><div id="hint" hidden><span></span></div><div id="rate" hidden><span></span></div>
 <div class="pop" id="card" hidden><h2 id="ct"></h2><dl><div><dt>Speed</dt><dd id="cs"></dd></div><div><dt>Heading to</dt><dd id="cd"></dd></div></dl><button id="cclose">Stop following</button></div>
 <div class="pop" id="layers" hidden></div>
+<div class="pop" id="contbox" hidden><b id="conttext"></b><button class="go" id="cont">Continue journey</button></div>
+<div class="pop" id="foot" hidden><b id="foothead"></b><p id="footsub"></p><div class="steps" id="footsteps"></div><div class="row"><button id="footskip">Skip ahead</button><button id="footpass">Let this one go</button><button id="footoff">Get off at the next stop</button><button id="footme">Show me</button></div></div>
+<div id="hud" hidden>
+ <div class="hudtop"><div class="speed"><b id="hv">0</b><small>km/h</small></div><div class="lim" id="hl" aria-label="Speed limit"></div><div class="guide"><b id="hg"></b><span id="hm" aria-live="polite"></span></div></div>
+ <div class="hudkeys"><button data-d="tl" aria-pressed="false" aria-label="Turn left at the next junction"><svg viewBox="0 0 24 24"><path d="M18 20v-7a4 4 0 0 0-4-4H5m5-5L5 9l5 5"/></svg><i>Q</i></button><button data-d="ll" aria-label="One lane to the left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><i>A</i></button><button data-d="brake" class="pedal">Brake<i>S</i></button><button data-d="go" class="pedal">Go<i>W</i></button><button data-d="lr" aria-label="One lane to the right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><i>D</i></button><button data-d="tr" aria-pressed="false" aria-label="Turn right at the next junction"><svg viewBox="0 0 24 24"><path d="M6 20v-7a4 4 0 0 1 4-4h9m-5-5l5 5-5 5"/></svg><i>E</i></button></div>
+ <div class="hudrow"><button id="hu">Turn around<i>U</i></button><button id="hsafe" aria-pressed="true">Safety help</button><button id="hoff">Let the car drive</button></div>
+</div>
 <div id="wide" hidden><div class="wbar"><h2>City dashboard</h2><button id="wclose">Close</button></div><div id="widebody"></div></div>
 <div class="ctl" id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fit">All</button><button id="fol" aria-pressed="false">Car</button></div>
 <div class="ctl" id="time"><button id="pause" aria-pressed="false">Pause</button><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="20">20×</button></div>
@@ -1685,7 +1702,7 @@ class Sim{
  addStop(c,node,opt={}){const old=c.stops.slice();c.stops=[node,...c.stops];if(opt.charge)c.charge=true;c.hold=false;if(this.reroute(c))return true;c.stops=old;if(opt.charge)c.charge=false;return false}
  battery(c){ // checked once a second
   if(c.dead||c.parked)return;const need=this.left(c)*1.1+1000,have=c.bat*this.cfg.range*1000;
-  if(this.cfg.autoCharge&&!c.charge&&have<need&&c.bat<.5&&this.t>(c.tryAt||0)&&!c.human){c.need2=need/(this.cfg.range*1000)+.08;c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
+  if(this.cfg.autoCharge&&!c.charge&&have<need&&c.bat<.5&&this.t>(c.tryAt||0)&&!c.human&&!c.man){c.need2=need/(this.cfg.range*1000)+.08;c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
    if(s&&this.addStop(c,s.node,{charge:true})&&c.mine)this.log('Battery will not last the trip. Added a stop at '+s.name+(this.busy(s)>s.bays?', which has a queue.':', which has a free bay.'),'route')}
   if(c.bat<=0){c.dead=true;this.st.flat++;if(c.mine)this.log('Battery is flat. Your car stopped and warned every car behind it.','bad')}}
  crash(a,b,where){this.st.crash++;const mine=a.mine||b.mine;for(const c of[a,b]){if(c.dead)continue;c.dead=true;c.v=0;c.hit=true;c.towAt=c.mine?0:this.t+120}
@@ -1718,7 +1735,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   return null}
  otherHalf(c,b){const E=this.W.edges;let d=-c.s,l=c.lane;for(let j=c.i;j<c.r.length&&d<SIGHT;j++){const f=E[c.r[j]];if(!this.active.has(f.id))return null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(o===c||o===b||j===c.i&&o.s<=c.s||o.half===b.half)continue;return this.knows(c,o,d+o.s)?{gap:d+o.s-o.k.len,v:o.v}:null}if(j===c.i&&this.atStop(c))return null;d+=f.L}return null}
  knows(c,o,d){const p=c.eff||this.cfg;if(o.haz)return d<Math.max(SIGHT,c.human?0:p.hear);if((c.human||p.cameras)&&d<SIGHT)return true;return this.link(c,o)}
- atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
+ atStop(c){return!c.man&&c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
  idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:c.T,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
  crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o){const E=this.W.edges,a=E[p.i],b=E[q.i];return p.ol===q.ol||a.dx*b.dx+a.dy*b.dy<.7} // side by side into their own lanes: no conflict
  
@@ -1739,6 +1756,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    const hit=h.shut&&c.r.some((k,i)=>i>=c.i&&this.blocks(h,this.W.edges[k])&&!(i===c.i&&(k===h.e?c.s>h.s:c.s>this.W.edges[k].L-h.s)));
    const src=tw&&h.told&&!close?'The '+tw.name+' tower says':'Cars nearby say';
    if(hit)c.need=src;else if(c.mine)this.log(src+(h.shut?' a road is shut on ':' a lane is blocked on ')+(this.W.edges[h.e].name||'a city street')+(c.r.slice(c.i).includes(h.e)?', on your route. Your car will move over.':'. It is not on your route.'),'net')}
+  if(c.man)c.need=null;
   if(c.need){const e=this.W.edges[c.e],onIt=this.haz.find(h=>c.know.has(h.id)&&this.blocks(h,e)&&(h.e===c.e?h.s:e.L-h.s)>c.s);
    if(onIt)c.uturn=true;else if(c.uturn&&!this.haz.some(h=>c.know.has(h.id)&&this.blocks(h,e))){c.uturn=false;c.need=null}
    else if(this.reroute(c,c.need+' a road on your route is shut. Your car picked another way.')){c.need=null;c.hold=false}
@@ -1788,7 +1806,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    // radio in doubt: come to the junction slowly enough to look first
    if(jn.check&&!W.nodes[e.b].kind&&jn.junction!=='signals'&&!(jn.fallback&&W.nodes[e.b].sig)&&(jn.fallback?this.poor(c)&&!c.human:c.doubt>this.t)&&nx&&!stop&&W.nodes[e.b].deg>2){const sb=W.nodes[e.b].sb,lim=Math.sqrt(9+2*2.2*Math.max(0,end-sb-3));if(end>sb-1&&c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
    if(c.uturn||c.hold||c.dead)a=Math.min(a,-2.5);if(c.ease&&c.v>3)a=Math.min(a,-3);
-   c.acc=Math.max(cf.aeb?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
+   if(c.pd!==undefined)a=Math.min(a,this.idm(c,v0,Math.max(.3,c.pd+(c.half>=0?1.5:3)),0)); // people crossing ahead
+   if(c.man&&this.drive&&!c.dead)a=this.drive(c,a,L); // a person is driving this one
+   c.acc=Math.max(cf.aeb||c.man?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
    c.still=c.v<.3?c.still+dt:0;
    if(c.uturn&&c.v<1&&e.rev>=0&&this.active.has(e.rev)){const r=E[e.rev],s=e.L-c.s+c.k.len;if(s<r.L-1&&r.q[r.lanes-1].every(o=>o.s-o.k.len>s+4||o.s<s-c.k.len-6-o.v*o.v/4-o.v||!this.knows(c,o,Math.abs(o.s-s)))){
      const old=[c.e,c.s,c.lane,c.r,c.i];c.e=r.id;c.s=s;c.lane=c.lat=r.lanes-1;c.r=[r.id];c.i=0;c.uturn=false;r.q[c.lane].push(c);r.q[c.lane].sort((a,b)=>a.s-b.s);
@@ -1824,7 +1844,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  // Gaps. Each car announces the gap it wants for one second before moving; everyone applies the same tie-break: closest to the gap, then lower ID.
  lanes(dt){const E=this.W.edges,want=[];
   for(const c of this.cars){const e=E[c.e];const was=c.ann;c.ann=null;if(e.lanes<2||c.uturn)continue;
-   if(c.parked||c.dead)continue;const v0=this.want(c,e),L=this.lead(c,c.lane),must=L&&L.o.haz&&!L.o.haz.shut&&L.gap<HEAR;
+   if(c.parked||c.dead||c.man)continue;const v0=this.want(c,e),L=this.lead(c,c.lane),must=L&&L.o.haz&&!L.o.haz.shut&&L.gap<HEAR;
    if(c.cool>0&&!must)continue;const end=e.L-c.s;if(this.W.nodes[e.b].claims.has(c)&&!must)continue;if((end<30||c.s<c.k.len+25)&&!must)continue;
    if(must&&c.s<c.k.len+40&&this.W.nodes[e.a].inn.some(k=>this.active.has(k)&&E[k].q.some(q=>q.some(o=>!o.haz&&o.v>2&&E[k].L-o.s<60))))continue;
    // before a turn, get into the lane for it: left turns from the kerb (lane 0), right turns from the other side
@@ -4981,12 +5001,12 @@ const Transit = (() => {
         off = Math.min(b.load, Math.round(b.load * st.weight / down));
       } else if (si === 0) off = 0;
       b.load -= off;
-      const rider = J && J.riding === b && J.leg.to === st ? 1 : 0;
+      const rider = J && J.riding === b && (J.leg.to === st || J.off) ? 1 : 0;
       if (rider) alight(st);
       let on = 0;
       if (!lastStop) {
         const mine = J && J.state === 'waiting' && J.leg.from.line === st.line && J.leg.from.dir === st.dir && J.leg.from.seq === st.seq ? 1 : 0;
-        if (mine) { if (b.load < CAP) board(b); else event('full', 'The bus is full, so you wait for the next one'); }
+        if (mine && !passBy(b)) { if (b.load < CAP) board(b); else event('full', 'The bus is full, so you wait for the next one'); }
         on = Math.min(st.wait, CAP - b.load - (J && J.riding === b ? 1 : 0));
         on = Math.max(0, on);
         st.wait -= on; b.load += on;
@@ -5102,9 +5122,9 @@ const Transit = (() => {
           arrivals(st, T);
           let down = 0; for (let j = si; j < d.stops.length; j++) down += d.stops[j].weight;
           tr.load -= last ? tr.load : si ? Math.min(tr.load, Math.round(tr.load * st.weight / down)) : 0;
-          if (J && J.riding === tr && J.leg.to === st) alight(st);
+          if (J && J.riding === tr && (J.leg.to === st || J.off)) alight(st);
           if (!last) {
-            if (J && J.state === 'waiting' && J.leg.from === st) board(tr);
+            if (J && J.state === 'waiting' && J.leg.from === st && !passBy(tr)) board(tr);
             const on = Math.max(0, Math.min(st.wait, 900 - tr.load));
             st.wait -= on; tr.load += on; M.boarded += on; M.left += st.wait;
           }
@@ -5414,6 +5434,20 @@ const Transit = (() => {
       return choices.sort((a, b) => a.eta - b.eta).slice(0, 3);
     }
 
+    // walking follows the streets: the way over the road network, on foot in either direction
+    function nearNode(x, y) { let n = 0, bd = Infinity; for (let k = 0; k < N; k++) { const d = (NX[k] - x) ** 2 + (NY[k] - y) ** 2; if (d < bd && W.outStart[k + 1] > W.outStart[k]) { bd = d; n = k; } } return n; }
+    function footpath(a, b) {
+      const n = nearNode(a.x, a.y), k = nearNode(b.x, b.y), pts = [a];
+      const r = n === k ? [] : path(n, k, e => W.etier[e] > 2 ? W.eL[e] * 6 : W.eL[e], -1);
+      if (r && r.length) { let L = 0; for (const e of r) L += W.eL[e]; if (L < dist(a.x, a.y, b.x, b.y) * 2.2 + 150) { pts.push(nodeXY(n)); for (const e of r) pts.push(nodeXY(W.eb[e])); } }
+      pts.push(b);
+      // no doubling back at the ends
+      if (pts.length > 3 && dist(pts[0].x, pts[0].y, pts[2].x, pts[2].y) < dist(pts[1].x, pts[1].y, pts[2].x, pts[2].y)) pts.splice(1, 1);
+      const m = pts.length; if (m > 3 && dist(pts[m - 1].x, pts[m - 1].y, pts[m - 3].x, pts[m - 3].y) < dist(pts[m - 2].x, pts[m - 2].y, pts[m - 3].x, pts[m - 3].y)) pts.splice(m - 2, 1);
+      let len = 0; const at = [0]; for (let i = 1; i < pts.length; i++) at.push(len += dist(pts[i].x, pts[i].y, pts[i - 1].x, pts[i - 1].y));
+      return { pts, at, len };
+    }
+    function along(l, u) { const s = u * l.len; let i = 1; while (i < l.at.length - 1 && l.at[i] < s) i++; const a = l.pts[i - 1], b = l.pts[i], f = Math.max(0, Math.min(1, (s - l.at[i - 1]) / Math.max(.01, l.at[i] - l.at[i - 1]))); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, dx: b.x - a.x, dy: b.y - a.y }; }
     let J = null;
     function event(type, text) {
       if (!J) return;
@@ -5425,7 +5459,7 @@ const Transit = (() => {
       J.i = i; J.leg = g; J.since = meso.tick; J.riding = null;
       if (!g) { J.state = 'arrived'; event('arrived', 'You have arrived'); return; }
       if (g.mode === 'walk') {
-        J.state = 'walking'; J.until = meso.tick + g.time; J.a = J.pos; J.b = g.to ? { x: g.to.x, y: g.to.y } : nodeXY(g.toNode);
+        J.state = 'walking'; J.until = meso.tick + g.time; J.line = footpath(J.pos, g.to ? { x: g.to.x, y: g.to.y } : nodeXY(g.toNode));
         event('walk', 'Walk to ' + (g.to ? g.to.name : 'your destination') + ', about ' + Math.max(1, Math.round(g.time / 60)) + ' min');
       } else {
         J.state = 'waiting'; J.pos = { x: g.from.x, y: g.from.y };
@@ -5433,6 +5467,8 @@ const Transit = (() => {
         event('wait', 'Wait at ' + g.from.name + ' for ' + g.number + ', due in about ' + Math.round(J.planned / 60) + ' min');
       }
     }
+    // the person chose to let the next one go
+    function passBy(v) { if (!J.pass) return false; J.pass = false; J.since = meso.tick; J.missed = 0; J.planned = departures(J.leg.from, 2)[1] || 600; event('pass', 'You let this ' + (v.m === undefined ? 'train' : 'bus') + ' go. Next one in about ' + Math.max(1, Math.round(J.planned / 60)) + ' min'); return true; }
     function board(v) {
       J.state = 'riding'; J.riding = v;
       event('board', 'Boarded ' + J.leg.number + ' (' + v.plate + ') at ' + J.leg.from.name);
@@ -5440,6 +5476,8 @@ const Transit = (() => {
     function alight(st) {
       J.riding = null; J.pos = { x: st.x, y: st.y };
       event('alight', 'Got off at ' + st.name);
+      const early = J.off && J.leg.to !== st; J.off = false;
+      if (early) return replan();
       startLeg(J.i + 1);
     }
     function replan() {
@@ -5452,7 +5490,7 @@ const Transit = (() => {
     function journeyTick(now) {
       if (J.state === 'walking') {
         const u = Math.min(1, (now - J.since) / Math.max(1, J.until - J.since));
-        J.pos = { x: J.a.x + (J.b.x - J.a.x) * u, y: J.a.y + (J.b.y - J.a.y) * u };
+        J.pos = along(J.line, u);
         if (now >= J.until) startLeg(J.i + 1);
       } else if (J.state === 'waiting') {
         if (!J.missed && now - J.since > J.planned + 180) { J.missed = J.i + 1; event('missed', 'The planned ' + J.leg.number + ' has not come. Next one in about ' + Math.round(departures(J.leg.from, 1)[0] / 60) + ' min'); }
@@ -5466,6 +5504,12 @@ const Transit = (() => {
         get state() { return me.state; }, get events() { return me.events; }, get position() { return me.pos; },
         get leg() { return me.leg; }, get vehicle() { return me.riding; },
         ref: () => me.riding && me.riding.m !== undefined ? refOf(me.riding) : null,
+        get choice() { return me.choice; }, get index() { return me.i; }, get line() { return me.state === 'walking' ? me.line : null; },
+        get due() { return me.state === 'waiting' ? departures(me.leg.from, 1)[0] : me.state === 'walking' ? me.until - meso.tick : null; }, // seconds
+        get passing() { return !!me.pass; }, get leaving() { return !!me.off; },
+        letGo: on => { if (me.state === 'waiting') me.pass = on !== false; }, getOff: on => { if (me.state === 'riding') me.off = on !== false; },
+        nextStop: () => { const v = me.riding; if (!v) return null; const d = v.m === undefined ? v.line.dirs[v.d] : trip(v); return d.stops[Math.min(v.si, d.stops.length - 1)]; },
+        stopsLeft: () => { const v = me.riding; return v ? Math.max(0, me.leg.to.seq - v.si + 1) : 0; },
         cancel: () => { if (J === me) J = null; me.state = 'cancelled'; } };
       T.journey = api;
       startLeg(0);
@@ -5473,7 +5517,7 @@ const Transit = (() => {
     }
 
     const T = {
-      lines, stops, buses, trains, journey: null, onEvent: null, control: ctl,
+      lines, stops, buses, trains, footpath, journey: null, onEvent: null, control: ctl,
       setControl(c) { Object.assign(ctl, c); },
       geometry: l => l.mode === 'metro' ? [l.pts.map(p => [p.x, p.y])] : l.dirs.map(d => [[NX[W.ea[d.route[0]]], NY[W.ea[d.route[0]]]], ...d.route.map(e => [NX[W.eb[e]], NY[W.eb[e]]])]),
       refOf, busOf: find, plate, position, trainPosition, held, departures, stats, resetStats, retime, plan, startJourney, driveTime,
@@ -8051,6 +8095,268 @@ if(typeof module!=='undefined')module.exports=Infra;
 if(typeof window!=='undefined')window.Infra=Infra;else if(typeof self!=='undefined')self.Infra=Infra;
 })();
 </script>
+<script>// People on foot who cross the road.  const P = Peds.attach(H)   after Streetlife.attach(H)
+// They turn up at random on city streets where vehicles are simulated in detail. With a zebra within 70 m they walk to it; with none they
+// cross where they are. They look, wait for a gap or for vehicles to stop, and cross in small groups.
+// Vehicles see them with cameras (about 90 m, not through a vehicle standing in the way). A vehicle that sees them tells everyone in its
+// bubble, so the ones behind, and beside it, know before they can see anything.
+// P.level 0 none, 1 a few, 2 many, 3 crowds;  P.tell false: vehicles keep it to themselves;  P.each(f) f(x,y,h,state,dx,dy,id);  P.stats
+// P.waitingFor(c) -> {people, told, d} while vehicle c is holding back for people
+const Peds = (() => {
+  const SIGHT = 90, WALK = 1.3, STEP = 1.2, RATE = [0, 1.2, 3.5, 9]; // groups per km of street and minute
+  function attach(H, opt = {}) {
+    const W = H.W, V = H.V, E = V.edges, N = V.nodes, sim = H.sim, Z = W.zebra;
+    let seed = (opt.seed || 7) >>> 0; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const hash = (a, b) => { let h = Math.imul(a + 17, 73856093) ^ Math.imul(b + 5, 19349663); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+    const P = { level: opt.level ?? 1, tell: true, groups: [], onEvent: null, stats: null };
+    P.reset = () => { P.stats = { crossed: 0, waited: 0, yields: 0, told: 0, hits: 0, sudden: 0, from: sim.t }; }; P.reset();
+    const at = new Map(), rest = new Map(); let nid = 1, streets = [], streetsAt = -9, km = 0, clock = -1;
+    const canon = k => E[k].rev >= 0 && E[k].rev < k ? E[k].rev : k;
+    const busyPlace = new Map(); for (const p of V.places) if (/market|station|school|college|mall|hospital/.test(p.kind)) for (const k of N[p.node].out) busyPlace.set(canon(k), 3);
+    // half widths of the road either side of the middle line, seen along road e
+    const wide = e => e.rev < 0 ? [e.lanes * 1.75, e.lanes * 1.75] : [e.lanes * 3.5, E[e.rev].lanes * 3.5];
+    const laneQ = (c, e, g) => { const l = e.rev < 0 ? ((e.lanes - 1) / 2 - c.lat) * 3.5 : (e.lanes - 1 - c.lat + .5) * 3.5 + (c.half >= 0 ? c.half * 1.7 - .85 : 0); return c.e === g.e || e.id === g.e ? l : -l; };
+    const place = (k, g) => k === g.e ? g.s : E[k].L - g.s;
+
+    function findStreets() {
+      streetsAt = sim.t; streets = []; km = 0;
+      for (const k of sim.active) { const e = E[k]; if (canon(k) !== k || W.etier[k] > 2 || e.z0 || e.z1 || W.ecity[k] < 0 || e.L < 45 || e.ring || e.bay) continue; if (e.lanes + (e.rev >= 0 ? E[e.rev].lanes : 0) > 6) continue; const w = e.L / 1000 * (busyPlace.get(k) || 1); km += w; streets.push([k, w]); }
+    }
+    function appear() {
+      let k = -1; const me = sim.me || null;
+      if (me && rnd() < .45) { const near = me.r.slice(me.i, me.i + 9).map(canon).filter(x => streets.some(q => q[0] === x)); if (near.length) k = near[rnd() * near.length | 0]; }
+      if (k < 0) { let u = rnd() * km; for (const [x, w] of streets) if ((u -= w) <= 0) { k = x; break; } }
+      if (k < 0) return;
+      const e = E[k], a = N[e.a].sb + 5, b = e.L - N[e.b].sb - 5; if (b - a < 12) return;
+      const s0 = a + rnd() * (b - a); let s = s0, zi = -1, best = 70;
+      if (Z) for (let q = Z.start[k]; q < Z.start[k + 1]; q++) { const m = (Z.s0[q] + Z.s1[q]) / 2, d = Math.abs(m - s0); if (d < best) { best = d; s = m; zi = q; } }
+      const key = k + ':' + (zi >= 0 ? zi : 'x' + Math.round(s / 25)); if ((rest.get(key) || 0) > sim.t || P.groups.some(g => g.key === key)) return;
+      const [f, r] = wide(e), dir = rnd() < .5 ? 1 : -1, n = 1 + (rnd() * 3.4 | 0), depth = zi >= 0 ? (Z.s1[zi] - Z.s0[zi]) / 2 : 1;
+      const near = zi >= 0 && !Z.mid[zi] ? (s < e.L / 2 ? e.a : e.b) : -1;
+      const g = { id: nid++, key, e: k, s, f, r, dir, zebra: zi >= 0, node: near, depth, state: 'come', wait: 0, people: [], seers: [], toldTo: new Set(), t: sim.t };
+      const start = s + Math.max(-22, Math.min(22, s0 - s)) + (zi < 0 ? (rnd() < .5 ? -9 : 9) : 0);
+      for (let i = 0; i < n; i++) g.people.push({ q: dir > 0 ? -(r + 1.1 + rnd() * .7) : f + 1.1 + rnd() * .7, s: start + (i - n / 2) * .8, to: s + (n > 1 ? (i / (n - 1) - .5) * Math.min(2.4, depth * 1.6) : 0), v: WALK * (.85 + rnd() * .35), lag: i * .35, done: false, id: nid * 8 + i });
+      P.groups.push(g);
+    }
+    const roads = g => { const e = E[g.e]; return e.rev >= 0 ? [g.e, e.rev] : [g.e]; };
+    // vehicles that matter to a group: on the road itself, or about to turn into it.  f(c, metres from its front to the crossing, its lateral place)
+    function near(g, f) {
+      for (const k of roads(g)) { const e = E[k], S = place(k, g); if (!sim.active.has(k)) continue;
+        for (const c of sim.cars) { if (c.parked || c.dead) continue; if (c.e === k) f(c, S - c.s, laneQ(c, e, g), k); else if (S < 70 && c.r[c.i + 1] === k) f(c, S + E[c.e].L - c.s, (k === g.e ? 1 : -1) * (e.rev < 0 ? 0 : (e.lanes - 1 - Math.min(c.lane, e.lanes - 1) + .5) * 3.5), k); } }
+    }
+    // is the road clear enough to set off?
+    function clear(g) {
+      let ok = true; const from = g.people[0].q, hurry = g.wait > 40 ? .6 : 1;
+      near(g, (c, d, q) => {
+        if (!ok || d < -c.k.len - 1 || d > 110) return;
+        const reachIt = Math.abs(q - from) / WALK + 1.8 / WALK + .6, gone = Math.max(0, (Math.abs(q - from) - 2) / WALK), v = Math.max(c.v, .1);
+        if (d < 1.5) { if (c.v < 1 && d < -.5) { ok = false; return; } if ((d + c.k.len + 1) / Math.max(c.v, .5) > gone) ok = false; return; } // standing on it, or just going through
+        if (c.pg === g && (c.v < 1.2 || c.v * c.v / 5 < d - g.depth - 1)) return; // it is stopping for us
+        if (c.v < .3 && c.halt) return;
+        if (d / v > reachIt * hurry + 1) return; ok = false; });
+      if (ok && g.node >= 0) { const n = N[g.node], mine = roads(g); for (const [c, q] of n.claims) if (mine.includes(q.i) || mine.includes(q.o)) { ok = false; break; } }
+      return ok;
+    }
+    // can this vehicle see anyone of the group, or does something standing beside it hide them?
+    function sees(c, g, d, q, k) {
+      if (!(c.human || (c.eff || sim.cfg).cameras) || d > SIGHT) return false;
+      if (d < 7) return true;
+      const S = place(k, g);
+      for (const lane of E[k].q || []) for (const o of lane || []) { if (o === c || o.haz || !o.kind || o.k.len < 3.4 || o.e !== k || o.s > S + 1 || S - o.s > 7 || S - o.s > d) continue; const oq = laneQ(o, E[k], g); if (Math.abs(oq - q) < 1.7) return false; // behind another vehicle: it stops first anyway
+        if (g.people.every(p => p.done || (oq - q) * (p.q - oq) > -1.4 * Math.abs(oq - q))) return false; }
+      return true;
+    }
+    const w0 = sim.want, j0 = sim.junctions, s0 = sim.step;
+    function check(c, g, d, k) { // distance to stop within, or null
+      if (d < -.2 || d > 320) return null; const e = E[k], q = c.e === k ? laneQ(c, e, g) : (k === g.e ? 1 : -1) * (e.rev < 0 ? 0 : (e.lanes - 1 - Math.min(c.lane, e.lanes - 1) + .5) * 3.5);
+      const seen = sees(c, g, d, q, k); let told = false;
+      if (!seen) { if (c.human || !P.tell || !g.seers.some(o => o !== c && !o.human && sim.link(c, o))) return null; told = true; }
+      const stop = d - g.depth - .9; let must = false;
+      if (g.state === 'cross') { for (const p of g.people) { if (p.done) continue; const rem = (q - p.q) * g.dir; if (rem < -(c.k.w / 2 + .9)) continue; const mineClear = (d + c.k.len + 1.5) / Math.max(c.v, 2); if (rem > c.k.w / 2 + 1 && (rem - c.k.w / 2 - 1) / WALK > mineClear + 1 && c.v > 3) continue; must = true; break; } }
+      else if (g.state === 'wait' && g.node < 0) must = c.v * c.v / 6 < stop && (!c.human || hash(c.id, g.id) < (g.zebra ? .4 : .12)) && !(c.pg !== g && g.wait < .4);
+      if (!must) return null;
+      if (told && !g.toldTo.has(c)) { g.toldTo.add(c); P.stats.told++; if (c.mine || c === P.watch) P.onEvent?.('A vehicle ahead says people are crossing in ' + Math.round(d) + ' m. Slowing before they can be seen.', c); }
+      return { stop, told, seen, d };
+    }
+    sim.want = function (c, e) {
+      const v = w0.call(this, c, e); c.pd = undefined; const was = c.pg; c.pg = null; c.pt0 = false;
+      if (!at.size) return v;
+      const look = (k, base) => { for (const g of at.get(canon(k)) || []) { const S = place(k, g); const h = check(c, g, base + S - (base ? 0 : c.s), k); if (h && (c.pd === undefined || h.stop < c.pd)) { c.pd = h.stop; c.pg = g; c.pt0 = h.told; c.pdist = h.d; if (h.seen && !g.seers.includes(c)) g.seers.push(c); } } };
+      look(c.e, 0); const nx = c.r[c.i + 1], left = e.L - c.s; if (nx !== undefined && left < 90 && !this.atStop(c)) look(nx, left);
+      if (c.pg && c.pg !== was) { P.stats.yields++; if (c.pd < c.v * c.v / 8) P.stats.sudden++; if (c.mine) P.onEvent?.('People are crossing. Your car gives way' + (P.tell ? ' and tells the cars around it.' : '.'), c); }
+      return v;
+    };
+    // at a junction, people who have waited get a phase of their own: nobody books across their zebra
+    if (j0) sim.junctions = function (dt) {
+      j0.call(this, dt);
+      for (const g of P.groups) { if (g.node < 0 || !(g.state === 'cross' || g.state === 'wait' && g.wait > 4)) continue;
+        const n = N[g.node], arm = roads(g);
+        for (const [c, q] of [...n.claims]) { if (c.man || c.e !== q.i || !(arm.includes(q.i) || arm.includes(q.o))) continue; const d = E[c.e].L - c.s; if (d - n.sb <= c.v * c.v / 7) continue; n.claims.delete(c); c.cl.delete(n); c.halt = true; c.byWhy = 'people'; c.wait = Math.max(0, c.wait - .1); } } };
+    function hit(g, p, c) {
+      p.done = true; P.stats.hits++; c.dead = true; c.hit = true; c.v = 0; c.towAt = c.mine ? 0 : sim.t + 90;
+      const t = c.mine ? 'You hit a person who was crossing. The car has stopped.' : 'A vehicle hit a person who was crossing.'; sim.log?.(t, c.mine ? 'bad' : 'net'); P.onHit?.(c, g);
+    }
+    function walk(dt) {
+      for (let i = P.groups.length - 1; i >= 0; i--) {
+        const g = P.groups[i];
+        if (!sim.active.has(g.e) || sim.t - g.t > 240) { drop(g, i); continue; }
+        if (g.state === 'come') { let there = true; for (const p of g.people) { const d = p.to - p.s; if (Math.abs(d) > .1) { p.s += Math.sign(d) * Math.min(Math.abs(d), p.v * dt); there = false; } } if (there) { g.state = 'wait'; g.next = 0; } }
+        else if (g.state === 'wait') { g.wait += dt; if (g.wait > .6 && sim.t >= g.next) { g.next = sim.t + .4; if (clear(g)) { g.state = 'cross'; g.t0 = sim.t; P.stats.waited += g.wait; } } }
+        else if (g.state === 'cross') { let all = true;
+          for (const p of g.people) { if (p.done) continue; if (sim.t - g.t0 < p.lag) { all = false; continue; }
+            const old = p.q; p.q += g.dir * p.v * STEP * dt; let stand = false;
+            near(g, (c, d, q) => { if (p.done || stand) return; const S = d, w = c.k.w / 2 + .3, inside = S < .35 && S > -c.k.len - .35; // S: from its front to the person
+              if (inside && Math.abs(p.q - q) < w) { if (c.v > 1.2 && S > -(c.v * dt + .45)) hit(g, p, c); else stand = Math.abs(old - q) >= w; }
+              else if (!inside && S > 0 && (q - p.q) * g.dir > w && (q - p.q) * g.dir < w + 2.2 && S / Math.max(c.v, .1) < 1.9 && c.v > 1.5 && !(c.pg === g && c.v * c.v / 7 < S - .5)) stand = true; }); // it is not going to stop: wait in the gap between lanes
+            if (stand) p.q = old;
+            if (g.dir > 0 ? p.q > g.f + 1 : p.q < -(g.r + 1)) { p.done = true; P.stats.crossed++; } else all = false; }
+          if (all) { g.state = 'gone'; g.t1 = sim.t; unlist(g); rest.set(g.key, sim.t + 18 + rnd() * 15); } }
+        else { for (const p of g.people) p.s += p.v * dt * (p.id % 2 ? 1 : -1); if (sim.t - g.t1 > 7) P.groups.splice(i, 1); }
+      }
+    }
+    const list = g => { const l = at.get(g.e); if (l) { if (!l.includes(g)) l.push(g); } else at.set(g.e, [g]); }, unlist = g => { const l = at.get(g.e); if (!l) return; const i = l.indexOf(g); if (i >= 0) l.splice(i, 1); if (!l.length) at.delete(g.e); };
+    const drop = (g, i) => { unlist(g); P.groups.splice(i, 1); };
+    sim.step = function (dt) {
+      if (dt <= .2 + 1e-9 && (P.level || P.groups.length)) {
+        walk(dt); for (const g of P.groups) { if (g.state === 'wait' || g.state === 'cross') list(g); g.seers = g.seers.filter(c => c.pg === g && !c.dead); }
+        const s = Math.floor(sim.t); if (s !== clock) { clock = s; if (sim.t - streetsAt > 5) findStreets(); let want = RATE[P.level] * km / 60; if (P.groups.length < 40 + 40 * P.level) for (want += rnd(); want >= 1; want--) appear(); if (rest.size > 500) for (const [k, t] of rest) if (t < sim.t) rest.delete(k); }
+      }
+      return s0.call(this, dt);
+    };
+    P.each = f => { for (const g of P.groups) { const e = E[g.e], a = N[e.a]; for (const p of g.people) { if (p.done && g.state === 'cross' && (p.q < g.f && p.q > -g.r)) continue; const x = a.x + e.dx * p.s + e.dy * p.q, y = a.y + e.dy * p.s - e.dx * p.q; const m = g.state === 'cross' && !p.done; f(x, y, e.z0, g.state, m ? e.dy * g.dir : e.dx, m ? -e.dx * g.dir : e.dy, p.id); } } };
+    P.waitingFor = c => c && c.pg ? { people: c.pg.people.filter(p => !p.done).length, told: !!c.pt0, d: Math.max(0, c.pdist || 0), zebra: c.pg.zebra } : null;
+    P.clear = () => { P.groups.length = 0; at.clear(); for (const c of sim.cars) { c.pg = null; c.pd = undefined; } };
+    P.setLevel = n => { P.level = n; if (!n) P.clear(); P.reset(); };
+    return P;
+  }
+  return { attach };
+})();
+if (typeof module !== 'undefined') module.exports = Peds;
+</script>
+<script>// Driving your own vehicle by hand, held to the lanes.  const D = Drive.attach(H)
+// D.start() / D.stop()        take the wheel, or give it back to the car (it carries on to the destination)
+// D.press(name, down)         'go' | 'brake' while held
+// D.lane(-1|1)                one lane to the left or right (traffic keeps left: lane 0 is next to the kerb)
+// D.turn('left'|'right'|null) indicator for the next junction. Without one you go straight on, or follow the road.
+// D.safe                      true: the car still brakes for vehicles, people and junctions it has no booking for. false: everything is up to you.
+// D.status()                  what a driver wants to see
+const Drive = (() => {
+  const node = typeof require === 'function', KMH = 1 / 3.6;
+  const M = () => node ? require('./micro2.js') : { path };
+  function attach(H) {
+    const { path } = M();
+    const V = H.V, E = V.edges, N = V.nodes, sim = H.sim, W = H.W;
+    const D = { safe: true, blink: null, msg: '', onEvent: null, keys: { go: false, brake: false } };
+    let car = null, nav = [], navEdge = -1, lastE = -1;
+    const say = t => { D.msg = t; D.msgAt = sim.t; D.onEvent?.(t); };
+    const shut = e => sim.haz.some(h => h.shut && !h.car && sim.blocks(h, e));
+    const side = (e, f) => { const x = e.dx * f.dy - e.dy * f.dx, d = e.dx * f.dx + e.dy * f.dy; return d < -.7 && Math.abs(x) < .5 ? 'back' : x > .5 ? 'right' : x < -.5 ? 'left' : 'straight'; };
+    // the ways out of the junction ahead
+    function options(c) {
+      const e = E[c.e], out = {};
+      for (const k of N[e.b].out) { if (k === e.rev) continue; const f = E[k], s = side(e, f), d = e.dx * f.dx + e.dy * f.dy; if (out[s] === undefined || d > e.dx * E[out[s]].dx + e.dy * E[out[s]].dy) out[s] = k; }
+      if (out.back !== undefined && out.right === undefined) out.right = out.back;
+      return out;
+    }
+    const laneFor = (e, dir) => dir === 'left' ? 0 : dir === 'right' ? e.lanes - 1 : -1;
+    function choose(c) {
+      const e = E[c.e], o = options(c), all = N[e.b].out.filter(k => k !== e.rev);
+      if (!all.length) return e.rev;
+      if (all.length === 1) return all[0];
+      if (D.blink && o[D.blink] !== undefined) return o[D.blink];
+      if (o.straight !== undefined) return o.straight;
+      return all.includes(nav[0]) ? nav[0] : o.left ?? o.right ?? all[0];
+    }
+    function guide(c) { // the way the map would take from the next junction
+      const e = E[c.e]; navEdge = c.e;
+      const to = c.stops[0]; nav = to === undefined || e.b === to ? [] : path(V, e.b, to, { vmax: c.k.vmax * KMH, ban: e.rev, bad: shut, pen: sim.live ? x => sim.live(x) : undefined }) || path(V, e.b, to, { vmax: c.k.vmax * KMH }) || [];
+    }
+    function follow(c, k) { // put the chosen road in the car's own plan, with guidance after it
+      if (k === undefined || k < 0) return;
+      if (c.r[c.i + 1] === k) return;
+      const f = E[k], rest = k === nav[0] ? nav.slice(1) : path(V, f.b, c.stops[0], { vmax: c.k.vmax * KMH, ban: f.rev, bad: shut }) || [];
+      const n = N[E[c.e].b]; if (n.claims.has(c)) { n.claims.delete(c); c.cl.delete(n); }
+      c.r = [c.e, k, ...rest]; c.i = 0; H.follow(1800);
+    }
+    function steer(c) {
+      const e = E[c.e], n = N[e.b], d = e.L - c.s;
+      if (c.e !== lastE) { if (lastE >= 0 && D.blink && D.blinkAt === lastE) { D.blink = null; } lastE = c.e; if (D.blink) D.blinkAt = c.e; }
+      if (navEdge !== c.e) guide(c);
+      if (d > n.sb + .5 || c.r[c.i + 1] === undefined) follow(c, choose(c));
+      if (c.stops[0] === e.b && d < 45 && c.v < 1.2) { say('You are there. The car parks itself.'); D.stop(true); }
+      else if (c.stops[0] === e.b && d < 6 && !c.passed) { c.passed = true; say('You drove past your stop. The map finds a way back.'); }
+      else if (c.stops[0] !== e.b) c.passed = false;
+    }
+    // the person's foot, inside what the road allows
+    sim.drive = function (c, auto, L) {
+      const e = E[c.e], end = e.L - c.s, top = c.k.vmax * KMH;
+      let a = D.keys.brake ? (c.v > .05 ? -6.5 : 0) : D.keys.go ? c.k.a * 1.5 * (1 - (c.v / top) ** 4) : c.v > .1 ? -.5 : 0;
+      if (c.uturn || c.hold) return Math.min(a, -2.5);
+      const nx = E[c.r[c.i + 1]];
+      if (nx) { const dot = e.dx * nx.dx + e.dy * nx.dy, vt = dot > .9 ? nx.v * 1.4 : dot > .5 ? 10 : dot > -.5 ? 7 : 3.5, lim = Math.sqrt(vt * vt + 2 * 3 * Math.max(0, end - 2)); if (c.v > lim) a = Math.min(a, -Math.min(6, (c.v - lim) * 3 + 1)); }
+      if (L && (L.o.haz || !L.o.kind)) a = Math.min(a, this.idm(c, top, L.gap, 0)); // a barrier is a barrier
+      if (D.safe && (D.keys.go || auto < 0)) a = Math.min(a, auto);
+      return a;
+    };
+    const want0 = sim.want;
+    sim.want = function (c, e) { return c.man ? c.k.vmax * KMH : want0.call(this, c, e); };
+    // Everyone else hears where you are going. If you can no longer stop, your way through the junction counts as taken, booked or not.
+    const junctions0 = sim.junctions;
+    sim.junctions = function (dt) {
+      const c = car; if (c && c.man && !c.parked && !c.dead) steer(c);
+      junctions0.call(this, dt);
+      if (!c || !c.man || c.parked || c.dead) return;
+      const e = E[c.e], n = N[e.b], nx = c.r[c.i + 1], d = e.L - c.s;
+      if (nx === undefined || n.deg < 3 || n.kind || n.claims.has(c) || c.v < .5 || d - n.sb > c.v * c.v / 9 + .5 || d < 0) return;
+      if (D.safe && c.halt && d > n.sb + .5) return;
+      const m = { i: c.e, o: nx, l: c.lane, ol: Math.min(c.lane, E[nx].lanes - 1) }, old = [...n.claims]; let near = 0;
+      n.claims.clear(); n.claims.set(c, m); c.cl.add(n);
+      for (const [k, q] of old) { n.claims.set(k, q); if (q.i !== m.i && this.crosses(n, m, q) && !this.meets(m, q)) { near++; this.risks.push({ a: c, b: k, t: this.t + 8, near: 1, n }); } }
+      if (near) { D.forced = (D.forced || 0) + 1; say(near > 1 ? near + ' cars had booked this junction. They are told to give way to you.' : 'Another car had booked this junction. It is told to give way to you.'); }
+    };
+    D.start = () => {
+      const c = sim.me; if (!c) return { ok: false, reason: 'Start a trip first.' }; if (c.dead) return { ok: false, reason: 'The vehicle cannot move.' }; if (c.parked) return { ok: false, reason: 'It is standing at a stop. Continue the journey first.' };
+      car = c; c.man = true; c.halt = false; c.hold = false; if (c.charge) c.charge = false; D.keys.go = D.keys.brake = false; D.blink = null; navEdge = lastE = -1; D.forced = 0; D.msg = ''; guide(c); return { ok: true };
+    };
+    D.stop = quiet => {
+      const c = car; car = null; if (!c) return; c.man = false; D.keys.go = D.keys.brake = false; D.blink = null;
+      if (sim.me === c && !c.dead && !(quiet && E[c.e].b === c.stops[0])) sim.reroute(c);
+      D.onStop?.();
+    };
+    D.press = (k, down) => { if (k in D.keys) D.keys[k] = !!down; };
+    D.turn = dir => { D.blink = D.blink === dir ? null : dir; if (car) D.blinkAt = car.e; return D.blink; };
+    D.lane = dir => {
+      const c = car; if (!c || c.parked || c.dead) return false;
+      const e = E[c.e], to = c.lane + dir, n = N[e.b];
+      if (to < 0 || to >= e.lanes) { say(dir < 0 ? 'You are in the left lane already.' : e.lanes < 2 ? 'This road has one lane.' : 'You are in the right lane already.'); return false; }
+      if (e.L - c.s < n.sb || c.s < 1) return false;
+      let ahead = 1e3, behind = 1e3, vb = 0;
+      for (const o of sim.cars) { if (o === c || o.e !== c.e || o.lane !== to || o.parked) continue; if (o.s >= c.s) ahead = Math.min(ahead, o.s - o.k.len - c.s); else { const g = c.s - c.k.len - o.s; if (g < behind) { behind = g; vb = o.v; } } }
+      const need = D.safe ? 1.5 + Math.max(0, vb - c.v) * 1.6 : .4;
+      if (ahead < (D.safe ? 1.5 : .4) || behind < need) { say('There is a vehicle beside you.'); return false; }
+      c.lane = to; if (n.claims.has(c)) { n.claims.delete(c); c.cl.delete(n); }
+      return true;
+    };
+    D.uturn = () => { const c = car; if (!c) return false; if (E[c.e].rev < 0) { say('This is a one-way road. You cannot turn around here.'); return false; } c.uturn = !c.uturn; say(c.uturn ? 'Turning around as soon as the other side is clear.' : 'Carrying on.'); return true; };
+    Object.defineProperty(D, 'active', { get: () => !!(car && car.man && sim.me === car) });
+    D.status = () => {
+      const c = car; if (!c || sim.me !== c) return null;
+      const e = E[c.e], n = N[e.b], d = Math.max(0, e.L - c.s - n.sb), o = options(c), nx = E[c.r[c.i + 1]];
+      // the next place where guidance differs from just driving on
+      let g = null, dist = d, at = e; const way = navEdge === c.e ? nav : [];
+      for (const k of way) { const f = E[k], m = N[at.b], many = m.out.filter(q => q !== at.rev).length > 1; const s = side(at, f); if (many && s !== 'straight') { g = { dir: s === 'back' ? 'right' : s, dist, name: f.name || '' }; break; } dist += f.L; if (dist > 4000) break; }
+      const q = n.claims.get(c); let clear = null;
+      if (n.deg > 2 && !n.kind && nx && d < 90) clear = !!q || ![...n.claims].some(([k, x]) => k !== c && x.i !== c.e && sim.crosses(n, { i: c.e, o: nx.id, l: c.lane, ol: Math.min(c.lane, nx.lanes - 1) }, x));
+      const dir = nx && n.out.length > 1 ? side(e, nx) : null, need = dir === 'left' || dir === 'right' ? laneFor(e, dir) : -1;
+      return { kmh: c.v * 3.6, limit: Math.round(e.v * 3.6), over: c.v * 3.6 > e.v * 3.6 + 4, name: e.name || '', lane: c.lane, lanes: e.lanes, options: o, junction: n.deg > 2 && n.out.filter(k => k !== e.rev).length > 1 ? d : null,
+        blink: D.blink, going: dir, clear, guide: g, wrongLane: need >= 0 && need !== c.lane && e.lanes > 1 && d < 160 ? (need > c.lane ? 'right' : 'left') : null, left: way.reduce((t, k) => t + E[k].L, e.L - c.s), uturn: !!c.uturn, dead: !!c.dead, safe: D.safe };
+    };
+    return D;
+  }
+  return { attach };
+})();
+if (typeof module !== 'undefined') module.exports = Drive;
+</script>
 <script>
 'use strict';
 /* Page script, in sections: helpers, start-up, names, state, event log, followed vehicle, routes and planner,
@@ -8082,7 +8388,7 @@ function buildWorld(){
    w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
    w.onmessage=e=>fin(e.data);w.onerror=e=>{e.preventDefault();back()};w.postMessage(0)}catch(e){back()}});
 }
-let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST;
+let W,meso,R,H,sim,V,PK,TX,T,K,Rec,L,ST,PE,DR;
 try{
  step('Laying out six cities and their highways',.04);await nextFrame();
  W=await buildWorld();
@@ -8095,7 +8401,7 @@ try{
  step('Getting junctions ready',.8);await nextFrame();
  H=new Hybrid(W,meso);sim=H.sim;V=H.V;sim.cfg.range=250;
  step('Starting buses, taxis, car parks and chargers',.85);await nextFrame();
- PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
+ PK=Parking.attach(H,{seed:1});TX=Taxi.attach(H,{seed:1});await nextFrame();T=Transit.attach(H,{seed:1});await nextFrame();K=Control.attach(H);Streetlife.attach(H);PE=Peds.attach(H,{level:1});DR=Drive.attach(H);Rec=Recorder.attach(H,{plate:r=>K.plate(r)});
  L=Layers.attach(H,{focus:()=>focus&&!focus.gone?{m:focus.m,c:focus.c}:null});ST=typeof Stats!=='undefined'?Stats.attach(H,{plate:r=>K.plate(r)}):null;
  step('Putting cars on the road',.88);await nextFrame();
  W.cities.forEach((c,i)=>meso.setTarget(i,Math.round(c.target*.12)));meso.fill();
@@ -8125,27 +8431,37 @@ const hint=t=>{$('hint').hidden=!t;$('hint').firstChild.textContent=t||''};
 
 /* ---------- routes: up to three, found a leg at a time so the page stays responsive ---------- */
 const badEdge=e=>sim.haz.some(x=>x.shut&&!x.car&&sim.blocks(x,e));
+// what makes a road less calm, in seconds it is worth going round: junctions, more so without lights, crossings, schools, fast roads, recent crashes
+let crashSpots=new Set();
+function risk(e){const n=V.nodes[e.b];return(n.deg>2?n.sig?9:14:0)+(W.zebra.start[e.id+1]-W.zebra.start[e.id])*5+(W.zoneLimit[e.id]?8:0)+(e.v>19?e.L*.012:0)+(crashSpots.has(e.id)?120:0)}
 async function findRoutes(refit){
+ crashSpots=new Set();for(const x of sim.haz)crashSpots.add(x.e);
  const tok=++routeToken,pts=stops.slice(),vmax=VEH[kind].vmax*KMH,used=new Map(),out=[];
  finding=true;routes=[];list();
  await nextFrame();
- for(let i=0;i<7&&out.length<3;i++){
+ // three questions, each answered with the traffic as it is now: which way is quickest, which is shortest, which is calmest
+ const slow=e=>1/Math.max(.12,meso.edgeSpeedRatio(e.id)),base=e=>e.L/Math.min(e.v,vmax)+(V.nodes[e.b].deg>2?2.5:0);
+ const kinds=[['Fastest now',slow],['Shortest',e=>e.L/base(e)/10],['Safest',e=>slow(e)+risk(e)/base(e)],['Another way',e=>slow(e)*(1+.45*(used.get(e.id)||0))]];
+ for(const[name,pen]of kinds){
+  if(name==='Another way'&&out.length>2)break;
   let r=[];
   for(let j=1;j<pts.length&&r;j++){if(pts[j]===pts[j-1])continue;
-   const p=path(V,pts[j-1],pts[j],{vmax,bad:badEdge,pen:e=>1+.45*(used.get(e.id)||0)});r=p?r.concat(p):null;
+   const p=path(V,pts[j-1],pts[j],{vmax,bad:badEdge,pen});r=p?r.concat(p):null;
    await nextFrame();if(tok!==routeToken)return}
   if(!r||!r.length)break;
   for(const k of r)for(const j of[k,V.edges[k].rev])used.set(j,(used.get(j)||0)+1);
-  const m=measure(V,r,vmax),S=new Set(r);
-  if(out.every(o=>{let s=0;for(const k of o.r)if(S.has(k))s+=V.edges[k].L;return s/Math.min(o.L,m.L)<.72})&&(!out.length||m.t<out[0].t*2)){
-   out.push(m);routes=out.slice().sort((a,b)=>a.t-b.t);sel=Math.min(sel,routes.length-1);list();if(refit&&out.length===1)fitTrip()}
- }
+  const m=measure(V,r,vmax),S=new Set(r);m.t=0;m.turns=0;m.zebra=0;m.risk=0;
+  for(const k of r){const e=V.edges[k];m.t+=e.L/Math.min(e.v,vmax)*slow(e)+(V.nodes[e.b].deg>2?2.5:0);if(V.nodes[e.b].deg>2)m.turns++;m.zebra+=W.zebra.start[k+1]-W.zebra.start[k];m.risk+=risk(e)}
+  const same=out.find(o=>{let s=0;for(const k of o.r)if(S.has(k))s+=V.edges[k].L;return s/Math.max(o.L,m.L)>.94});
+  if(same){if(name!=='Another way')same.tags.push(name);list();continue}
+  m.tags=[name];out.push(m);routes=out.slice();list();if(refit&&out.length===1)fitTrip()}
  finding=false;list();
 }
 function list(){
- $('routes').innerHTML=routes.map((r,i)=>`<button class="rt" data-r="${i}" aria-pressed="${i===sel}"><strong>${mins(r.t)}</strong><strong>${km(r.L)}</strong><span>${r.via.replace(/(Rekhapur|Chaukhat|Adhgarh|Modpur|Uljhan|Bhulpur) (?=\S+ (Marg|Road))/g,'')}</span><span>${i?(r.t-routes[0].t<30?'Same time':mins(r.t-routes[0].t)+' more'):'Fastest'}</span></button>`).join('')
+ const best=Math.min(...routes.map(r=>r.t)),tag=t=>t.map((x,i)=>i?x.toLowerCase():x).join(' and ');
+ $('routes').innerHTML=routes.map((r,i)=>`<button class="rt" data-r="${i}" aria-pressed="${i===sel}"><em>${tag(r.tags)}</em><strong>${mins(r.t)}</strong><strong>${km(r.L)}</strong><span>${r.via.replace(/(Rekhapur|Chaukhat|Adhgarh|Modpur|Uljhan|Bhulpur) (?=\S+ (Marg|Road))/g,'')}</span><span>${r.t-best>30?mins(r.t-best)+' more':''}</span><span class="all">${r.turns} junctions, ${r.zebra} crossings</span></button>`).join('')
   +(finding?`<p class="note">${routes.length?'Looking for other ways':'Finding routes'}…</p>`:routes.length?'':'<p class="note">No route. Check that the places differ and that no closed road cuts them off.</p>');
- $('go').disabled=!routes.length;dirty=true}
+ $('go').disabled=$('godrive').disabled=!routes.length;dirty=true}
 
 /* ---------- planner ---------- */
 const pinSvg='<svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M9 21C4 14 1 12 1 8a8 8 0 0 1 16 0c0 4-3 6-8 13z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="8" r="2.5" fill="currentColor"/></svg>';
@@ -8263,7 +8579,7 @@ function info(){const c=sim.me;
  $('sub').textContent=TIER[e.t].label+(e.name?', '+e.name:'')+(c.parked?'':'. Limit '+Math.round(e.v/KMH)+' km/h')+(c.stops.length>1?'. Final stop: '+full(c.stops[c.stops.length-1]):'');
  $('prog').style.width=Math.min(100,c.dist/(c.dist+L||1)*100)+'%';$('eta').textContent=mins(t);$('spd').textContent=Math.round(c.v/KMH)+' km/h';$('dst').textContent=km(L);$('btt').textContent=Math.max(0,Math.ceil(c.bat*100))+'%';
  $('van').hidden=!c.dead;$('van').textContent=c.hit?'Tow and repair':'Send charging van';$('on').hidden=!(c.parked&&!c.charge&&c.stay>1e8);
- if(sim.cfg.autoCharge&&!draining&&!c.charge&&!c.dead&&!c.parked&&sim.t>chargeAt&&c.bat*sim.cfg.range*1000<L*1.15+1200){chargeAt=sim.t+60;say('Battery will not last the trip.');if(!charge(c))say('No charger can be reached.','bad')}}
+ if(sim.cfg.autoCharge&&!draining&&!c.man&&!c.charge&&!c.dead&&!c.parked&&sim.t>chargeAt&&c.bat*sim.cfg.range*1000<L*1.15+1200){chargeAt=sim.t+60;say('Battery will not last the trip.');if(!charge(c))say('No charger can be reached.','bad')}}
 
 /* ---------- traffic ---------- */
 const PRESETS=[['None',0],['Realistic',.12],['Busy',.3],['Rush hour',.6],['Stress test',1]];
@@ -8461,7 +8777,7 @@ let gatherMs=0,drawMs=0;
 function drawState(t){
  collect();
  if(layer('jams'))makeTint(t);
- const me=RP?null:sim.me,planning=!me&&!done&&(!focus||tab==='plan');
+ const me=RP?null:sim.me,planning=!me&&!done&&(!focus||tab==='plan')&&!personPos();
  const s=planning?stops:me?[stops[0],...me.stops]:stops;
  const markers=s.map((n,i)=>({x:V.nodes[n].x,y:V.nodes[n].y,h:0,label:String(i===0?'Q':i===s.length-1?'P':i),type:i===0?'from':i===s.length-1?'to':'stop'}));
  let bubble;const f=focus&&focus.c;
@@ -8485,6 +8801,7 @@ function draw(t){
   g.globalAlpha=1}
  for(const l of LAYERS)if(l.on&&l.draw)l.draw(g);
  if(!RP)levelDraw(g);
+ if(!RP)streetDraw(g,t);
  if(sim.cfg.junction!=='agree'&&cam.z>.3){g.fillStyle=sim.cfg.junction==='box'?(dark?'#5c94ff':'#1558e0'):'#b3261e';
   const seen=new Set();for(const e of visible(10,1500)){const i=W.eb[e],n=V.nodes[i];if(seen.has(i))continue;seen.add(i);if(sim.cfg.junction==='box'?n.deg>2:n.sig){const q=R.toScreen(n.x,n.y,V.edges[e].z1),r=cam.z<1?2.5:4;g.fillRect(q.x-r,q.y-r,r*2,r*2)}}}
  const ring=(x,y,len,col)=>{const r=Math.max(16,len*cam.z*.65);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(x,y,r+2.5,0,7);g.stroke()};
@@ -9064,6 +9381,111 @@ function levelDraw(g){
  if(tab==='city'&&citySel!=='all'){const c=W.cities[citySel],q=R.toScreen(c.x,c.y);g.strokeStyle='#e8710a';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.arc(q.x,q.y,c.r*cam.z,0,7);g.stroke();g.setLineDash([])}
  if(tab==='bubble'&&cam.z>.25)for(const m of bub.members){const p=sim.pos(m.o),q=R.toScreen(p.x-p.dx*2,p.y-p.dy*2,p.h);g.lineWidth=2.5;g.strokeStyle=m.heard?'#0ca30c':'#d03b3b';g.setLineDash(m.heard?[]:[3,3]);g.beginPath();g.arc(q.x,q.y,Math.max(7,cam.z*3),0,7);g.stroke();g.setLineDash([])}}
 
+/* ---------- driving by hand, people crossing, and being a pedestrian yourself. Runs inside the page script, after console.js. ---------- */
+// driving
+let wheelAt=0,hudSeen='';
+function takeWheel(){if(journeyLive())pfollow=false;const r=DR.start();if(!r.ok)return say(r.reason,'bad');setFocus(ownRef(),true);sp(1);if(paused)$('pause').click();cam.z=Math.max(cam.z,4);setFollow(true);$('hud').hidden=false;$('gl').focus({preventScroll:true});say('You are driving. W goes, S brakes, A and D change lane, Q and E turn.');wheelText();dirty=true}
+function wheelText(){$('wheel').textContent=DR.active?'Let the car drive':'Drive it myself';$('hsafe').setAttribute('aria-pressed',DR.safe)}
+DR.onStop=()=>{$('hud').hidden=true;wheelText();if(sim.me)say('The car drives itself again.')};
+DR.onEvent=t=>say(t);
+$('wheel').onclick=()=>DR.active?DR.stop():takeWheel();$('hoff').onclick=()=>DR.stop();
+$('hsafe').onclick=()=>{DR.safe=!DR.safe;wheelText();say(DR.safe?'Safety help on: the car still brakes for vehicles, people and booked junctions.':'Safety help off: nothing brakes for you now.')};
+$('hu').onclick=()=>DR.uturn();
+$('godrive').onclick=()=>{$('go').click();if(sim.me)takeWheel()};
+const PADS={tl:()=>DR.turn('left'),tr:()=>DR.turn('right'),ll:()=>DR.lane(-1),lr:()=>DR.lane(1)};
+for(const b of document.querySelectorAll('.hudkeys button')){const k=b.dataset.d;
+ if(PADS[k]){b.onclick=()=>{PADS[k]();wheel(true)};continue}
+ const set=v=>e=>{e.preventDefault();DR.press(k,v);b.classList.toggle('down',v);if(v)try{b.setPointerCapture(e.pointerId)}catch(x){}};
+ b.onpointerdown=set(true);b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{DR.press(k,false);b.classList.remove('down')};b.oncontextmenu=e=>e.preventDefault()}
+const DKEYS={ArrowUp:'go',KeyW:'go',ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowLeft:'ll',KeyA:'ll',ArrowRight:'lr',KeyD:'lr',KeyQ:'tl',KeyE:'tr',KeyU:'u'};
+const typing=e=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='range';
+addEventListener('keydown',e=>{if(!DR.active||typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;const k=DKEYS[e.code];if(!k)return;if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!e.target.closest('#hud'))return;
+ e.preventDefault();e.stopPropagation();if(k==='go'||k==='brake'){DR.press(k,true);document.querySelector(`[data-d=${k}]`).classList.add('down')}else if(!e.repeat){k==='u'?DR.uturn():PADS[k]();wheel(true)}},true);
+addEventListener('keyup',e=>{const k=DKEYS[e.code];if(k==='go'||k==='brake'){DR.press(k,false);document.querySelector(`[data-d=${k}]`).classList.remove('down')}if(DR.active&&e.code==='Space'&&!typing(e)){e.preventDefault()}},true);
+addEventListener('blur',()=>{for(const k of['go','brake']){DR.press(k,false);document.querySelector(`[data-d=${k}]`).classList.remove('down')}});
+const dist_=m=>m>=950?km(m):Math.max(0,Math.round(m/10)*10)+' m';
+function wheel(force){
+ if(!DR.active){if(!$('hud').hidden){$('hud').hidden=true;wheelText()}return}
+ const s=DR.status();if(!s)return;
+ $('hv').textContent=Math.round(s.kmh);$('hv').parentNode.classList.toggle('over',s.over);$('hl').textContent=s.limit;
+ const p=PE.waitingFor(sim.me),g=s.guide;
+ const head=s.dead?'The car cannot move':s.uturn?'Turning around':g?'Turn '+g.dir+(g.dist<25?' now':' in '+dist_(g.dist)):s.left<400?'Your stop is in '+dist_(s.left):'Keep going for '+dist_(s.left);
+ let m='';if(p)m=(p.told?'A car ahead says people are crossing in ':'People crossing in ')+dist_(p.d);
+ else if(s.wrongLane)m='Move to the '+s.wrongLane+' lane to turn '+s.going;
+ else if(s.junction!==null&&s.junction<90)m=(s.clear?'Clear to go ':'Others have booked this junction, ')+(s.clear?(s.going&&s.going!=='back'?s.going:'ahead'):'wait');
+ else if(s.over)m='You are over the limit';else if(sim.t-(DR.msgAt||-99)<4&&DR.msg)m=DR.msg;else m=s.name+(s.lanes>1?', lane '+(s.lane+1)+' of '+s.lanes:'');
+ if($('hg').textContent!==head)$('hg').textContent=head;if($('hm').textContent!==m)$('hm').textContent=m;
+ for(const[k,d]of[['tl','left'],['tr','right']]){const b=document.querySelector(`[data-d=${k}]`),on=s.blink===d;if((b.getAttribute('aria-pressed')==='true')!==on)b.setAttribute('aria-pressed',on)}}
+
+// standing at a stop: go on whenever you like
+function parkedOne(){const own=sim.me&&(!focus||isOwn(focus)),c=own?sim.me:focus&&focus.c;return c&&c.parked&&!c.dead&&(c.mine||c.ctl)?{c,own}:null}
+function contPanel(){const p=RP?null:parkedOne();$('contbox').hidden=!p;if(!p)return;const{c}=p,side=c.ctl&&c.ctl.pulled,left=(c.stay||15)-c.dwell;
+ const t=side?'Standing at the side of the road':c.charge?(c.queue?'Waiting for a free charger':'Charging, '+Math.round(c.bat*100)+'%'):'Stopped at '+full(c.stops[0])+(left>0&&left<1e5?', leaves in '+mins(left):'');
+ if($('conttext').textContent!==t)$('conttext').textContent=t}
+$('cont').onclick=()=>{const p=parkedOne();if(!p)return;const o=p.own?K.mine:K,side=p.c.ctl&&p.c.ctl.pulled;p.c.dwell=1e6;if(tell(side?o.resume():o.skipStop()))say('Continuing the journey as soon as the road is clear.')};
+
+// people crossing
+let pedSaid=-99;PE.onEvent=t=>{if(sim.t-pedSaid>6){pedSaid=sim.t;say(t,'net')}};
+$('pedl').onchange=e=>{PE.setLevel(+e.target.value);ST.mark('People crossing: '+e.target.selectedOptions[0].text.toLowerCase());dirty=true};$('pedt').onchange=e=>{PE.tell=e.target.checked;PE.reset();ST.mark(PE.tell?'Vehicles tell each other about people':'Vehicles keep people to themselves')};
+function pedPanel(){const s=PE.stats;$('pedn').innerHTML=dl([['Crossed safely',fmt(s.crossed)],['Hit by a vehicle',fmt(s.hits)],['Times a vehicle gave way',fmt(s.yields)],['Warned before seeing them',fmt(s.told)]])}
+const CLOTH=['#c0392b','#1f6fb5','#7b3fa0','#0f8a6d','#d07a12','#3b4a57','#b83273','#5d7a1f'],SKIN=['#8d5a3a','#a9704a','#c48a62','#6f4429'];
+// one small standing person; feet at x,y
+function figure(g,x,y,s,id,step,own){
+ const sw=step?Math.sin(step)*.16*s:0;g.lineCap='round';
+ g.fillStyle='#0004';g.beginPath();g.ellipse(x,y,.24*s,.1*s,0,0,7);g.fill();
+ g.strokeStyle='#26303a';g.lineWidth=.13*s;g.beginPath();g.moveTo(x-.05*s,y-.45*s);g.lineTo(x-.05*s-sw,y);g.moveTo(x+.05*s,y-.45*s);g.lineTo(x+.05*s+sw,y);g.stroke();
+ g.strokeStyle=own?'#e8710a':CLOTH[id%8];g.lineWidth=.3*s;g.beginPath();g.moveTo(x,y-.72*s);g.lineTo(x,y-.5*s);g.stroke();
+ g.fillStyle=SKIN[id%4];g.beginPath();g.arc(x,y-.98*s,.15*s,0,7);g.fill()}
+const manH=()=>clamp(cam.z*2.6,7,30);
+function drawPeople(g){
+ if(cam.z<1.1)return;const s=manH(),t=sim.t*7;
+ PE.each((x,y,h_,st,dx,dy,id)=>{if(!inView(x,y,5))return;const q=R.toScreen(x,y,h_);figure(g,q.x,q.y,s,id,st==='wait'?0:t+id,false)});
+ // people at bus stops, and the vehicles that hold back for someone crossing
+ for(const p of T.stops){if(!(p.wait>=1)||!inView(p.x,p.y,20)||T.lines[p.line].mode==='metro')continue;const n=Math.min(8,Math.round(p.wait));for(let i=0;i<n;i++){const q=R.toScreen(p.x+(i%4-1.5)*1.1,p.y+(i>3?1.2:0));figure(g,q.x,q.y,s,p.id+i*3,0,false)}}
+ if(cam.z>1.8)for(const c of sim.cars){if(!c.pg||c.parked||c.v>7)continue;const p=sim.pos(c);if(!inView(p.x,p.y,5))continue;const q=R.toScreen(p.x-p.dx*c.k.len/2,p.y-p.dy*c.k.len/2,p.h),r=clamp(cam.z*1.5,7,11);
+  g.fillStyle=c.pt0?'#0b5a3a':'#1558e0';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(q.x,q.y-r*1.2,r,0,7);g.fill();g.stroke();
+  if(c.pt0){g.beginPath();g.arc(q.x,q.y-r*.95,r*.3,-2.4,-.7);g.moveTo(q.x-r*.52,q.y-r*1.5);g.arc(q.x,q.y-r*.95,r*.72,-2.4,-.75);g.stroke()}else figure(g,q.x,q.y-r*.62,r*1.15,2,1.4,false)}}
+LAYERS.push({id:'people',name:'People on foot',on:true,draw:drawPeople});buildLayers();
+
+// you, on foot
+let pfollow=false,legLines=null,legKey=null,skip=null,footState='';
+const journeyLive=()=>!!journey&&!['arrived','cancelled','stranded'].includes(journey.state);
+const personPos=()=>pfollow&&journeyLive()?journey.position:null;
+function showMe(){if(!journeyLive())return;if(focus)setFocus(null);pfollow=true;cam.z=Math.max(cam.z,3);const p=journey.position;cam.x=p.x;cam.y=p.y;setFollow(true);dirty=true}
+const plansClick=$('rplans').onclick;$('rplans').onclick=e=>{const had=journey;plansClick(e);if(journey&&journey!==had){$('rtaxi').innerHTML='';footState='';showMe()}};
+$('rwatch').onclick=()=>{if(journeyLive())showMe();else{const r=rideRef();if(r)setFocus(r)}};$('footme').onclick=showMe;
+// the piece of a line between two of its stops
+function rideLine(l){const L_=T.lines[l.line],geo=T.geometry(L_),pts=geo[l.mode==='metro'?0:l.from.dir]||geo[0],at=s=>{let b=0,m=1e18;pts.forEach((p,i)=>{const d=(p[0]-s.x)**2+(p[1]-s.y)**2;if(d<m){m=d;b=i}});return b},a=at(l.from),b=at(l.to);const cut=a<=b?pts.slice(a,b+1):pts.slice(b,a+1).reverse();return[[l.from.x,l.from.y],...cut,[l.to.x,l.to.y]]}
+function buildLegs(){const c=journey.choice;if(legKey===c)return;legKey=c;let at={x:V.nodes[c.fromNode].x,y:V.nodes[c.fromNode].y};legLines=c.legs.map(l=>{if(l.mode==='walk'){const to=l.to?{x:l.to.x,y:l.to.y}:{x:V.nodes[l.toNode].x,y:V.nodes[l.toNode].y},p=T.footpath(at,to).pts.map(p=>[p.x,p.y]);at=to;return{walk:true,p}}at={x:l.to.x,y:l.to.y};return{color:l.color,p:rideLine(l)}});
+ $('footsteps').innerHTML=c.legs.map(l=>`<i style="flex:${Math.max(.6,Math.sqrt((l.time+(l.wait||0))/60)).toFixed(2)};--c:${l.mode==='walk'?'#e8710a':l.color}"></i>`).join('')}
+function endSkip(){if(!skip)return;const p=skip.speed;skip=null;sp(p);$('footskip').textContent='Skip ahead'}
+$('footskip').onclick=()=>{if(skip)return endSkip();if(!journeyLive())return;skip={key:journey.state+journey.index,speed};sp(20);if(paused)$('pause').click();$('footskip').textContent='Stop skipping'};
+$('footpass').onclick=()=>{journey.letGo(!journey.passing);footPanel()};$('footoff').onclick=()=>{journey.getOff(!journey.leaving);footPanel()};
+const near1=s=>s<60?'less than a minute':mins(s);
+function footPanel(){const on=journeyLive()&&!RP&&!DR.active;$('foot').hidden=!on||!$('contbox').hidden;if(!journeyLive()){pfollow=false;endSkip();return}
+ buildLegs();const j=journey,l=j.leg,n=l&&l.number,what=l&&l.mode==='metro'?'Metro':'Bus';let a='',b='';
+ if(j.state==='walking'){a='Walking to '+(l.to?l.to.name:full(l.toNode));b=near1(j.due)+' to go'+(l.to?'. Then '+(j.choice.legs[j.index+1]?.mode==='metro'?'metro ':'bus ')+(j.choice.legs[j.index+1]?.number||''):'')}
+ else if(j.state==='waiting'){const w=Math.round(l.from.wait);a=what+' '+n+(j.due<40?' is arriving':' in '+near1(j.due));b='You wait at '+l.from.name+(w>=1?' with '+w+(w===1?' other person':' others'):'')+(j.passing?'. You will let this one go':'')}
+ else if(j.state==='riding'){const q=j.nextStop(),v=j.vehicle,k=j.stopsLeft();a='On '+(l.mode==='metro'?'metro ':'bus ')+n+' to '+l.to.name;b=(j.leaving?'Getting off at '+(q?q.name:'the next stop'):'Next: '+(q?q.name:'')+(k>1?', '+k+' stops to go':', your stop'))+(v&&v.load!==undefined?'. '+v.load+' people on board':'')}
+ if($('foothead').textContent!==a)$('foothead').textContent=a;if($('footsub').textContent!==b)$('footsub').textContent=b;
+ [...$('footsteps').children].forEach((e,i)=>{e.className=(i<j.index?'on':i===j.index?'on now':'')});
+ $('footpass').hidden=j.state!=='waiting';$('footpass').textContent=j.passing?'Take the next one after all':'Let this one go';$('footoff').hidden=j.state!=='riding';$('footoff').textContent=j.leaving?'Stay on':'Get off at the next stop';$('footme').hidden=pfollow&&follow;
+ if(skip&&(skip.key!==j.state+j.index||j.state==='waiting'&&j.due<20||j.state==='riding'&&j.stopsLeft()<=1&&j.due===-1))endSkip()}
+const wl=LAYERS.find(l=>l.id==='walker');wl.draw=g=>{if(!journeyLive())return;buildLegs();
+ legLines.forEach((l,i)=>{if(i<journey.index)return;g.lineCap=g.lineJoin='round';const run=()=>{g.beginPath();l.p.forEach((p,k)=>{const q=R.toScreen(p[0],p[1]);k?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke()};
+  if(l.walk){g.strokeStyle='#fff';g.lineWidth=7;g.setLineDash([.1,11]);run();g.strokeStyle='#e8710a';g.lineWidth=5;run();g.setLineDash([])}else{g.globalAlpha=.85;g.strokeStyle='#fff';g.lineWidth=8;run();g.strokeStyle=l.color;g.lineWidth=5;run();g.globalAlpha=1}});
+ const p=journey.position;if(!p)return;const q=R.toScreen(p.x,p.y),riding=journey.state==='riding';g.fillStyle='#e8710a40';g.strokeStyle='#e8710a';g.lineWidth=2.5;g.beginPath();g.ellipse(q.x,q.y,16,9,0,0,7);g.fill();g.stroke();
+ figure(g,q.x,q.y-(riding?10:0),Math.max(22,manH()*1.25),1,journey.state==='walking'?sim.t*7:0,true)};
+
+// keep what is followed clear of the panel that lies over the map
+const viewShift=()=>!$('hud').hidden?($('hud').offsetHeight)*.45:!$('foot').hidden&&h<520?-$('foot').offsetHeight*.45:0;
+let streetAt=0;
+function streetTick(t){if(DR.active)wheel();if(t-streetAt<250)return;streetAt=t;contPanel();footPanel();if(tab==='city')pedPanel();PE.watch=focus&&focus.c}
+function streetDraw(g){if(!DR.active)return;const c=sim.me,k=c&&c.r[c.i+1];if(k===undefined)return; // the way you are about to take
+ const f=V.edges[k],e=V.edges[c.e],a=V.nodes[f.a],x0=a.x-e.dx*18,y0=a.y-e.dy*18,L_=Math.min(26,f.L*.6),lat=x=>x.rev<0?0:x.lanes*1.75,p=R.toScreen(x0+e.dy*lat(e),y0-e.dx*lat(e),f.z0),m=R.toScreen(a.x+f.dy*lat(f),a.y-f.dx*lat(f),f.z0),q=R.toScreen(a.x+f.dx*L_+f.dy*lat(f),a.y+f.dy*L_-f.dx*lat(f),f.z0),s=DR.status();
+ g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(p.x,p.y);g.quadraticCurveTo(m.x,m.y,q.x,q.y);g.stroke();const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke();g.globalAlpha=1}
+wheelText();
+
 /* ---------- the clock ---------- */
 let acc=0,bank=0,last=now(),simMs=0,hudAt=0,drawAt=0,rw=0,rs=0,real=null,frames=0;
 function rateReset(){rw=rs=0;real=null;acc=0;$('rate').hidden=true}
@@ -9086,11 +9508,11 @@ function frame(){
  }
  simMs=simMs*.95+used*.05;
  watch(t);
- const fp=!RP&&follow&&focusPos();if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y-cam.y)*k;if(!paused)dirty=true}
+ streetTick(t);const fp=!RP&&follow&&(personPos()||focusPos());if(fp){const k=Math.min(1,ms/1000*(speed>5?20:6));cam.x+=(fp.x-cam.x)*k;cam.y+=(fp.y+viewShift()/cam.z-cam.y)*k;if(!paused)dirty=true}
  if(dirty&&(cam.z>.42||t-drawAt>100||pt.size)){dirty=false;drawAt=t;draw(t);if(R.stats.pending>0)dirty=true}
  if(t-hudAt>300){hudAt=t;updatePanels();chips();levelAlways()}
  requestAnimationFrame(frame)}
-window.__lab={L,ST,get sel(){return{road:roadSel,city:citySel,tab}},selectRoad,selectCity,PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
+window.__lab={PE,DR,get journey(){return journey},L,ST,get sel(){return{road:roadSel,city:citySel,tab}},selectRoad,selectCity,PK,TX,T,K,Rec,get RP(){return RP},setFocus,W,meso,H,sim,R,get focus(){return focus},get counts(){return counts},get clusters(){return clusters},cars,get chosen(){return chosen},get routes(){return routes},get stops(){return stops},get cam(){return cam},setCam(c){Object.assign(cam,c);setFollow(false)},get perf(){return{sim:simMs,gather:gatherMs,draw:drawMs,real,speed,frames,finding,cars:meso.count,detail:sim.cars.length,filling:filling||!!thinning}}};
 sp(5);plan();startLevels();step('Ready',1);$('load').hidden=true;fitBox(...(()=>{const c=W.cities[0];return[c.x-c.r,c.y-c.r,c.x+c.r,c.y+c.r]})());
 findRoutes(true);requestAnimationFrame(frame);
 })();

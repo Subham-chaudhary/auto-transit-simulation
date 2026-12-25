@@ -1,0 +1,1 @@
+const h=require('fs').readFileSync(__dirname+'/index.html','utf8'),re=/<script[^>]*>([\s\S]*?)<\/script>/g;let m,i=0,b=0;while(m=re.exec(h)){try{new(require('vm').Script)(m[1])}catch(e){b++;console.log(i,e.message,e.stack.split('\n')[1])}i++}console.log(i+' scripts, '+b+' with errors');process.exit(b?1:0)

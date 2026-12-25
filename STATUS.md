@@ -1,5 +1,5 @@
 # Status, 25 December 2026
-Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 8). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
+Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 10). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
 Modules and interfaces: v2/CONTRACT.md, CONTRACT2.md, CONTRACT3.md. Browser tests: v2/t_ui.js, v2/t_layout.js.
 
 ## Verdict against the four marks set in advance (three rounds done)
@@ -10,6 +10,12 @@ Modules and interfaces: v2/CONTRACT.md, CONTRACT2.md, CONTRACT3.md. Browser test
 4. Bad radio, no more crashes than without the network: PASS on seeds 41-46, never used for tuning: 0 crashes in 229,000 km over ten radio conditions (people 1 in 19,800, no network 0 in 19,900).
    Not covered: jams on the full map. After the truck-tail fix the network still had 15 crashes in those 8 runs, people 0. Cause of the rest not traced yet.
 With half the vehicles driven by people there is no gain (4.94 min against 4.72).
+
+## 25 December, later
+New: peds.js (people crossing, bubble warning), drive.js (driving by hand, held to lanes), street.js (page part), routes by fastest / shortest / safest, Continue journey button, On foot mode.
+Tests: test_people.js, t_street.js, syntax.js. People exist only on streets in detail; far traffic does not slow for them.
+Jams on the full map came mostly from far traffic not knowing about jams in the detailed area (fixed, meso.crossT). Clean test on a frozen copy: network 18% faster over four city trips at 30 to 60%, no lock-ups.
+Bad radio: 30% of links silent for 10 s still gives about 1 crash per 9,000 km; every other fault 0.
 
 ## Next
 - Trace those crashes (node -r ./hook.js test_full.js .4 '[[10,60]]' '{}').

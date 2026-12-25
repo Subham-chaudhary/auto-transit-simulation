@@ -321,12 +321,12 @@ const Transit = (() => {
         off = Math.min(b.load, Math.round(b.load * st.weight / down));
       } else if (si === 0) off = 0;
       b.load -= off;
-      const rider = J && J.riding === b && J.leg.to === st ? 1 : 0;
+      const rider = J && J.riding === b && (J.leg.to === st || J.off) ? 1 : 0;
       if (rider) alight(st);
       let on = 0;
       if (!lastStop) {
         const mine = J && J.state === 'waiting' && J.leg.from.line === st.line && J.leg.from.dir === st.dir && J.leg.from.seq === st.seq ? 1 : 0;
-        if (mine) { if (b.load < CAP) board(b); else event('full', 'The bus is full, so you wait for the next one'); }
+        if (mine && !passBy(b)) { if (b.load < CAP) board(b); else event('full', 'The bus is full, so you wait for the next one'); }
         on = Math.min(st.wait, CAP - b.load - (J && J.riding === b ? 1 : 0));
         on = Math.max(0, on);
         st.wait -= on; b.load += on;
@@ -442,9 +442,9 @@ const Transit = (() => {
           arrivals(st, T);
           let down = 0; for (let j = si; j < d.stops.length; j++) down += d.stops[j].weight;
           tr.load -= last ? tr.load : si ? Math.min(tr.load, Math.round(tr.load * st.weight / down)) : 0;
-          if (J && J.riding === tr && J.leg.to === st) alight(st);
+          if (J && J.riding === tr && (J.leg.to === st || J.off)) alight(st);
           if (!last) {
-            if (J && J.state === 'waiting' && J.leg.from === st) board(tr);
+            if (J && J.state === 'waiting' && J.leg.from === st && !passBy(tr)) board(tr);
             const on = Math.max(0, Math.min(st.wait, 900 - tr.load));
             st.wait -= on; tr.load += on; M.boarded += on; M.left += st.wait;
           }
@@ -754,6 +754,20 @@ const Transit = (() => {
       return choices.sort((a, b) => a.eta - b.eta).slice(0, 3);
     }
 
+    // walking follows the streets: the way over the road network, on foot in either direction
+    function nearNode(x, y) { let n = 0, bd = Infinity; for (let k = 0; k < N; k++) { const d = (NX[k] - x) ** 2 + (NY[k] - y) ** 2; if (d < bd && W.outStart[k + 1] > W.outStart[k]) { bd = d; n = k; } } return n; }
+    function footpath(a, b) {
+      const n = nearNode(a.x, a.y), k = nearNode(b.x, b.y), pts = [a];
+      const r = n === k ? [] : path(n, k, e => W.etier[e] > 2 ? W.eL[e] * 6 : W.eL[e], -1);
+      if (r && r.length) { let L = 0; for (const e of r) L += W.eL[e]; if (L < dist(a.x, a.y, b.x, b.y) * 2.2 + 150) { pts.push(nodeXY(n)); for (const e of r) pts.push(nodeXY(W.eb[e])); } }
+      pts.push(b);
+      // no doubling back at the ends
+      if (pts.length > 3 && dist(pts[0].x, pts[0].y, pts[2].x, pts[2].y) < dist(pts[1].x, pts[1].y, pts[2].x, pts[2].y)) pts.splice(1, 1);
+      const m = pts.length; if (m > 3 && dist(pts[m - 1].x, pts[m - 1].y, pts[m - 3].x, pts[m - 3].y) < dist(pts[m - 2].x, pts[m - 2].y, pts[m - 3].x, pts[m - 3].y)) pts.splice(m - 2, 1);
+      let len = 0; const at = [0]; for (let i = 1; i < pts.length; i++) at.push(len += dist(pts[i].x, pts[i].y, pts[i - 1].x, pts[i - 1].y));
+      return { pts, at, len };
+    }
+    function along(l, u) { const s = u * l.len; let i = 1; while (i < l.at.length - 1 && l.at[i] < s) i++; const a = l.pts[i - 1], b = l.pts[i], f = Math.max(0, Math.min(1, (s - l.at[i - 1]) / Math.max(.01, l.at[i] - l.at[i - 1]))); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, dx: b.x - a.x, dy: b.y - a.y }; }
     let J = null;
     function event(type, text) {
       if (!J) return;
@@ -765,7 +779,7 @@ const Transit = (() => {
       J.i = i; J.leg = g; J.since = meso.tick; J.riding = null;
       if (!g) { J.state = 'arrived'; event('arrived', 'You have arrived'); return; }
       if (g.mode === 'walk') {
-        J.state = 'walking'; J.until = meso.tick + g.time; J.a = J.pos; J.b = g.to ? { x: g.to.x, y: g.to.y } : nodeXY(g.toNode);
+        J.state = 'walking'; J.until = meso.tick + g.time; J.line = footpath(J.pos, g.to ? { x: g.to.x, y: g.to.y } : nodeXY(g.toNode));
         event('walk', 'Walk to ' + (g.to ? g.to.name : 'your destination') + ', about ' + Math.max(1, Math.round(g.time / 60)) + ' min');
       } else {
         J.state = 'waiting'; J.pos = { x: g.from.x, y: g.from.y };
@@ -773,6 +787,8 @@ const Transit = (() => {
         event('wait', 'Wait at ' + g.from.name + ' for ' + g.number + ', due in about ' + Math.round(J.planned / 60) + ' min');
       }
     }
+    // the person chose to let the next one go
+    function passBy(v) { if (!J.pass) return false; J.pass = false; J.since = meso.tick; J.missed = 0; J.planned = departures(J.leg.from, 2)[1] || 600; event('pass', 'You let this ' + (v.m === undefined ? 'train' : 'bus') + ' go. Next one in about ' + Math.max(1, Math.round(J.planned / 60)) + ' min'); return true; }
     function board(v) {
       J.state = 'riding'; J.riding = v;
       event('board', 'Boarded ' + J.leg.number + ' (' + v.plate + ') at ' + J.leg.from.name);
@@ -780,6 +796,8 @@ const Transit = (() => {
     function alight(st) {
       J.riding = null; J.pos = { x: st.x, y: st.y };
       event('alight', 'Got off at ' + st.name);
+      const early = J.off && J.leg.to !== st; J.off = false;
+      if (early) return replan();
       startLeg(J.i + 1);
     }
     function replan() {
@@ -792,7 +810,7 @@ const Transit = (() => {
     function journeyTick(now) {
       if (J.state === 'walking') {
         const u = Math.min(1, (now - J.since) / Math.max(1, J.until - J.since));
-        J.pos = { x: J.a.x + (J.b.x - J.a.x) * u, y: J.a.y + (J.b.y - J.a.y) * u };
+        J.pos = along(J.line, u);
         if (now >= J.until) startLeg(J.i + 1);
       } else if (J.state === 'waiting') {
         if (!J.missed && now - J.since > J.planned + 180) { J.missed = J.i + 1; event('missed', 'The planned ' + J.leg.number + ' has not come. Next one in about ' + Math.round(departures(J.leg.from, 1)[0] / 60) + ' min'); }
@@ -806,6 +824,12 @@ const Transit = (() => {
         get state() { return me.state; }, get events() { return me.events; }, get position() { return me.pos; },
         get leg() { return me.leg; }, get vehicle() { return me.riding; },
         ref: () => me.riding && me.riding.m !== undefined ? refOf(me.riding) : null,
+        get choice() { return me.choice; }, get index() { return me.i; }, get line() { return me.state === 'walking' ? me.line : null; },
+        get due() { return me.state === 'waiting' ? departures(me.leg.from, 1)[0] : me.state === 'walking' ? me.until - meso.tick : null; }, // seconds
+        get passing() { return !!me.pass; }, get leaving() { return !!me.off; },
+        letGo: on => { if (me.state === 'waiting') me.pass = on !== false; }, getOff: on => { if (me.state === 'riding') me.off = on !== false; },
+        nextStop: () => { const v = me.riding; if (!v) return null; const d = v.m === undefined ? v.line.dirs[v.d] : trip(v); return d.stops[Math.min(v.si, d.stops.length - 1)]; },
+        stopsLeft: () => { const v = me.riding; return v ? Math.max(0, me.leg.to.seq - v.si + 1) : 0; },
         cancel: () => { if (J === me) J = null; me.state = 'cancelled'; } };
       T.journey = api;
       startLeg(0);
@@ -813,7 +837,7 @@ const Transit = (() => {
     }
 
     const T = {
-      lines, stops, buses, trains, journey: null, onEvent: null, control: ctl,
+      lines, stops, buses, trains, footpath, journey: null, onEvent: null, control: ctl,
       setControl(c) { Object.assign(ctl, c); },
       geometry: l => l.mode === 'metro' ? [l.pts.map(p => [p.x, p.y])] : l.dirs.map(d => [[NX[W.ea[d.route[0]]], NY[W.ea[d.route[0]]]], ...d.route.map(e => [NX[W.eb[e]], NY[W.eb[e]]])]),
       refOf, busOf: find, plate, position, trainPosition, held, departures, stats, resetStats, retime, plan, startJourney, driveTime,

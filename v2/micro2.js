@@ -97,7 +97,7 @@ class Sim{
  addStop(c,node,opt={}){const old=c.stops.slice();c.stops=[node,...c.stops];if(opt.charge)c.charge=true;c.hold=false;if(this.reroute(c))return true;c.stops=old;if(opt.charge)c.charge=false;return false}
  battery(c){ // checked once a second
   if(c.dead||c.parked)return;const need=this.left(c)*1.1+1000,have=c.bat*this.cfg.range*1000;
-  if(this.cfg.autoCharge&&!c.charge&&have<need&&c.bat<.5&&this.t>(c.tryAt||0)&&!c.human){c.need2=need/(this.cfg.range*1000)+.08;c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
+  if(this.cfg.autoCharge&&!c.charge&&have<need&&c.bat<.5&&this.t>(c.tryAt||0)&&!c.human&&!c.man){c.need2=need/(this.cfg.range*1000)+.08;c.tryAt=this.t+20;const s=this.bestStop(c,this.W.stations,true);
    if(s&&this.addStop(c,s.node,{charge:true})&&c.mine)this.log('Battery will not last the trip. Added a stop at '+s.name+(this.busy(s)>s.bays?', which has a queue.':', which has a free bay.'),'route')}
   if(c.bat<=0){c.dead=true;this.st.flat++;if(c.mine)this.log('Battery is flat. Your car stopped and warned every car behind it.','bad')}}
  crash(a,b,where){this.st.crash++;const mine=a.mine||b.mine;for(const c of[a,b]){if(c.dead)continue;c.dead=true;c.v=0;c.hit=true;c.towAt=c.mine?0:this.t+120}
@@ -130,7 +130,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   return null}
  otherHalf(c,b){const E=this.W.edges;let d=-c.s,l=c.lane;for(let j=c.i;j<c.r.length&&d<SIGHT;j++){const f=E[c.r[j]];if(!this.active.has(f.id))return null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(o===c||o===b||j===c.i&&o.s<=c.s||o.half===b.half)continue;return this.knows(c,o,d+o.s)?{gap:d+o.s-o.k.len,v:o.v}:null}if(j===c.i&&this.atStop(c))return null;d+=f.L}return null}
  knows(c,o,d){const p=c.eff||this.cfg;if(o.haz)return d<Math.max(SIGHT,c.human?0:p.hear);if((c.human||p.cameras)&&d<SIGHT)return true;return this.link(c,o)}
- atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
+ atStop(c){return!c.man&&c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
  idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:c.T,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
  crosses(n,p,q){if(p.i===q.i)return p.o===q.o&&p.l!==q.l&&p.ol===q.ol;if(p.o===q.o){const E=this.W.edges,a=E[p.i],b=E[q.i];return p.ol===q.ol||a.dx*b.dx+a.dy*b.dy<.7} // side by side into their own lanes: no conflict
  
@@ -151,6 +151,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    const hit=h.shut&&c.r.some((k,i)=>i>=c.i&&this.blocks(h,this.W.edges[k])&&!(i===c.i&&(k===h.e?c.s>h.s:c.s>this.W.edges[k].L-h.s)));
    const src=tw&&h.told&&!close?'The '+tw.name+' tower says':'Cars nearby say';
    if(hit)c.need=src;else if(c.mine)this.log(src+(h.shut?' a road is shut on ':' a lane is blocked on ')+(this.W.edges[h.e].name||'a city street')+(c.r.slice(c.i).includes(h.e)?', on your route. Your car will move over.':'. It is not on your route.'),'net')}
+  if(c.man)c.need=null;
   if(c.need){const e=this.W.edges[c.e],onIt=this.haz.find(h=>c.know.has(h.id)&&this.blocks(h,e)&&(h.e===c.e?h.s:e.L-h.s)>c.s);
    if(onIt)c.uturn=true;else if(c.uturn&&!this.haz.some(h=>c.know.has(h.id)&&this.blocks(h,e))){c.uturn=false;c.need=null}
    else if(this.reroute(c,c.need+' a road on your route is shut. Your car picked another way.')){c.need=null;c.hold=false}
@@ -200,7 +201,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
    // radio in doubt: come to the junction slowly enough to look first
    if(jn.check&&!W.nodes[e.b].kind&&jn.junction!=='signals'&&!(jn.fallback&&W.nodes[e.b].sig)&&(jn.fallback?this.poor(c)&&!c.human:c.doubt>this.t)&&nx&&!stop&&W.nodes[e.b].deg>2){const sb=W.nodes[e.b].sb,lim=Math.sqrt(9+2*2.2*Math.max(0,end-sb-3));if(end>sb-1&&c.v>lim)a=Math.min(a,-Math.min(3.5,(c.v-lim)*2+.5))}
    if(c.uturn||c.hold||c.dead)a=Math.min(a,-2.5);if(c.ease&&c.v>3)a=Math.min(a,-3);
-   c.acc=Math.max(cf.aeb?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
+   if(c.pd!==undefined)a=Math.min(a,this.idm(c,v0,Math.max(.3,c.pd+(c.half>=0?1.5:3)),0)); // people crossing ahead
+   if(c.man&&this.drive&&!c.dead)a=this.drive(c,a,L); // a person is driving this one
+   c.acc=Math.max(cf.aeb||c.man?-8:-4,a);if(c.acc<-1){if(!c.hardOn){c.hardOn=true;c.accAt=this.t}}else c.hardOn=false;c.v=Math.max(0,c.v+c.acc*dt);c.s+=c.v*dt;c.dist+=c.v*dt;c.lat+=Math.max(-dt/1.6,Math.min(dt/1.6,c.lane-c.lat));if(c.cool>0)c.cool-=dt;
    c.still=c.v<.3?c.still+dt:0;
    if(c.uturn&&c.v<1&&e.rev>=0&&this.active.has(e.rev)){const r=E[e.rev],s=e.L-c.s+c.k.len;if(s<r.L-1&&r.q[r.lanes-1].every(o=>o.s-o.k.len>s+4||o.s<s-c.k.len-6-o.v*o.v/4-o.v||!this.knows(c,o,Math.abs(o.s-s)))){
      const old=[c.e,c.s,c.lane,c.r,c.i];c.e=r.id;c.s=s;c.lane=c.lat=r.lanes-1;c.r=[r.id];c.i=0;c.uturn=false;r.q[c.lane].push(c);r.q[c.lane].sort((a,b)=>a.s-b.s);
@@ -236,7 +239,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
  // Gaps. Each car announces the gap it wants for one second before moving; everyone applies the same tie-break: closest to the gap, then lower ID.
  lanes(dt){const E=this.W.edges,want=[];
   for(const c of this.cars){const e=E[c.e];const was=c.ann;c.ann=null;if(e.lanes<2||c.uturn)continue;
-   if(c.parked||c.dead)continue;const v0=this.want(c,e),L=this.lead(c,c.lane),must=L&&L.o.haz&&!L.o.haz.shut&&L.gap<HEAR;
+   if(c.parked||c.dead||c.man)continue;const v0=this.want(c,e),L=this.lead(c,c.lane),must=L&&L.o.haz&&!L.o.haz.shut&&L.gap<HEAR;
    if(c.cool>0&&!must)continue;const end=e.L-c.s;if(this.W.nodes[e.b].claims.has(c)&&!must)continue;if((end<30||c.s<c.k.len+25)&&!must)continue;
    if(must&&c.s<c.k.len+40&&this.W.nodes[e.a].inn.some(k=>this.active.has(k)&&E[k].q.some(q=>q.some(o=>!o.haz&&o.v>2&&E[k].L-o.s<60))))continue;
    // before a turn, get into the lane for it: left turns from the kerb (lane 0), right turns from the other side
