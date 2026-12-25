@@ -99,7 +99,7 @@ const viewShift=()=>!$('hud').hidden?($('hud').offsetHeight)*.45:!$('foot').hidd
 let streetAt=0;
 function streetTick(t){if(DR.active)wheel();if(t-streetAt<250)return;streetAt=t;contPanel();footPanel();if(tab==='city')pedPanel();PE.watch=focus&&focus.c}
 function streetDraw(g){if(!DR.active)return;const c=sim.me,k=c&&c.r[c.i+1];if(k===undefined)return; // the way you are about to take
- const seg=(id,lat)=>{const x=V.edges[id],a=V.nodes[x.a],l=Math.min(lat,x.lanes-1);return Smooth.setSeg(Smooth.seg(),a.x,a.y,x.dx,x.dy,x.L,x.z0,x.z1,x.rev<0?((x.lanes-1)/2-l)*3.5:(x.lanes-1-l+.5)*3.5)};
+ const seg=(id,lat)=>{const x=V.edges[id],a=V.nodes[x.a],l=Math.min(lat,x.lanes-1);const o=x.rev<0?((x.lanes-1)/2-l)*3.5:(x.lanes-1-l+.5)*3.5;return Smooth.setSeg(Smooth.seg(),a.x,a.y,x.dx,x.dy,x.L,x.z0,x.z1,o+(x.o0||0),o+(x.o1||0))};
  const e=V.edges[c.e],f=V.edges[k],pts=Smooth.chain([seg(c.e,c.lat),seg(k,c.lat)],5,Math.max(0,e.L-22),Math.min(30,f.L*.7)),n=pts.length,s=DR.status();
  g.strokeStyle=s&&s.clear===false?'#c8362c':'#fff';g.globalAlpha=.9;g.lineWidth=clamp(cam.z*.9,3,8);g.lineCap=g.lineJoin='round';g.beginPath();let q,m;for(let i=0;i<n;i+=3){m=q;q=R.toScreen(pts[i],pts[i+1],pts[i+2]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke();
  if(m){const an=Math.atan2(q.y-m.y,q.x-m.x),r=clamp(cam.z*3,8,20);g.beginPath();g.moveTo(q.x-r*Math.cos(an-.6),q.y-r*Math.sin(an-.6));g.lineTo(q.x,q.y);g.lineTo(q.x-r*Math.cos(an+.6),q.y-r*Math.sin(an+.6));g.stroke()}g.globalAlpha=1}

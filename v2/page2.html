@@ -610,7 +610,7 @@ const SM=Smooth.attach(H); // where to draw detailed vehicles (smooth.js)
 function push(x,y,z,dx,dy,k,col,len,m,c){let i=cars.n*8;if(i+8>cars.data.length){const t=new Float32Array(cars.data.length*2);t.set(cars.data);cars.data=t}const d=cars.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=dx;d[i+4]=dy;d[i+5]=k;d[i+6]=col;d[i+7]=len;const r=refs[cars.n]||(refs[cars.n]={});r.m=m;r.c=c;cars.n++}
 let gEdge=0,gCar=0,gLen=1,gLanes=1,keys=Object.keys(VEH);
 const gather=(car,p)=>{const lane=gCar++%gLanes,shown=!filtering()||chosen.has(classOfM(car))||isFocus(car);if(!shown&&!fade)return;
- const e=gEdge,a=W.ea[e],vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5:(gLanes-1-lane+.5)*3.5;
+ const e=gEdge,a=W.ea[e],vt=meso.vtype[car],len=(VEH[keys[vt]]||VEH.car).len,s=p-len/2,t=s/gLen,dx=(W.nx[W.eb[e]]-W.nx[a])/gLen,dy=(W.ny[W.eb[e]]-W.ny[a])/gLen,o=W.erev[e]<0?(gLanes/2-lane-.5)*3.5+(W.eoff0?W.eoff0[e]+(W.eoff1[e]-W.eoff0[e])*clamp(t,0,1):0):(gLanes-1-lane+.5)*3.5;
  const x=W.nx[a]+dx*s+dy*o,y=W.ny[a]+dy*s-dx*o,z=W.ez0[e]+(W.ez1[e]-W.ez0[e])*clamp(t,0,1);
  if(shown)push(x,y,z,dx,dy,vt,car&7,len,car,null);else faded.push(x,y,z)};
 function collect(){

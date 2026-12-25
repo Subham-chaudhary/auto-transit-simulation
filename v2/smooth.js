@@ -12,18 +12,21 @@ const Smooth = (() => {
   const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
   // A segment is one straight lane: start (x,y), unit direction, length, heights at both ends.
-  const seg = () => ({ x: 0, y: 0, dx: 1, dy: 0, L: 1, z0: 0, z1: 0, off: 0 });
-  // road from node (ax,ay) going (dx,dy), shifted off metres to the left of travel (the screen's y points down)
-  function setSeg(g, ax, ay, dx, dy, L, z0, z1, off) {
-    g.x = ax + dy * off; g.y = ay - dx * off; g.dx = dx; g.dy = dy; g.L = L; g.z0 = z0; g.z1 = z1; g.off = off; return g;
+  const seg = () => ({ x: 0, y: 0, dx: 1, dy: 0, L: 1, z0: 0, z1: 0, off0: 0, off1: 0 });
+  // road from node (ax,ay) going (dx,dy), shifted to the left of travel (the screen's y points down): off0 metres at
+  // the start, off1 at the end. Point s of the segment is exactly node + d*s + (dy,-dx)*offset(s), as in Sim.pos.
+  function setSeg(g, ax, ay, dx, dy, L, z0, z1, off0, off1) {
+    if (off1 === undefined) off1 = off0;
+    const k = (off1 - off0) / L;
+    g.x = ax + dy * off0; g.y = ay - dx * off0; g.dx = dx + dy * k; g.dy = dy - dx * k; g.L = L; g.z0 = z0; g.z1 = z1; g.off0 = off0; g.off1 = off1; return g;
   }
 
   // The curve joining the end of A to the start of B: it leaves A at A.L-Da and meets B at Db.
   const K = { x0: 0, y0: 0, x1: 0, y1: 0, x2: 0, y2: 0, x3: 0, y3: 0, Da: 0, Db: 0 };
   function corner(A, B, gap) {
     const dot = A.dx * B.dx + A.dy * B.dy;
-    if (dot > .99995 && Math.abs(A.off - B.off) < .02) return false; // straight on
-    const D = clamp(Math.max(Math.abs(A.off), Math.abs(B.off)) + (gap || 5), 6, 16);
+    if (dot > .99995 && Math.abs(A.off1 - B.off0) < .02) return false; // straight on
+    const D = clamp(Math.max(Math.abs(A.off1), Math.abs(B.off0)) + (gap || 5), 6, 16);
     const Da = K.Da = Math.min(D, A.L * .48), Db = K.Db = Math.min(D, B.L * .48);
     const x0 = A.x + A.dx * (A.L - Da), y0 = A.y + A.dy * (A.L - Da), x3 = B.x + B.dx * Db, y3 = B.y + B.dy * Db;
     const px = x3 - x0, py = y3 - y0, dist = Math.hypot(px, py), cr = A.dx * B.dy - A.dy * B.dx;
@@ -83,7 +86,8 @@ const Smooth = (() => {
 
     const lane = (g, k, lat, half) => { // the same offset as Sim.pos
       const e = E[k], n = N[e.a], l = Math.min(lat, e.lanes - 1);
-      return setSeg(g, n.x, n.y, e.dx, e.dy, e.L, e.z0, e.z1, e.rev < 0 ? ((e.lanes - 1) / 2 - l) * LW : (e.lanes - 1 - l + .5) * LW + (half >= 0 ? half * 1.7 - .85 : 0));
+      const o = e.rev < 0 ? ((e.lanes - 1) / 2 - l) * LW : (e.lanes - 1 - l + .5) * LW + (half >= 0 ? half * 1.7 - .85 : 0);
+      return setSeg(g, n.x, n.y, e.dx, e.dy, e.L, e.z0, e.z1, o + (e.o0 || 0), o + (e.o1 || 0)); // o0, o1: sideways offset of a one-way road
     };
     function get(c) {
       let o = state.get(c);

@@ -298,6 +298,12 @@ class Render2{
  toWorld(sx,sy,h=0){const c=this.cam;return{x:(sx-this.vw/2)/c.z+c.x-LX*h,y:(sy-this.vh/2)/c.z+c.y-LY*h}}
 
  /* ---------- static geometry ---------- */
+ // the ends of edge e as drawn: a one-way road may be shifted sideways (W.eoff0, W.eoff1: metres left of travel)
+ _ends(e,o){
+  const W=this.W,a=W.ea[e],b=W.eb[e];o[0]=W.nx[a];o[1]=W.ny[a];o[2]=W.nx[b];o[3]=W.ny[b];o[4]=o[5]=0;
+  if(W.eoff0&&W.erev[e]<0){const dx=o[2]-o[0],dy=o[3]-o[1],l=Math.hypot(dx,dy)||1,p=W.eoff0[e],q=W.eoff1[e];o[0]+=dy/l*p;o[1]-=dx/l*p;o[2]+=dy/l*q;o[3]-=dx/l*q;o[4]=p;o[5]=q}
+  return o;
+ }
  _build(){
   const W=this.W,N=W.N,E=W.E;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -316,30 +322,47 @@ class Render2{
   // per road end: mitre normal (left of a->b) and marking trim
   const mit=new Float32Array(nr*4),trim=this.trim=new Float32Array(nr*2),stop=this.stopL=new Uint8Array(nr*2);
   const ux=new Float32Array(nr),uy=new Float32Array(nr),len=new Float32Array(nr);
-  for(let i=0;i<nr;i++){const e=road[i],a=W.ea[e],b=W.eb[e],dx=W.nx[b]-W.nx[a],dy=W.ny[b]-W.ny[a],L=Math.hypot(dx,dy)||1;ux[i]=dx/L;uy[i]=dy/L;len[i]=L;
+  const end=this.ends=new Float64Array(nr*4),shift=this.shift=new Float32Array(nr*2),tmp=[];
+  for(let i=0;i<nr;i++){this._ends(road[i],tmp);for(let k=0;k<4;k++)end[i*4+k]=tmp[k];shift[i*2]=tmp[4];shift[i*2+1]=tmp[5];
+   const dx=tmp[2]-tmp[0],dy=tmp[3]-tmp[1],L=Math.hypot(dx,dy)||1;ux[i]=dx/L;uy[i]=dy/L;len[i]=L;
    for(const k of[0,1]){mit[i*4+k*2]=dy/L;mit[i*4+k*2+1]=-dx/L}}
   this.ux=ux;this.uy=uy;this.len=len;
   const junctions=[],discs=[],bends=[],cut=this.cut=new Float32Array(nr*2); // cut: length of a road end replaced by a rounded bend
   const out=arm=>{const i=arm>>1,s=arm&1?-1:1;return[ux[i]*s,uy[i]*s]};
   const endH=arm=>{const e=road[arm>>1];return arm&1?W.ez1[e]:W.ez0[e]};
+  // a road passing a node from arm p to arm q: rounded off where it turns, narrows or shifts
+  const pass=(v,p,q)=>{
+   const [ax,ay]=out(p),[bx,by]=out(q),turn=Math.acos(clamp(-(ax*bx+ay*by),-1,1)),wp=hwR[p>>1],wq=hwR[q>>1],off=Math.max(Math.abs(shift[p]),Math.abs(shift[q]));
+   if(!((turn>(off?.005:.03)||Math.abs(wp-wq)>.1)&&turn<2.9))return false;
+   const wm=Math.max(wp,wq),tan=Math.tan(turn/2);let T=Math.min((wm+14)*tan,Math.max(wm+4,8))+off*tan; // never wider than the curve vehicles drive
+   if(off)T=Math.max(T,Math.min(2,off*turn+.3));
+   if(Math.abs(wp-wq)>.1)T=Math.max(T,8);
+   T=Math.min(T,len[p>>1]*.48,len[q>>1]*.48);cut[p]=cut[q]=T;bends.push(v,p,q);return true};
+  // the two sides of a divided road share their middle line, so its shape points look like crossroads: pair the arms up instead
+  const other=arm=>arm&1?W.ea[road[arm>>1]]:W.eb[road[arm>>1]];
+  const divided=(v,s,n)=>{
+   if(n&1)return false;const near=new Set(),ins=[],outs=[],pairs=[];
+   for(let i=s;i<s+n;i++){const p=arms[i];if(!shift[p])return false;near.add(other(p));(p&1?ins:outs).push(p)}
+   if(near.size!==2||ins.length!==outs.length)return false;
+   for(const p of ins){const a=out(p);let best=-1,bd=.3;for(let k=0;k<outs.length;k++){const q=outs[k];if(q<0||other(q)===other(p))continue;const b=out(q),d=-(a[0]*b[0]+a[1]*b[1]);if(d>bd)bd=d,best=k}
+    if(best<0)return false;pairs.push(p,outs[best]);outs[best]=-1}
+   for(let k=0;k<pairs.length;k+=2)pass(v,pairs[k],pairs[k+1]);
+   return true};
   for(let v=0;v<N;v++){
    const s=deg[v],n=deg[v+1]-s;
    if(n===1){discs.push(arms[s],v);continue}
+   if(n>2&&divided(v,s,n))continue;
    if(n===2){
     const p=arms[s],q=arms[s+1],[ax,ay]=out(p),[bx,by]=out(q);
     // direction of travel through the node: in along p (-a), out along q (b)
-    const tx=bx-ax,ty=by-ay,tl=Math.hypot(tx,ty),cosHalf=tl/2;
-    const turn=Math.acos(clamp(-(ax*bx+ay*by),-1,1)),wp=hwR[p>>1],wq=hwR[q>>1];let bent=false;
-    if((turn>.03||Math.abs(wp-wq)>.1)&&turn<2.9){ // round it off
-     const wm=Math.max(wp,wq);let T=Math.min((wm+14)*Math.tan(turn/2),Math.max(wm+4,8)); // never wider than the curve vehicles driveif(Math.abs(wp-wq)>.1)T=Math.max(T,8);
-     T=Math.min(T,len[p>>1]*.48,len[q>>1]*.48);cut[p]=cut[q]=T;bends.push(v,p,q);bent=true}
+    const tx=bx-ax,ty=by-ay,tl=Math.hypot(tx,ty),cosHalf=tl/2,bent=pass(v,p,q);
     if(cosHalf>.82){
      const mx=ty/tl/cosHalf,my=-tx/tl/cosHalf;
      // left normal of the travel direction; flip per road orientation
      const sp=(p&1)?1:-1,sq=(q&1)?-1:1;
      mit[(p>>1)*4+(p&1)*2]=mx*sp;mit[(p>>1)*4+(p&1)*2+1]=my*sp;
      mit[(q>>1)*4+(q&1)*2]=mx*sq;mit[(q>>1)*4+(q&1)*2+1]=my*sq;
-    }else if(!bent)discs.push(p,v);
+    }else if(!bent){discs.push(p,v);if(shift[q])discs.push(q,v)} // the two halves of a divided road end apart
     continue;
    }
    if(n>=3){
@@ -352,7 +375,10 @@ class Render2{
       if(ok)through=[p,q]}}
     for(let i=0;i<n;i++){
      const p=arms[s+i],a=out(p),hw=hwR[p>>1];let t=0;
-     for(let j=0;j<n;j++){if(i===j)continue;const q=arms[s+j],b=out(q),hq=hwR[q>>1],c=a[0]*b[0]+a[1]*b[1],sn=Math.abs(a[0]*b[1]-a[1]*b[0]);
+     for(let j=0;j<n;j++){if(i===j)continue;const q=arms[s+j],b=out(q),c=a[0]*b[0]+a[1]*b[1],sn=Math.abs(a[0]*b[1]-a[1]*b[0]);
+      if(sn<.2&&c>0){ // side by side and clear of each other, as the two halves of a divided road are
+       const ep=(p&1)*2,eq=(q&1)*2,ox=end[(q>>1)*4+eq]-end[(p>>1)*4+ep],oy=end[(q>>1)*4+eq+1]-end[(p>>1)*4+ep+1];if(Math.abs(ox*a[1]-oy*a[0])>hw+hwR[q>>1]-.5)continue}
+      const hq=hwR[q>>1]+Math.abs(shift[q]); // a shifted road reaches further from the node
       if(sn<.2){if(c>0)t=Math.max(t,hq*2);continue}
       t=Math.max(t,clamp((hq+hw*Math.abs(c))/sn,hq,hq*2.5+hw))}
      t=Math.min(t+1,len[p>>1]*.48);
@@ -423,15 +449,15 @@ class Render2{
   const put=(m,c,v)=>{let a=m.get(c);if(!a)m.set(c,a=[]);a.push(v)};
   for(const l of W.lots||[])put(this.lotBin,this._chunk(l.x,l.y),l);
   const D=W.drives;
-  if(D){const n=D.edge.length;for(let i=0;i<n;i++){const e=D.edge[i],a=W.ea[e],b=W.eb[e],t=clamp(D.s[i]/(W.eL[e]||1),0,1);put(this.driveBin,this._chunk(W.nx[a]+(W.nx[b]-W.nx[a])*t,W.ny[a]+(W.ny[b]-W.ny[a])*t),i)}}
+  if(D){const n=D.edge.length;for(let i=0;i<n;i++){const e=D.edge[i],a=W.ea[e],b=W.eb[e],t=clamp(D.s[i]/(W.eL[e]||1),0,1);this._ends(e,tmp);put(this.driveBin,this._chunk(tmp[0]+(tmp[2]-tmp[0])*t,tmp[1]+(tmp[3]-tmp[1])*t),i)}}
   this.chunks=new Map();this.chunkVerts=0;this._tmp={};
   this.routeKey='';this.routeMesh=null;
  }
  _chunk(x,y){return clamp((y-this.oy)/CH|0,0,this.rows-1)*this.cols+clamp((x-this.ox)/CH|0,0,this.cols-1)}
  // fills P with the geometry of piece k
  _piece(k,P){
-  const W=this.W,i=this.pr[k],e=this.road_[i],a=W.ea[e],b=W.eb[e],t0=this.pt0[k],t1=this.pt1[k],m=this.mit;
-  const ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,z0=W.ez0[e],dz=W.ez1[e]-z0,lx=this.uy[i],ly=-this.ux[i];
+  const W=this.W,i=this.pr[k],e=this.road_[i],t0=this.pt0[k],t1=this.pt1[k],m=this.mit,E=this.ends;
+  const ax=E[i*4],ay=E[i*4+1],dx=E[i*4+2]-ax,dy=E[i*4+3]-ay,z0=W.ez0[e],dz=W.ez1[e]-z0,lx=this.uy[i],ly=-this.ux[i];
   P.i=i;P.e=e;P.x0=ax+dx*t0;P.y0=ay+dy*t0;P.x1=ax+dx*t1;P.y1=ay+dy*t1;P.h0=z0+dz*t0;P.h1=z0+dz*t1;
   if(t0===0){P.m0x=m[i*4];P.m0y=m[i*4+1]}else{P.m0x=lx;P.m0y=ly}
   if(t1===1){P.m1x=m[i*4+2];P.m1y=m[i*4+3]}else{P.m1x=lx;P.m1y=ly}
@@ -454,31 +480,33 @@ class Render2{
  // asphalt of a junction: the arm ends, joined by rounded kerb corners
  _junction(B,it){
   const W=this.W,v=it.v,x=W.nx[v],y=W.ny[v],h=it.h,A=[];let tier=0,best=-1,wide=0;
-  for(let k=this.armStart[v];k<this.armStart[v+1];k++)wide=Math.max(wide,this.hwR[this.arms[k]>>1]);
+  for(let k=this.armStart[v];k<this.armStart[v+1];k++)wide=Math.max(wide,this.hwR[this.arms[k]>>1]+Math.abs(this.shift[this.arms[k]]));
   for(let k=this.armStart[v];k<this.armStart[v+1];k++){
    const arm=this.arms[k],i=arm>>1,s=arm&1?-1:1,e=this.road_[i],ux=this.ux[i]*s,uy=this.uy[i]*s;
    const t=Math.min(this.len[i]*.5,Math.max(2,Math.min(this.trim[arm],wide*1.15+1)));
    const rank=W.etier[e]===6?1.5:W.etier[e];if(rank>best){best=rank;tier=W.etier[e]}
-   A.push({ux,uy,t,max:this.len[i]*.49,hw:this.hwR[i],e,ang:Math.atan2(uy,ux),c:null});
+   const q=i*4+(arm&1)*2,ox=this.ends[q]-x,oy=this.ends[q+1]-y; // where the (perhaps shifted) arm ends
+   A.push({ux,uy,ox,oy,t,max:this.len[i]*.49,hw:this.hwR[i],e,ang:Math.atan2(uy,ux),at:Math.atan2(oy+uy*30,ox+ux*30),c:null});
   }
-  A.sort((a,b)=>a.ang-b.ang);
+  A.sort((a,b)=>a.at-b.at);
   const n=A.length;
   for(let q=0;q<n;q++){ // the corner between arm a's left kerb and the next arm's right kerb
    const a=A[q],b=A[(q+1)%n],gap=(b.ang-a.ang+6.28319)%6.28319;if(gap<.3||gap>5.2)continue;
-   const Dx=b.uy*b.hw+a.uy*a.hw,Dy=-b.ux*b.hw-a.ux*a.hw,cr=a.ux*b.uy-a.uy*b.ux; // where the two kerb lines meet
+   const Dx=b.uy*b.hw+a.uy*a.hw+b.ox-a.ox,Dy=-b.ux*b.hw-a.ux*a.hw+b.oy-a.oy,cr=a.ux*b.uy-a.uy*b.ux; // where the two kerb lines meet
    if(Math.abs(cr)<.02)continue; // the two kerbs run straight on
    const s=(Dx*b.uy-Dy*b.ux)/cr,r=(Dx*a.uy-Dy*a.ux)/cr;
    // on the outside of a bent through road the kerbs meet behind the node; otherwise a kerb radius of 6 or 8 m
    const R=Math.min(a.hw,b.hw)>5?8:6,want=gap>2.85?Math.max(-s,-r,0)+5:Math.min(R/Math.tan(gap/2),14),k=Math.min(want,a.max-s,b.max-r);if(!(k>.5))continue;
    a.t=Math.max(a.t,s+k);b.t=Math.max(b.t,r+k);
-   a.c={s,r,k,X:x-a.uy*a.hw+a.ux*s,Y:y+a.ux*a.hw+a.uy*s};
+   a.c={s,r,k,X:x+a.ox-a.uy*a.hw+a.ux*s,Y:y+a.oy+a.ux*a.hw+a.uy*s};
   }
   const pts=[],m=tier*4+1;
   const add=(px,py,nx,ny,hw,e)=>pts.push(px,py,nx,ny,hw,e);
   for(let q=0;q<n;q++){
    const a=A[q],b=A[(q+1)%n],lx=-a.uy,ly=a.ux;
-   add(x+a.ux*a.t-lx*a.hw,y+a.uy*a.t-ly*a.hw,-lx,-ly,a.hw,a.e);
-   add(x+a.ux*a.t+lx*a.hw,y+a.uy*a.t+ly*a.hw,lx,ly,a.hw,a.e);
+   const px=x+a.ox+a.ux*a.t,py=y+a.oy+a.uy*a.t;
+   add(px-lx*a.hw,py-ly*a.hw,-lx,-ly,a.hw,a.e);
+   add(px+lx*a.hw,py+ly*a.hw,lx,ly,a.hw,a.e);
    const c=a.c;if(!c)continue;
    const x0=c.X+a.ux*c.k,y0=c.Y+a.uy*c.k,x2=c.X+b.ux*c.k,y2=c.Y+b.uy*c.k;
    for(let j=0;j<=8;j++){const u=j/8,w=1-u,hw=u<.5?a.hw:b.hw;
@@ -495,10 +523,13 @@ class Render2{
   const W=this.W,cut=this.cut[p],x=W.nx[v],y=W.ny[v],i=p>>1,j=q>>1,sp=p&1?-1:1,sq=q&1?-1:1;
   const ax=this.ux[i]*sp,ay=this.uy[i]*sp,bx=this.ux[j]*sq,by=this.uy[j]*sq,wp=this.hwR[i],wq=this.hwR[j];
   const end=(arm,T)=>{const e=this.road_[arm>>1],t=T/this.len[arm>>1];return arm&1?W.ez1[e]+(W.ez0[e]-W.ez1[e])*t:W.ez0[e]+(W.ez1[e]-W.ez0[e])*t};
-  const x0=x+ax*cut,y0=y+ay*cut,x2=x+bx*cut,y2=y+by*cut,h0=end(p,cut),h2=end(q,cut),n=Math.max(4,Math.min(14,Math.round(Math.acos(clamp(-(ax*bx+ay*by),-1,1))*9)+2));
+  // each arm's own end (shifted roads do not meet at the node); the control point is where the two lines cross
+  const E=this.ends,a0=i*4+(p&1)*2,b0=j*4+(q&1)*2,px0=E[a0],py0=E[a0+1],qx0=E[b0],qy0=E[b0+1],Dx=qx0-px0,Dy=qy0-py0,c=ax*by-ay*bx,t=Math.abs(c)>.03?(Dx*by-Dy*bx)/c:1e9;
+  const vx=Math.abs(t)<cut+10?px0+ax*t:(px0+qx0)/2,vy=Math.abs(t)<cut+10?py0+ay*t:(py0+qy0)/2;
+  const x0=px0+ax*cut,y0=py0+ay*cut,x2=qx0+bx*cut,y2=qy0+by*cut,h0=end(p,cut),h2=end(q,cut),n=Math.max(4,Math.min(14,Math.round(Math.acos(clamp(-(ax*bx+ay*by),-1,1))*9)+2));
   let px=x0,py=y0,d=0;
-  for(let k=0;k<=n;k++){const u=k/n,w=1-u,X=w*w*x0+2*w*u*x+u*u*x2,Y=w*w*y0+2*w*u*y+u*u*y2;
-   const tx=2*w*(x-x0)+2*u*(x2-x),ty=2*w*(y-y0)+2*u*(y2-y),l=Math.hypot(tx,ty)||1,cr=tx*2*(y2-2*y+y0)-ty*2*(x2-2*x+x0);
+  for(let k=0;k<=n;k++){const u=k/n,w=1-u,X=w*w*x0+2*w*u*vx+u*u*x2,Y=w*w*y0+2*w*u*vy+u*u*y2;
+   const tx=2*w*(vx-x0)+2*u*(x2-vx),ty=2*w*(vy-y0)+2*u*(y2-vy),l=Math.hypot(tx,ty)||1,cr=tx*2*(y2-2*vy+y0)-ty*2*(x2-2*vx+x0);
    d+=Math.hypot(X-px,Y-py);px=X;py=Y;
    // left of travel on screen is (ty,-tx); the bend turns that way when cr is negative
    f(X,Y,w*w*h0+2*w*u*h+u*u*h2,ty/l,-tx/l,wp+(wq-wp)*u,Math.abs(cr)>1e-6?-(l*l*l)/cr:1e9,d,u,k)}
@@ -535,7 +566,7 @@ class Render2{
   }
  }
  _disc(B,it){
-  const W=this.W,e=this.road_[it.arm>>1],x=W.nx[it.v],y=W.ny[it.v],hw=this.hwR[it.arm>>1],m=W.etier[e]*4+1,S=12;
+  const W=this.W,e=this.road_[it.arm>>1],q=(it.arm>>1)*4+(it.arm&1)*2,x=this.ends[q],y=this.ends[q+1],hw=this.hwR[it.arm>>1],m=W.etier[e]*4+1,S=12;
   for(let i=0;i<S;i++){const a=i/S*6.28318,b=(i+1)/S*6.28318;B.v(x,y,it.h,0,0,0,m,e,e);B.v(x,y,it.h,Math.cos(a),Math.sin(a),hw,m,e,e);B.v(x,y,it.h,Math.cos(b),Math.sin(b),hw,m,e,e)}
  }
  // nearest ground-level road distance test (used for pillars)
@@ -631,6 +662,7 @@ class Render2{
  _towns(){
   const B=new Buf();
   for(const c of this.W.cities){
+   if(c.outside)continue; // only road stubs leading there
    const pts=[],n=72;
    for(let i=0;i<n;i++){const a=i/n*6.28318;let r=c.r*1.04;if(c.kind!=='planned')r*=1+(c.kind==='organic'?.09:.05)*(Math.sin(a*3+c.id)+.7*Math.sin(a*5+c.id*2));pts.push([c.x+Math.cos(a)*r,c.y+Math.sin(a)*r])}
    B.poly(pts,0,C_.town);
@@ -704,9 +736,9 @@ class Render2{
   // driveways: from the road edge outward
   const D=W.drives;
   for(const i of this.driveBin.get(c)||[]){
-   const e=D.edge[i],a=W.ea[e],b=W.eb[e],dx=W.nx[b]-W.nx[a],dy=W.ny[b]-W.ny[a],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+   const e=D.edge[i],E=this._ends(e,[]),dx=E[2]-E[0],dy=E[3]-E[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
    const t=D.s[i]/(W.eL[e]||L),q=D.side[i],nx=uy*q,ny=-ux*q,hw=W.erev[e]<0?W.elanes[e]*LW/2:W.elanes[e]*LW,l=D.len[i];
-   const sx=W.nx[a]+dx*t+nx*(hw-.2),sy=W.ny[a]+dy*t+ny*(hw-.2);
+   const sx=E[0]+dx*t+nx*(hw-.2),sy=E[1]+dy*t+ny*(hw-.2);
    B.rect(sx+nx*l/2,sy+ny*l/2,nx,ny,l/2,1.4,C_.drive);
    segMark(sx,sy,sx+nx*(l+3),sy+ny*(l+3),3.4);
   }
@@ -727,7 +759,7 @@ class Render2{
   }
   this._schoolGround(B,c,segMark);
   // buildings, only inside towns
-  const cities=W.cities.filter(o=>Math.hypot(clamp(o.x,X,X+CH)-o.x,clamp(o.y,Y,Y+CH)-o.y)<o.r);
+  const cities=W.cities.filter(o=>!o.outside&&Math.hypot(clamp(o.x,X,X+CH)-o.x,clamp(o.y,Y,Y+CH)-o.y)<o.r);
   if(!cities.length)return;
   const free=(cx,cy,ux,uy,hl,hw)=>{ // whole oriented rect inside the chunk and on empty cells
    const ex=Math.abs(ux)*hl+Math.abs(uy)*hw,ey=Math.abs(uy)*hl+Math.abs(ux)*hw;
@@ -812,7 +844,7 @@ class Render2{
     let segs=[],hw=1.5,last=-1;
     for(const e of ids){
      if(e<0||e>=W.E)continue;
-     const a=W.ea[e],b=W.eb[e],ax=W.nx[a],ay=W.ny[a],dx=W.nx[b]-ax,dy=W.ny[b]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
+     const a=W.ea[e],b=W.eb[e],E=this._ends(e,[]),ax=E[0],ay=E[1],dx=E[2]-ax,dy=E[3]-ay,L=Math.hypot(dx,dy)||1,two=W.erev[e]>=0;
      const off=two?W.elanes[e]*LW/2:0,w=two?Math.min(W.elanes[e]*LW*.5-.5,1.5):Math.min(W.elanes[e]*LW*.5-.6,1.5);
      if(segs.length&&last!==a){ribbon(g,segs,hw);segs=[];hw=1.5}
      segs.push(SM.setSeg(SM.seg(),ax,ay,dx/L,dy/L,L,W.ez0[e],W.ez1[e],off));hw=Math.min(hw,w);last=b;
@@ -1062,6 +1094,7 @@ class Render2{
   if(signFade>0){
    g.globalAlpha=signFade;
    for(const c of W.cities){
+    if(c.outside)continue;
     const p=S(c.x,c.y);let y=p.y-c.r*z*1.06-14;const x=p.x;
     g.font='800 15px'+FONT;const tw=g.measureText(c.name).width+22;
     if(x<-tw||x>w+tw||p.y+c.r*z<0||y>h)continue;y=clamp(y,16,h-16);
@@ -1072,6 +1105,7 @@ class Render2{
    }
    g.globalAlpha=1;
   }
+  for(const c of W.cities){if(!c.outside)continue;const p=S(c.x,c.y);if(on(p,80))halo('to '+c.name,p.x,p.y,'700 13px',C.ink)}
   this._schoolLabels(S,on,claim,halo);
   // place names and car parks
   if(z>.6&&W.places){
@@ -1157,7 +1191,7 @@ Object.assign(Render2.prototype,{
   const fill=new Buf(4096),edge=new Buf(8192);
   for(let i=0;i<this.road_.length;i++){
    const e=this.road_[i],r=W.erev[e];if(!W.zoneLimit[e]&&!(r>=0&&W.zoneLimit[r]))continue;
-   const a=W.ea[e],b=W.eb[e],x0=W.nx[a],y0=W.ny[a],x1=W.nx[b],y1=W.ny[b],ux=this.ux[i],uy=this.uy[i],mx=uy,my=-ux,hw=this.hwR[i],L=this.len[i];
+   const x0=this.ends[i*4],y0=this.ends[i*4+1],x1=this.ends[i*4+2],y1=this.ends[i*4+3],ux=this.ux[i],uy=this.uy[i],mx=uy,my=-ux,hw=this.hwR[i],L=this.len[i];
    fill.line(x0,y0,0,mx,my,x1,y1,0,mx,my,0,hw,C_.zone,0,L,0);
    // round the ends so bends and corners stay covered
    for(const[x,y]of[[x0,y0],[x1,y1]])for(let k=0;k<10;k++){const p=k*.6283,q=p+.6283;fill.v(x,y,0,0,0,0,C_.zone,0,0);fill.v(x,y,0,Math.cos(p),Math.sin(p),hw,C_.zone,0,0);fill.v(x,y,0,Math.cos(q),Math.sin(q),hw,C_.zone,0,0)}
@@ -1173,9 +1207,9 @@ Object.assign(Render2.prototype,{
   flat(a*.9,.7);this._all(this.zoneM[1]);
  },
  _zebra(B,P){
-  const W=this.W,Z=W.zebra,e=P.e,L=P.len,ux=P.ux,uy=P.uy,nx=uy,ny=-ux,a=W.ea[e],ax=W.nx[a],ay=W.ny[a],h=W.ez0[e];
+  const W=this.W,Z=W.zebra,e=P.e,L=P.len,ux=P.ux,uy=P.uy,nx=uy,ny=-ux,ax=this.ends[P.i*4],ay=this.ends[P.i*4+1],h=W.ez0[e],grow=L/(W.eL[e]||L); // crossings are placed by the engine's distance
   for(let k=Z.start[e];k<Z.start[e+1];k++){
-   const s=(Z.s0[k]+Z.s1[k])/2,depth=Z.s1[k]-Z.s0[k];if(s<P.t0*L||s>=P.t1*L)continue;
+   const s=(Z.s0[k]+Z.s1[k])/2*grow,depth=Z.s1[k]-Z.s0[k];if(s<P.t0*L||s>=P.t1*L)continue;
    const n=Math.floor((P.hw*2-.6+.55)/1.05),first=-(n-1)*1.05/2;
    for(let j=0;j<n;j++){const o=first+j*1.05;B.rect(ax+ux*s+nx*o,ay+uy*s+ny*o,ux,uy,depth/2,.27,C_.mark,h)}
   }
@@ -1191,10 +1225,10 @@ Object.assign(Render2.prototype,{
    if(clash)continue;
    // along the road, but never upside down on the map, so it can be read
    const n=W.elanes[k],txt=String(Math.round(W.zoneLimit[k]*3.6)),flip=P.ux<-.05||(Math.abs(P.ux)<=.05&&P.uy>0),rx=flip?-P.ux:P.ux,ry=flip?-P.uy:P.uy,upx=ry,upy=-rx;
-   const dx=fwd?P.ux:-P.ux,dy=fwd?P.uy:-P.uy,a=W.ea[k];
+   const dx=fwd?P.ux:-P.ux,dy=fwd?P.uy:-P.uy,q0=i*4+(fwd?0:2);
    for(let l=0;l<n;l++){
     const off=W.erev[k]<0?(n/2-l-.5)*LW:(n-1-l+.5)*LW; // to the left of travel
-    const cx=W.nx[a]+dx*along+dy*off,cy=W.ny[a]+dy*along-dx*off;
+    const cx=this.ends[q0]+dx*along+dy*off,cy=this.ends[q0+1]+dy*along-dx*off;
     const at=(x,y)=>[cx+rx*x+upx*y,cy+ry*x+upy*y];
     for(let c=0;c<txt.length;c++)for(const st of DIGITS[txt[c]]||[]){
      const ox=(c-txt.length/2)*2.3+.35;
