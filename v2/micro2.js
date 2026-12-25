@@ -125,6 +125,7 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   if(this.atStop(c))return null;let d=e.L-c.s,l=lane;
   for(let j=c.i+1;j<c.r.length&&d<R;j++){const f=edges[c.r[j]];if(!this.active.has(f.id))return j===c.i+1&&this.full(f.id)?{gap:d-1,v:0,o:{id:0,v:0,k:{len:0}}}:null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(d+o.s>R+20)break;if(o!==c&&!this.beside(c,o)&&this.knows(c,o,d+o.s))return{gap:d+o.s-o.k.len,v:o.v,o}}d+=f.L}
   return null}
+ otherHalf(c,b){const E=this.W.edges;let d=-c.s,l=c.lane;for(let j=c.i;j<c.r.length&&d<SIGHT;j++){const f=E[c.r[j]];if(!this.active.has(f.id))return null;l=Math.min(l,f.lanes-1);for(const o of f.q[l]){if(o===c||o===b||j===c.i&&o.s<=c.s||o.half===b.half)continue;return this.knows(c,o,d+o.s)?{gap:d+o.s-o.k.len,v:o.v}:null}if(j===c.i&&this.atStop(c))return null;d+=f.L}return null}
  knows(c,o,d){const p=c.eff||this.cfg;if(o.haz)return d<Math.max(SIGHT,c.human?0:p.hear);if((c.human||p.cameras)&&d<SIGHT)return true;return this.link(c,o)}
  atStop(c){return c.stops.length&&this.W.edges[c.e].b===c.stops[0]}
  idm(c,v0,gap,vl){const a=c.k.a,b=2.5,T=c.human?1.6:c.T,s=(c.half>=0?1.5:3)+Math.max(0,c.v*T+c.v*(c.v-vl)/(2*Math.sqrt(a*b)));return a*(1-(c.v/v0)**4-(s/Math.max(gap,.3))**2)}
@@ -184,6 +185,8 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
     else if(net&&!lag&&cf.together&&L.o.acc>.3&&c.v<=L.v+.3&&c.v<12&&L.gap>(c.half>=0?1.2:2.4)+.35*c.v)a=Math.max(a,Math.min(c.k.a,L.o.acc*.95))} // pull away together with the car in front
    // look past the one in front: it may turn off, and then the end of the queue on my own road is what matters
    if(L&&L.o.e===c.e&&e.L-c.s<80&&!this.atStop(c)){const f=E[c.r[c.i+1]];if(f&&this.active.has(f.id)){const l=Math.min(c.lane,f.lanes-1),d=e.L-c.s;for(const z of f.q[l]){if(z===c||z===L.o||this.beside(c,z))continue;if(this.knows(c,z,d+z.s))a=Math.min(a,this.idm(c,v0,d+z.s-z.k.len,z.v));break}}}
+   // two motorcycles share a lane: a wider vehicle behind one of them must also mind the one in the other half
+   if(L&&c.half<0&&L.o.half>=0){const o=this.otherHalf(c,L.o);if(o)a=Math.min(a,this.idm(c,v0,o.gap,o.v))}
    if(c.yieldTo){const g=c.yieldTo.s-c.yieldTo.k.len-c.s;if(c.yieldTo.e===c.e&&c.yieldTo.lane!==c.lane&&g>0)a=Math.min(a,Math.max(-2.5,this.idm(c,v0,g,c.yieldTo.v)));c.yieldTo=null}
    if(c.fol){const f=this.idm(c,v0,c.fol.gap,c.fol.v);a=Math.min(a,e.L-c.s-W.nodes[e.b].sb>c.v*c.v/5+10?Math.max(-2,f):f)}
    const end=e.L-c.s,stop=this.atStop(c),nx=E[c.r[c.i+1]];
@@ -414,8 +417,10 @@ class Hybrid{
   if(m.waitOn[k]>=0)m._unwait(k);if(m.resv[k]>=0){const f=m.resv[k];m.reserved[f]--;m.resv[k]=-1;m._wake(f)}
   m.head[k]=m.tail[k]=-1;m.onEdge[k]=0;m.blocked[k]=-1;for(const[c]of list){m.cState[c]=2;m.cEdge[c]=k;m.inMicro++}m.setMicro(k,true);
   const busy=[...this.V.nodes[e.a].claims.values()].some(q=>q.o===k); // a car is already booked onto this road: keep its entrance clear
+  // vehicles already in detail that are about to drive in need room to slow down behind whatever we put here
+  let clear=0;for(const j of this.V.nodes[e.a].inn)if(s.active.has(j)){const f=this.V.edges[j];for(const c of s.cars)if(c.e===j&&!c.parked&&c.r[c.i+1]===k)clear=Math.max(clear,c.v*c.v/5+c.v*.6+4-(f.L-c.s))}
   const rear=new Array(e.lanes).fill(e.L+1),vr=new Array(e.lanes).fill(e.v);
-  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy){this.pending.push([c,k]);return}
+  list.forEach(([c,p])=>{const K=VEH[VK[m.vtype[c]]];let l=0;for(let i=1;i<e.lanes;i++)if(rear[i]>rear[l]+15)l=i;const x=Math.min(p,rear[l]-3,e.L-1);if(x<K.len+1||x<K.len+18&&busy||x-K.len<clear){this.pending.push([c,k]);return}
    const g=rear[l]-x,free=rear[l]>e.L,v=Math.min(e.v*.8,K.vmax*KMH*.8,Math.sqrt((free?0:vr[l]**2)+2*1.5*Math.max(0,(free?e.L-x:g)-4)));this.put(c,k,l,x,v);rear[l]=x-K.len;vr[l]=v})}
  off(k){const m=this.meso,s=this.sim,e=this.V.edges[k];s.active.delete(k);m.setMicro(k,false);if(m.crossT[k]>0)m.obs[k]=Math.max(m.obs[k],m.crossT[k]);m.crossT[k]=0;
   for(const c of s.cars.filter(c=>c.e===k&&!c.mine).sort((a,b)=>b.s-a.s)){if(c.dead){s.leave(c);continue}m.inMicro--;m._push(c.m,k,m.t-Math.min(.98,c.s/e.L)*m.ff[k]);c.m=-1;s.drop(c);this.stat.toMeso++}
