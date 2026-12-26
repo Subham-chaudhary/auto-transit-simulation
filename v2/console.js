@@ -335,7 +335,9 @@ function segment(e){const E=V.edges[e],lanes=new Array(E.lanes).fill(0);let n=0,
  if(sim.active.has(e)){E.q.forEach((q,l)=>{for(const c of q||[])if(!c.haz&&!c.parked){lanes[l]++;n++;v+=c.v*3.6}});}
  const k=meso.onEdge[e];if(k){for(let l=0;l<E.lanes;l++)lanes[l]+=k/E.lanes;n+=k;v+=k*meso.edgeSpeedRatio(e)*W.ev[e]*3.6}
  return{lanes,n,v,km:E.L/1000}}
-const critical=()=>35-18*sim.cfg.humans;
+// share of moving vehicles driven by people: every kind set to people, plus the slider's share of the rest
+const humanShare=()=>{const h=sim.cfg.humans,b=['car','auto','bus','truck','bike'].reduce((s,k,i)=>s+(sim.cfg.manual.includes(k)?Meso.MIX[i]:0),0);return b+(1-b)*h};
+const critical=()=>35-18*humanShare();
 function mark(d){const c=critical();return d>c?['broke','Breaking down']:d>c*.7?['dense','Dense']:['','Free']}
 const markHtml=d=>{const[c,t]=mark(d);return`<span class="mark ${c}">${t}</span>`};
 const compass=e=>{const E=V.edges[e];return Math.abs(E.dx)>Math.abs(E.dy)?E.dx>0?'Eastbound':'Westbound':E.dy>0?'Southbound':'Northbound'};

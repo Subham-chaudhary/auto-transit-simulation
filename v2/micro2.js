@@ -59,7 +59,8 @@ const CFG={hear:300,   // radio range between cars, metres
  smart:false,          // lights that watch the queues and share out the green
  dark:false,           // power cut: every light is off
  wet:false,            // rain: longer gaps, softer braking
- humans:0};            // share of other vehicles driven by people, with no radio
+ humans:0,             // share of other vehicles driven by people, with no radio
+ manual:[]};           // kinds always driven by people with no radio, such as ['bike','auto']; 'humans' then covers the other vehicles
 const SIGHT=90;        // what cameras or eyes cover without any radio
 const TURN=30;         // longest turn one road holds a junction while others wait, seconds
 const STEP=.2;         // longest time step; longer ones are cut up, so results do not depend on playback speed
@@ -114,7 +115,9 @@ c.bat=.25;c.dead=false;if(c.deadH){this.clearHazard(c.deadH);c.deadH=null}c.tryA
   const h={id:this.nid++,e:eid,rev:e.rev,s:Math.max(12,Math.min(e.L-12,s)),kind,shut,both:kind==='close'&&e.rev>=0,told:kind==='close',lane:0};
   h.x=this.W.nodes[e.a].x+e.dx*h.s;h.y=this.W.nodes[e.a].y+e.dy*h.s;this.haz.push(h);return h}
  clearHazard(h){this.haz=this.haz.filter(x=>x!==h)}
- spawn(kind,route,stops,mine){const c={id:this.nid,half:kind==='bike'?this.nid++%2:(this.nid++,-1),kind,k:VEH[kind],e:route[0],r:route,i:0,s:VEH[kind].len+1,v:0,lane:0,lat:0,cool:0,wait:0,stops,know:new Set(),cl:new Set(),x:0,y:0,mine,still:0,t0:this.t,bat:mine?1:.35+.65*this.R(),dist:0,dwell:0,acc:0,err:(hash(this.nid,91)+hash(this.nid,92)+hash(this.nid,93)-1.5)*2,T:this.cfg.headway,chk:this.R()*30,yieldTo:null};if(!mine&&hash(c.id,77)<this.cfg.humans)c.human=true;if(!mine&&hash(c.id,78)<this.cfg.rush)c.prio=true;this.cars.push(c);const p=this.pos(c);c.x=p.x;c.y=p.y;return c}
+ // is this vehicle driven by a person with no radio? Never the user's own
+ isHuman(c){return!c.mine&&(this.cfg.manual.includes(c.kind)||hash(c.id,77)<this.cfg.humans)}
+ spawn(kind,route,stops,mine){const c={id:this.nid,half:kind==='bike'?this.nid++%2:(this.nid++,-1),kind,k:VEH[kind],e:route[0],r:route,i:0,s:VEH[kind].len+1,v:0,lane:0,lat:0,cool:0,wait:0,stops,know:new Set(),cl:new Set(),x:0,y:0,mine,still:0,t0:this.t,bat:mine?1:.35+.65*this.R(),dist:0,dwell:0,acc:0,err:(hash(this.nid,91)+hash(this.nid,92)+hash(this.nid,93)-1.5)*2,T:this.cfg.headway,chk:this.R()*30,yieldTo:null};if(this.isHuman(c))c.human=true;if(!mine&&hash(c.id,78)<this.cfg.rush)c.prio=true;this.cars.push(c);const p=this.pos(c);c.x=p.x;c.y=p.y;return c}
  startTrip(kind,route,stops){this.endTrip();const e0=this.W.edges[route[0]];for(const o of this.cars.slice())if(o.e===e0.id&&o.s<60)this.leave(o);this.me=this.spawn(kind,route.slice(),stops.slice(),true);this.gaps0={won:0,lost:0};return this.me}
  leave(c){if(c.m>=0)this.meso.finish(c.m);this.drop(c)}
  // The route of a queue-engine car comes from its own routing table, a few roads at a time.

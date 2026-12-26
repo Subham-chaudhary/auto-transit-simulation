@@ -31,6 +31,10 @@ No humans, lights kept +9.5% (range 6 to 13); smart lights with all human +6%; l
 junction 'agree' with humans near = CFG.fallback: lights come back, stop-and-look at every junction without lights. Costs 14 to 18% from 90% to 40% human. NOT the effect of removing lights.
 Radio fully down is worse than all human (-26%). 18 crashes in 945 main trips: 14 crossing at a junction, 4 braking too late.
 
+## 26 December, driver groups
+City > Settings > Whole network: "Always driven by people" per vehicle kind (CFG.manual, sim.isHuman). Test: test_manual.js. NOT on the live page yet: the user asked to hold.
+With every two-wheeler human (72% of traffic) and all else on the network, 21 trips, average traffic: lights kept +3.1% (0.2 to 6), lights off +9.3% (5 to 14), careful rule -17.5%. Data: tests_bbsr/res5.jsonl (run5.js with a bikesHuman flag, now CFG.manual).
+
 ## Next
 - Make the careful rule cheaper: slow and look only when a human is really on a crossing path. Then rerun 90 to 10%.
 - Radio failure mode (same rule). Junction crossing crashes.
