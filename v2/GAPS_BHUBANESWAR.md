@@ -1,4 +1,4 @@
-# Gaps found in Bhubaneswar (live version 11), 25 December 2026. Nothing fixed yet.
+# Gaps found in Bhubaneswar (live version 11), 25 December 2026. Fixed since (version 13): only 58 junctions have lights (was ~2,000), spawn and lane-change crashes. The rest is open.
 1. Traffic builds up: at Realistic (.35) vehicles in jams 32% -> 41% over 2 h, trips finished per 20 min 18,050 -> 13,840; at Rush hour 42% -> 54%. Worst: Rasulgarh, Palasuni, Hanspal, Kesora, Sai Mandir.
 2. Buses: on time 43% after 1 h, 8.6 min late on average. 47 of 124 directions cross their own path. 87 have over 4 km without a mapped stop (route 16: 14 km). 59 of 207 mapped stop names unserved.
 3. Setting the clock to 02:00 leaves about 107 buses running; going back adds more (231).

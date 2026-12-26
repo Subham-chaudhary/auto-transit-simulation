@@ -1,5 +1,5 @@
-# Status, 25 December 2026
-Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 11: real city mode). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
+# Status, 26 December 2026
+Page: https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak (version 13: real city mode, crash fixes, 58 lights). Build: `sh v2/build2.sh && sed '1,3d' v2/index.html > index.html`.
 Modules and interfaces: v2/CONTRACT.md, CONTRACT2.md, CONTRACT3.md. Browser tests: v2/t_ui.js, v2/t_layout.js.
 
 ## Verdict against the four marks set in advance (three rounds done)
@@ -25,7 +25,15 @@ Cars now book several short crossings ahead (sim.book). Six trips across the cit
 Estimates: traffic amounts, car parks, chargers, food, schools, houses. Tests: t_city.js, t_real.js, t_bus.js; CITY=bhubaneswar node test_full.js.
 Newer official bus files exist (11 Dec 2026 times, 5 Aug 2026 stops) but could not be downloaded here.
 
+## Bhubaneswar test campaign, 26 December
+Results page: https://claude.ai/artifact/Ahk3t8tfr3P3v93mrA7Apv. Data and scripts: v2/tests_bbsr (res4.jsonl main and extras, resn.jsonl lights off).
+No humans, lights kept +9.5% (range 6 to 13); smart lights with all human +6%; lights off +6 to +11% at every share of humans.
+junction 'agree' with humans near = CFG.fallback: lights come back, stop-and-look at every junction without lights. Costs 14 to 18% from 90% to 40% human. NOT the effect of removing lights.
+Radio fully down is worse than all human (-26%). 18 crashes in 945 main trips: 14 crossing at a junction, 4 braking too late.
+
 ## Next
+- Make the careful rule cheaper: slow and look only when a human is really on a crossing path. Then rerun 90 to 10%.
+- Radio failure mode (same rule). Junction crossing crashes.
 - Trace those crashes (node -r ./hook.js test_full.js .4 '[[10,60]]' '{}').
 - Entry control: towers hold cars back before a full area (new, not built).
 - One taxi fleet check fails; bikes do not filter; CSV download needs the downloads capability; service on his PC, WebAssembly.

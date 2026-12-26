@@ -19,44 +19,44 @@
 .tl .bars .l{display:grid;grid-template-columns:minmax(0,1fr) 8.6em;align-items:center;gap:10px;font-size:14px}
 .tl .bars .b{height:12px;border-radius:0 4px 4px 0}
 .tl .wrap{overflow-x:auto}.tl table{border-collapse:collapse;width:100%;font-size:14px}.tl th,.tl td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
-.tl th{font-weight:500;color:var(--color-fg-muted)}.tl th:first-child,.tl td:first-child{text-align:left;padding-left:0}.tl .trips th:nth-child(2),.tl .trips td:nth-child(2),.tl .bus th:nth-child(2),.tl .bus td:nth-child(2){text-align:left}
+.tl th{font-weight:500;color:var(--color-fg-muted)}.tl th:first-child,.tl td:first-child{text-align:left;padding-left:0}.tl .trips th:nth-child(2),.tl .trips td:nth-child(2),.tl .ex th:nth-child(2),.tl .ex td:nth-child(2),.tl .bus th:nth-child(2),.tl .bus td:nth-child(2){text-align:left}
 .tl .trips td:first-child{min-width:150px}.tl .trips td:nth-child(2){min-width:130px}.tl .bus td:nth-child(2){min-width:200px}
 .tl .scr{max-height:430px;overflow:auto}.tl .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px;position:relative}
 .tl summary{cursor:pointer;font-weight:500;min-height:32px}.tl li{margin-bottom:8px;max-width:46em}.tl ul{padding-left:20px;margin:8px 0}
 </style>
 <main class="tl">
 <header id="top">
-<h1>Traffic flows better without human drivers, but the gain is modest and safety isn't solved</h1>
-<p>In simulated average Bhubaneswar traffic, replacing every human driver cuts an average trip from <b data-draw="a0" data-source="humans" data-field="kept_min" data-where="humans=100">—</b> to <b data-draw="a1" data-source="humans" data-field="kept_min" data-where="humans=0">—</b> minutes with today's traffic lights left in place.</p>
-<p class="mut">These are simulation results, not measurements from the road. "Average traffic" is about 12,000 vehicles, set so that trips roughly match published travel times. It isn't a live traffic feed.</p>
+<h1>Without human drivers traffic is about 10% faster, and smarter lights alone get over half of that</h1>
+<p>In simulated average Bhubaneswar traffic, replacing every human driver cuts an average trip from <b data-draw="a0" data-source="humans" data-field="kept_min" data-where="humans=100">—</b> to <b data-draw="a1" data-source="humans" data-field="kept_min" data-where="humans=0">—</b> minutes with today's traffic lights left in place. The network needs working radio: when it fails, trips are slower than with human drivers.</p>
+<p class="mut">These are simulation results, not measurements from the road. "Average traffic" is about 12,000 vehicles, set so that trips roughly match published travel times. It isn't a live traffic feed. All figures come from the rerun of 26 December, after faults in the simulator were fixed.</p>
 </header>
 <section class="figs" id="figures">
 <div id="fig-time"><span class="big" data-draw="f1" data-source="humans" data-field="kept_gain" data-where="humans=0">—</span><span class="lab">trip time saved with no human drivers, lights kept</span></div>
 <div id="fig-delay"><span class="big" data-draw="f2" data-source="humans" data-field="kept_delay_cut" data-where="humans=0">—</span><span class="lab">of the time lost to traffic removed. The rest of a trip is driving at the speed limit, which no system can save</span></div>
-<div id="fig-early"><span class="big" data-draw="f3" data-source="humans" data-field="removed_gain" data-where="humans=90">—</span><span class="lab">change if the lights are removed while 90% of drivers are still human, which is worse than today</span></div>
+<div id="fig-smart"><span class="big" data-draw="f3" data-source="extras" data-field="gain" data-where="key=smart-100-signalsa">—</span><span class="lab">trip time saved by lights that react to queues, with every driver still human</span></div>
 <div id="fig-bus"><span class="big" data-draw="f4" data-source="busavg" data-field="saved">—</span><span class="lab">minutes of driving saved on an average bus run, across the 62 Mo Bus routes</span></div>
 </section>
 <section id="graph-humans" data-embeddable>
-<h2>Fewer human drivers helps slowly, and removing the lights early backfires</h2>
-<p>Trip time saved compared with all-human traffic, at average traffic. The shaded bands show the likely range from 21 trips at each step. Where a band crosses zero, the change could be chance.</p>
-<div class="key"><span data-draw="k1"></span><span>Traffic lights kept</span><span data-draw="k2"></span><span>Traffic lights removed</span></div>
+<h2>The gain comes from smoother junctions, and the network's careful rule backfires</h2>
+<p>Trip time saved compared with all-human traffic, at average traffic. The shaded bands show the likely range from 21 trips at each step. Where a band crosses zero, the change could be chance.</p><p>Switching the lights off helps at every step, even with only human drivers. That assumes people take turns politely at a dark junction, which real drivers may not. The careful rule is the network's own: near a human driver it brings the lights back, and makes everyone stop and look at junctions that have none. That costs far more time than it saves until almost everyone is on the network.</p>
+<div class="key"><span data-draw="k1"></span><span>Traffic lights kept</span><span data-draw="k2"></span><span>Lights off, everyone takes turns</span><span data-draw="k9"></span><span>Network's careful rule</span></div>
 <div class="ch" data-draw="g1" data-source="humans"></div>
 </section>
 <section id="graph-rising" data-embeddable>
 <h2>It doesn't cancel out a doubling of traffic</h2>
-<p>Here traffic grows by 10% each time human drivers fall by 10%. With twice the vehicles and no human drivers, trips still take longer than they do at average traffic now, but less time than all-human traffic would at the same size.</p>
-<div class="key"><span class="c0"><i></i>All human, same traffic</span><span data-draw="k3"></span><span>Fewer humans, lights kept</span><span data-draw="k4"></span><span>Fewer humans, lights removed</span></div>
+<p>Here traffic grows by 10% each time human drivers fall by 10%. With twice the vehicles and no human drivers, trips still take longer than they do at average traffic now. With lights kept they beat all-human traffic of the same size. With no lights, that gain disappears.</p>
+<div class="key"><span class="c0"><i></i>All human, same traffic</span><span data-draw="k3"></span><span>Fewer humans, lights kept</span><span data-draw="k4"></span><span>Fewer humans, careful rule</span></div>
 <div class="ch" data-draw="g2" data-source="rising"></div>
 </section>
 <section id="trips">
-<h2>Station and Baramunda trips to KIIT gain most</h2>
-<p>Average minutes over three runs of each trip (two in heavy traffic). Published times come from public distance and travel sites and don't state how busy the road was.</p>
-<div class="ctl"><label for="tf">Traffic</label><select class="dash-select" id="tf"><option value="average">Average, about 12,000 vehicles</option><option value="heavy">Heavy, about 24,000 vehicles</option></select><span class="mut">Also changes the vehicle and road charts below</span></div>
+<h2>At average traffic, Station and Baramunda trips to KIIT gain most</h2>
+<p>Average minutes over three runs of each trip (two in heavy traffic), so small differences between trips can be luck. In heavy traffic with no lights, two trips get much slower: Rasulgarh to AIIMS and Cuttack to Khordha. Published times come from public distance and travel sites and don't state how busy the road was.</p>
+<div class="ctl"><label for="tf">Traffic</label><select class="dash-select" id="tf"><option value="average">Average, about 12,000 vehicles</option><option value="heavy">Heavy, about 24,000 vehicles</option></select><span class="mut">Also changes the vehicle, road and extra test sections below</span></div>
 <div class="wrap"><table class="trips" data-source="trips" data-row-key="key"><thead><tr><th data-field="trip">Trip</th><th data-field="published">Published time</th><th data-field="km">km</th><th data-field="human_min">All human</th><th data-field="half_min">Half human, lights kept</th><th data-field="kept_min">No humans, lights kept</th><th data-field="removed_min">No humans, no lights</th></tr></thead><tbody data-draw="tt"></tbody></table></div>
 </section>
 <section class="two">
-<div id="by-vehicle" data-embeddable><h2>Every kind of vehicle gains a similar amount</h2><p class="mut">Speed change with no human drivers, against all-human traffic. Taxis are simulated as cars, so they aren't separate.</p><div class="key"><span data-draw="k5"></span><span>Lights kept</span><span data-draw="k6"></span><span>Lights removed</span></div><div class="bars" data-draw="bv" data-source="vehicles"></div></div>
-<div id="by-road" data-embeddable><h2>City roads gain, highways barely do</h2><p class="mut">Speed change with no human drivers, against all-human traffic. Most of the gain is where vehicles meet: junctions and slip roads.</p><div class="key"><span data-draw="k7"></span><span>Lights kept</span><span data-draw="k8"></span><span>Lights removed</span></div><div class="bars" data-draw="br" data-source="roads"></div></div>
+<div id="by-vehicle" data-embeddable><h2>At average traffic, every kind of vehicle gains a similar amount</h2><p class="mut">Speed change with no human drivers, against all-human traffic. Taxis are simulated as cars, so they aren't separate.</p><div class="key"><span data-draw="k5"></span><span>Lights kept</span><span data-draw="k6"></span><span>Lights removed</span></div><div class="bars" data-draw="bv" data-source="vehicles"></div></div>
+<div id="by-road" data-embeddable><h2>Small roads and slip roads gain most, highways barely do</h2><p class="mut">Speed change with no human drivers, against all-human traffic. Highways have no lights or crossings, so there is little for the network to improve.</p><div class="key"><span data-draw="k7"></span><span>Lights kept</span><span data-draw="k8"></span><span>Lights removed</span></div><div class="bars" data-draw="br" data-source="roads"></div></div>
 </section>
 <section id="buses">
 <h2>Every bus route gets quicker</h2>
@@ -65,25 +65,32 @@
 </section>
 <section class="two">
 <div id="first-users"><h2>The first people to join gain almost nothing</h2><p>With 90% human drivers and lights kept, vehicles on the network average <b data-draw="u1" data-source="firstusers" data-field="network_kmh" data-where="key=ak90">—</b> km/h and human drivers <b data-draw="u2" data-source="firstusers" data-field="human_kmh" data-where="key=ak90">—</b> km/h. They share the same lanes, so they move at the same pace.</p><p>That matters for launch: early users would need another reason to join, such as comfort or safety, because time saved won't be one.</p></div>
-<div id="crashes" data-embeddable><h2>Crashes are the biggest problem to fix</h2><p>Crashes per 1,000 hours of driving in the simulation. There are few crashes in total, and the simulation crashes far more often than real roads do, so use this only to compare the groups. Automatic emergency braking was off.</p><div class="wrap"><table data-source="crashes" data-row-key="key"><thead><tr><th data-field="group">Drivers</th><th data-field="lights">Lights</th><th data-field="crashes">Crashes</th><th data-field="per_1000h">Per 1,000 hours</th></tr></thead><tbody data-draw="tc"></tbody></table></div></div>
+<div id="crashes" data-embeddable><h2>There are too few crashes to say which is safer</h2><p>The 945 main trips had <b data-draw="cx" data-source="crashtotal" data-field="crashes">—</b> crashes. Most happened where two vehicles crossed a junction too close together. The rest were vehicles braking too late on the highway or flyover. Cars on the network caused crashes too, so its junction rules still have gaps.</p><p>The simulation crashes far more often than real roads do, so use this only to compare the groups. Automatic emergency braking was off.</p><div class="wrap"><table data-source="crashes" data-row-key="key"><thead><tr><th data-field="group">Drivers</th><th data-field="lights">Junctions</th><th data-field="crashes">Crashes</th><th data-field="per_1000h">Per 1,000 driving hours</th></tr></thead><tbody data-draw="tc"></tbody></table></div></div>
 </section>
-<!--EXTRA-->
+<section id="extra-tests" data-embeddable>
+<h2>Losing the radio is the biggest weakness</h2>
+<p>Each row compares 14 trips with the same trips in normal conditions. With the radio fully down, the network is slower than all-human traffic, and 9 of the 23 crashes in these extra tests happened then. A power cut changes nothing for a network that doesn't use the lights. Rain slows everyone by a similar share. At average traffic, an ambulance gains clearly only when nobody else is a human driver.</p>
+<div class="ctl"><label for="te">Traffic</label><select class="dash-select" id="te"><option value="average">Average, about 12,000 vehicles</option><option value="heavy">Heavy, about 24,000 vehicles</option></select></div>
+<div class="wrap"><table class="ex" data-source="extras" data-row-key="key"><thead><tr><th data-field="test">Test</th><th data-field="who">Drivers</th><th data-field="normal_min">Normal, min</th><th data-field="test_min">In the test, min</th><th data-field="change">Change in trip time</th><th data-field="crashes">Crashes</th></tr></thead><tbody data-draw="te"></tbody></table></div>
+<p class="mut">The all-human power cut looks faster because simulated drivers take turns politely at dark junctions. Don't expect that on a real road.</p>
+</section>
 <section id="method"><h2>How far to trust this</h2>
 <ul>
 <li>Each result compares the same trip, traffic level and random start with its all-human twin, which removes much of the luck. Single trips still swing by 20% or more.</li>
 <li>Only the area around each trip was simulated vehicle by vehicle and switched to the network. The rest of the city ran on a simpler model.</li>
 <li>In the all-human runs the tested car has a human driver. In every other run it's on the network.</li>
-<li>The roads come from OpenStreetMap. The city's 58 traffic lights are partly mapped and partly estimated from known squares and large crossings.</li>
-<li>One trip out of 952 never finished: ITER to Patia with 20% humans and no lights, stuck behind a crash. It's left out of the averages, which flatters that point slightly.</li>
+<li>The roads come from OpenStreetMap. The city's 58 traffic lights are partly mapped and partly estimated from known squares and large crossings. They run on a fixed 46 second cycle, except in the smart lights test.</li>
+<li>With the lights off in both cases, no human drivers beat all human drivers by about 3%, give or take 5. So at average traffic most of the gain comes from junctions, and the network's own share could be small.</li>
+<li>Every trip in the rerun finished, so none is left out of the averages.</li>
 </ul></section>
 </main>
 <script>
-const C=[dash.colors[0],dash.colors[1]],rows=id=>{const d=dash.data(id);return d.status==='ok'?d.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v===null||v===''?null:isNaN(v)||k==='route'||k==='key'?v:+v]))):null};
+const C=[dash.colors[0],dash.colors[1],dash.colors[2]],rows=id=>{const d=dash.data(id);return d.status==='ok'?d.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v===null||v===''?null:isNaN(v)||k==='route'||k==='key'?v:+v]))):null};
 const sg=(v,d=0)=>v===null?'not run':(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(d)+'%';
-for(let i=1;i<9;i++)dash.draw('k'+i,el=>{el.replaceChildren();el.style.cssText='width:14px;height:10px;border-radius:3px;align-self:center;margin-right:-12px;background:'+C[(i+1)%2]});
+for(let i=1;i<9;i++)dash.draw('k'+i,el=>{el.replaceChildren();el.style.cssText='width:14px;height:10px;border-radius:3px;align-self:center;margin-right:-12px;background:'+C[i===4?2:(i+1)%2]});dash.draw('k9',el=>{el.replaceChildren();el.style.cssText='width:14px;height:10px;border-radius:3px;align-self:center;margin-right:-12px;background:'+C[2]});
 const one=(n,id,k,v,f,fm)=>dash.draw(n,el=>{const r=rows(id)?.find(r=>String(r[k])===String(v));el.textContent=r?fm(r[f]):'—'});
 one('a0','humans','humans',100,'kept_min',v=>v.toFixed(1));one('a1','humans','humans',0,'kept_min',v=>v.toFixed(1));
-one('f1','humans','humans',0,'kept_gain',v=>v.toFixed(0)+'%');one('f2','humans','humans',0,'kept_delay_cut',v=>v.toFixed(0)+'%');one('f3','humans','humans',90,'removed_gain',v=>Math.abs(v).toFixed(0)+'% slower');
+one('f1','humans','humans',0,'kept_gain',v=>v.toFixed(0)+'%');one('f2','humans','humans',0,'kept_delay_cut',v=>v.toFixed(0)+'%');one('f3','extras','key','smart-100-signalsa','gain',v=>v.toFixed(0)+'%');
 one('u1','firstusers','key','ak90','network_kmh',v=>v.toFixed(1));one('u2','firstusers','key','ak90','human_kmh',v=>v.toFixed(1));
 dash.calc('busavg',{inputs:['buses'],title:'Average bus run',description:'Driving minutes saved, weighted by how many times each route runs a day.',fn:(buses)=>{let n=0,s=0;for(const b of buses){n+=+b.departures;s+=+b.departures*(+b.human_min-+b.kept_min)}return n?[{saved:Math.round(s/n*10)/10}]:[]}});
 dash.draw('f4',el=>{const d=dash.data('busavg');el.textContent=d.status==='ok'&&d.data?.length?d.data[0].saved.toFixed(1):'—'});
@@ -97,14 +104,17 @@ function lines(el,id,series,o){const R=rows(id);el.replaceChildren();if(!R){el.t
  const g=s.append('line').attr('y1',m.t).attr('y2',h-m.b).style('stroke','var(--cds-chart-axis)').attr('visibility','hidden'),tip=d3.select(el).append('div').attr('class','tip').attr('hidden','');
  s.on('pointermove pointerdown',e=>{const px=d3.pointer(e)[0],r=d3.least(R,r=>Math.abs(x(r.humans)-px));g.attr('x1',x(r.humans)).attr('x2',x(r.humans)).attr('visibility','visible');tip.attr('hidden',null).text(o.tip(r));const tw=tip.node().offsetWidth;tip.style('left',Math.max(0,Math.min(w-tw,x(r.humans)+12>w-tw?x(r.humans)-tw-12:x(r.humans)+12))+'px').style('top','8px')}).on('pointerleave',()=>{tip.attr('hidden','');g.attr('visibility','hidden')})}
 const mn=v=>v===null?'not run':v.toFixed(1)+' min';
-dash.draw('g1',el=>lines(el,'humans',[{k:'kept_gain',lo:'kept_low',hi:'kept_high',c:C[0]},{k:'removed_gain',lo:'removed_low',hi:'removed_high',c:C[1]}],{zero:1,fmt:t=>sg(t),xl:'Share of drivers who are human',label:'Line chart of trip time saved as human drivers fall from 100% to 0%, with traffic lights kept and removed',tip:r=>`${r.humans}% human\nLights kept: ${sg(r.kept_gain,1)} (${mn(r.kept_min)})\nLights removed: ${sg(r.removed_gain,1)} (${mn(r.removed_min)})`}));
-dash.draw('g2',el=>lines(el,'rising',[{k:'human_min',c:'var(--cds-chart-muted)'},{k:'kept_min',c:C[0]},{k:'removed_min',c:C[1]}],{min:20,fmt:t=>t+' min',xl:'Human drivers (traffic doubles left to right)',label:'Line chart of average trip minutes as traffic doubles and human drivers fall to zero',tip:r=>`${r.humans}% human, ${r.vehicles.toLocaleString('en-IN')} vehicles\nAll human: ${mn(r.human_min)}\nLights kept: ${mn(r.kept_min)}\nLights removed: ${mn(r.removed_min)}`}));
+dash.draw('g1',el=>lines(el,'humans',[{k:'kept_gain',lo:'kept_low',hi:'kept_high',c:C[0]},{k:'off_gain',lo:'off_low',hi:'off_high',c:C[1]},{k:'removed_gain',lo:'removed_low',hi:'removed_high',c:C[2]}],{zero:1,fmt:t=>sg(t),xl:'Share of drivers who are human',label:'Line chart of trip time saved as human drivers fall from 100% to 0%, with traffic lights kept, lights off, and the network\'s careful rule',tip:r=>`${r.humans}% human\nLights kept: ${sg(r.kept_gain,1)} (${mn(r.kept_min)})\nLights off: ${sg(r.off_gain,1)} (${mn(r.off_min)})\nCareful rule: ${sg(r.removed_gain,1)} (${mn(r.removed_min)})`}));
+dash.draw('g2',el=>lines(el,'rising',[{k:'human_min',c:'var(--cds-chart-muted)'},{k:'kept_min',c:C[0]},{k:'removed_min',c:C[2]}],{min:20,fmt:t=>t+' min',xl:'Human drivers (traffic doubles left to right)',label:'Line chart of average trip minutes as traffic doubles and human drivers fall to zero',tip:r=>`${r.humans}% human, ${r.vehicles.toLocaleString('en-IN')} vehicles\nAll human: ${mn(r.human_min)}\nLights kept: ${mn(r.kept_min)}\nCareful rule: ${mn(r.removed_min)}`}));
 let T='average';
-const table=(n,id,cols,pick=r=>r)=>dash.draw(n,el=>{const R=rows(id);el.replaceChildren();if(!R)return;for(const r of pick(R)){const tr=document.createElement('tr');tr.dataset.key=r.key;for(const c of cols){const td=document.createElement('td');td.textContent=r[c]===null?'—':/_min$/.test(c)||c==='km'||c==='per_1000h'?(+r[c]).toFixed(1):r[c];tr.append(td)}el.append(tr)}});
+const table=(n,id,cols,pick=r=>r)=>dash.draw(n,el=>{const R=rows(id);el.replaceChildren();if(!R)return;for(const r of pick(R)){const tr=document.createElement('tr');tr.dataset.key=r.key;for(const c of cols){const td=document.createElement('td');td.textContent=r[c]===null?'—':c==='change'?sg(r[c]):c==='per_1000h'?(+r[c]).toFixed(2):/_min$/.test(c)||c==='km'?(+r[c]).toFixed(1):r[c];tr.append(td)}el.append(tr)}});
 table('tt','trips',['trip','published','km','human_min','half_min','kept_min','removed_min'],R=>R.filter(r=>r.traffic===T));
 table('tb','buses',['route','ends','km','human_min','kept_min','saved_min'],R=>R.slice().sort((a,b)=>b.saved_min-a.saved_min));
+table('te','extras',['test','who','normal_min','test_min','change','crashes'],R=>R.filter(r=>r.traffic===T));
+dash.calc('crashtotal',{inputs:['crashes'],title:'Crashes in the main trips',description:'All groups added up.',fn:c=>[{crashes:c.reduce((s,r)=>s+ +r.crashes,0)}]});
+dash.draw('cx',el=>{const d=dash.data('crashtotal');el.textContent=d.status==='ok'&&d.data?.length?d.data[0].crashes:'—'});
 table('tc','crashes',['group','lights','crashes','per_1000h']);
 const bars=(n,id)=>dash.draw(n,el=>{const R=rows(id);el.replaceChildren();if(!R)return;const all=R.flatMap(r=>[r.kept_gain,r.removed_gain]),mx=Math.max(...all),mi=Math.min(0,...all),sp=mx-mi;for(const r of R.filter(r=>r.traffic===T)){const d=document.createElement('div');d.className='r';const b=document.createElement('b');b.textContent=r.name;d.append(b);['kept_gain','removed_gain'].forEach((k,i)=>{const l=document.createElement('div');l.className='l';const t=document.createElement('div'),q=document.createElement('div');q.className='b';q.style.cssText=`background:${C[i]};width:${Math.abs(r[k])/sp*100}%;margin-left:${(Math.min(0,r[k])-mi)/sp*100}%`;t.append(q);const s=document.createElement('span');s.textContent=sg(r[k])+' to '+r[['kept_kmh','removed_kmh'][i]].toFixed(0)+' km/h';l.append(t,s);d.append(l)});el.append(d)}});
 bars('bv','vehicles');bars('br','roads');
-for(const s of document.querySelectorAll('#tf'))s.addEventListener('change',()=>{T=s.value;for(const n of['tt','bv','br'])dash.draw(n)});
+for(const s of document.querySelectorAll('#tf,#te'))s.addEventListener('change',()=>{T=s.value;document.querySelectorAll('#tf,#te').forEach(o=>o.value=T);for(const n of['tt','bv','br','te'])dash.draw(n)});
 </script>
