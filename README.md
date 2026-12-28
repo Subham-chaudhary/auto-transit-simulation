@@ -19,7 +19,7 @@ This repo has a simulator that tests the idea against human drivers, on made-up 
 
 ## See it
 
-- [Traffic lab](https://claude.ai/artifact/4LkM3q9qnQgdRJu5rHVZ9D): watch the traffic and try to break it
+- [Traffic lab](https://claude.ai/artifact/6fvxb2UVigeCwqKABnQHak): watch the traffic and try to break it
 - [Bhubaneswar traffic test results](https://claude.ai/artifact/Ahk3t8tfr3P3v93mrA7Apv): what worked and what didn't
 - [Connected traffic systems](https://claude.ai/artifact/SVZqP9ErTH1hwTX3BUbtf8): what happened when others tried this
 
@@ -32,6 +32,7 @@ In the Bhubaneswar simulation, trips were about 10% faster with no human drivers
 ```
 auto-car/
 ├── README.md
+├── for_human.md         the whole idea in simple words
 ├── STATUS.md            progress notes and test numbers
 └── simulation/
     ├── v2/              the simulator
