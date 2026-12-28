@@ -1,8 +1,8 @@
 # auto-car
 
-What if a city moved traffic the way the internet moves data?
+This is a protocol for self-driving cars to talk to each other and share the road. It's an experiment, not a finished product.
 
-Every car is a packet. It knows where it is going, talks to the cars around it, and gets delivered. There is no central brain deciding for everyone.
+It takes its inspiration from how the internet works. Each car is treated like a data packet: it has a start, a destination and a route, and it shares its position and speed with the cars around it so they can move together safely. The full idea is explained in simple words in [for_human.md](for_human.md).
 
 ## The idea
 
